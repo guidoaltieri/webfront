@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>WebFront</title>
+  <meta name="description" content="Strategia in tempo reale in pixel art: costruisci la base, raccogli minerale, guida il tuo esercito. Contro la CPU o online.">
+  <meta name="theme-color" content="#2b3340">
+  <meta name="wf-build" content="">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Menù (finestra Adwaita in vetro sopra una battaglia dimostrativa) -->
+  <div id="menu">
+    <div class="window glass" id="win">
+      <header class="headerbar">
+        <div class="hb-start"><button class="btn flat circular" id="backBtn" title="Indietro" hidden><svg viewBox="0 0 16 16"><path d="M10.5 2.5 5 8l5.5 5.5" /></svg></button></div>
+        <div class="hb-title"><div class="title" id="title">WebFront</div><div class="subtitle" id="subtitle"></div></div>
+        <div class="hb-end" id="hbEnd"></div>
+      </header>
+      <main id="view" class="view"></main>
+    </div>
+  </div>
+
+  <!-- Interfaccia della partita -->
+  <div id="hud" hidden>
+    <div class="topbar glass" id="topbar">
+      <button class="btn flat circular" id="menuBtn" title="Menù (Esc)"><svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" /></svg></button>
+      <span class="clock" id="clock">0:00</span>
+      <span class="net" id="netInfo"></span>
+      <span class="speed" id="speedBox" hidden><button class="btn flat small" id="spdDown">−</button><b id="spdVal">1×</b><button class="btn flat small" id="spdUp">+</button></span>
+      <button class="btn flat circular" id="sideBtn" title="Barra laterale"><svg viewBox="0 0 16 16"><path d="M10 3v10M3 3h10v10H3z" /></svg></button>
+    </div>
+    <aside id="side" class="glass">
+      <div class="mini-wrap"><canvas id="mini" width="184" height="184"></canvas><div class="mini-off" id="miniOff">Radar non attivo</div></div>
+      <div class="eco">
+        <div class="cash"><span>$</span><b id="cash">0</b></div>
+        <div class="power" title="Energia: prodotta / consumata"><div class="pbar"><i id="pprod"></i><i id="pdrain"></i></div><span id="ptext">0/0</span></div>
+      </div>
+      <div class="tools">
+        <button class="tbtn" id="sellBtn" title="Vendi (V)">$ Vendi</button>
+        <button class="tbtn" id="repBtn" title="Ripara (R)">🔧 Ripara</button>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="grid" id="grid"></div>
+      <div class="sw" id="swBar"></div>
+      <div class="info" id="info"></div>
+    </aside>
+    <div id="log" class="log"></div>
+    <div id="chatBox" class="chatbox glass" hidden><select id="chatTo" class="dropdown small"><option value="all">A tutti</option><option value="team">Alla squadra</option></select><input id="chatIn" maxlength="200" placeholder="Scrivi un messaggio…" autocomplete="off"></div>
+    <div id="touchBar" class="touchbar" hidden>
+      <button class="glass" data-k="all">Tutti</button><button class="glass" data-k="box">Riquadro</button><button class="glass" data-k="amove">Attacca</button>
+      <button class="glass" data-k="stop">Stop</button><button class="glass" data-k="deploy">Apri</button><button class="glass" data-k="zin">＋</button><button class="glass" data-k="zout">−</button>
+    </div>
+    <div id="banner" class="banner glass" hidden></div>
+    <div id="waitBox" class="waitbox glass" hidden><div class="spin"></div><b id="waitText">In attesa…</b></div>
+  </div>
+  <div id="toasts"></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/path.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

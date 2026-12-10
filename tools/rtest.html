@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000;overflow:hidden">
+<canvas id="c" style="image-rendering:pixelated"></canvas><canvas id="m" width="180" height="180" style="position:fixed;right:0;top:0;border:1px solid #fff"></canvas>
+<script src="../js/util.js"></script><script src="../js/data.js"></script><script src="../js/map.js"></script><script src="../js/path.js"></script>
+<script src="../js/engine.js"></script><script src="../js/ai.js"></script><script src="../js/sprites.js"></script><script src="../js/render.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const g = Game.create({ seed: +(q.get('seed') || 4242), map: { type: q.get('type') || 'pianura', size: 'piccola', theme: q.get('theme') || 'temperato' }, players: [{ faction: 'C', ai: 'difficile', color: 0 }, { faction: 'D', ai: 'difficile', color: 1 }] });
+Renderer.init(document.getElementById('c'));
+Renderer.setGame(g, +(q.get('me') || 0), { reveal: q.get('rev') === '1' });
+const NT = +(q.get('t') || 3000);
+for (let i = 0; i < NT; i++) { Game.step(g); if (i > NT - 30) Renderer.consume(g.ev); g.ev.length = 0; }
+const b = g.ents.find(e => e.o === 0 && e.t === (q.get('focus') || 'cantiere'));
+if (q.get('cx')) Renderer.centerOn(+q.get('cx') * 24, +q.get('cy') * 24); else if (b) Renderer.centerOn(b.x, b.y);
+for (const e of g.ents) if (e.o === 0 && e.k === 'u') Renderer.ui.sel.add(e.id);
+for (let i = 0; i < 20; i++) Renderer.frame(0.5, 1 / 60);
+Renderer.minimap(document.getElementById('m'), true);
+</script>

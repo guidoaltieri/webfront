@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#4a6b3a">
+<canvas id="c" width="900" height="560" style="image-rendering:pixelated;width:1800px;height:1120px"></canvas>
+<script src="../js/util.js"></script><script src="../js/data.js"></script><script src="../js/sprites.js"></script>
+<script>
+const x = document.getElementById('c').getContext('2d'); x.imageSmoothingEnabled = false;
+let px = 4, py = 20;
+for (const t in BUILDINGS) { const s = Sprites.building(t, t === 'pozzo' ? -1 : 0, 1, false, 10); if (px + s.width > 890) { px = 4; py += 110; } x.drawImage(s, px, py); if (BUILDINGS[t].turret) { const tu = Sprites.turret(t, 0, 28); x.drawImage(tu, px + s.width / 2 - tu.width / 2, py + Sprites.HT + s.height/2 - Sprites.HT/2 - tu.height / 2); } px += s.width + 6; }
+py += 110; px = 4;
+for (const t in UNITS) { if (UNITS[t].cat === 'inf') { for (let d = 0; d < 8; d += 2) { x.drawImage(Sprites.inf(t, 1, d, d === 4 ? 'fire' : 'walk0'), px, py); px += 15; } px += 6; continue; }
+  for (const d of [0, 6, 28]) { const s = Sprites.body(t, 1, d, 0); x.drawImage(s, px, py); if (Sprites.hasTurret(t)) { const tu = Sprites.turret(t, 1, (d + 4) & 31); x.drawImage(tu, px + s.width / 2 - tu.width / 2, py + s.height / 2 - tu.height / 2); } px += s.width + 2; if (px > 860) { px = 4; py += 42; } } }
+py += 44; px = 4; for (const t of ['carroMedio','raffineria','falco','fante','corvo','sottomarino']) { x.drawImage(Sprites.icon(t, 2), px, py); px += 70; }
+</script>

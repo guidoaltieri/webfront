@@ -1,0 +1,6 @@
+# dati del server (account, sessioni, replay): non vanno mai nel repository
+data/
+dist/
+node_modules/
+*.tmp
+.DS_Store
