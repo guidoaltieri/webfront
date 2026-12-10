@@ -15,6 +15,12 @@ Verifiche fatte: partite simulate fino a 30 minuti a 4 giocatori (determinismo O
 identiche e rientro dopo ricaricamento, salvataggio → caricamento e replay con la stessa impronta, partita a 4 di 18
 minuti nel browser senza errori, telefono in orizzontale.
 
+7. Grafica migliorata: terreno a chiazze con retino e ciuffi, spiagge e acqua con profondità (distanza chamfer),
+   scogliere con parete e ombra, alberi a più sfere / cactus / abeti, minerale a pepite e cristalli che scintillano,
+   edifici con ombra proiettata, contorno, grana, pannelli e bocchette, chiaroscuro sui mezzi, tracce dei cingoli,
+   esplosioni con nucleo e detriti, bruciature irregolari, macerie in lastre, ombre di nuvole, vignettatura,
+   nebbia di guerra sfumata, pannello di gioco scuro. Terreno di una mappa grande: ~0,9 s; fotogramma ~5–6 ms.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

@@ -16,7 +16,8 @@ copia: fazioni *Concordia* e *Dominio*, nomi, grafica, suoni e musica originali)
 node server.js                 # http://127.0.0.1:8090  (PORT, HOST, WF_DATA, REGISTRATION=open|closed)
 node tools/sim.js [min] [giocatori] [tipo] [seme]   # partita CPU in node:vm; DET=1 controlla il determinismo
 ```
-Pagine di prova: `tools/preview.html` (sprite), `tools/rtest.html?t=…&theme=…&type=…&seed=…` (resa di una partita avanzata).
+Pagine di prova: `tools/preview.html` (sprite), `tools/rtest.html?t=…&theme=…&type=…&seed=…&z=…&focus=fight|edificio&rev=1` (resa di una partita avanzata). `server.js` non
+serve `tools/`: per queste pagine usare un server statico qualsiasi sulla cartella (es. `python3 -m http.server`).
 
 ## Architettura (ordine degli script in index.html)
 | File | Ruolo |

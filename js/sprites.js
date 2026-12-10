@@ -60,10 +60,12 @@ const Sprites = (() => {
         if (n && !shadow) { d[o] = 18; d[o + 1] = 18; d[o + 2] = 22; d[o + 3] = 200; }
         continue;
       }
-      if (shadow) { d[o] = 0; d[o + 1] = 0; d[o + 2] = 0; d[o + 3] = 90; continue; }
+      if (shadow) { d[o] = 8; d[o + 1] = 10; d[o + 2] = 26; d[o + 3] = 100; continue; }
       let c = pal[col[k]] || [255, 0, 255];
       const s = shapes[idx[k]];
       if (!s.flat) {
+        const lg = -(x + y - size) / size;   // luce dall'alto a sinistra
+        c = lg > 0 ? mix(c, W, lg * 0.16) : mix(c, K, -lg * 0.22);
         const ul = x > 0 && y > 0 ? idx[k - size - 1] : -1, dr = x < size - 1 && y < size - 1 ? idx[k + size + 1] : -1;
         if (ul < idx[k]) c = mix(c, W, 0.22); else if (dr < idx[k]) c = mix(c, K, 0.25);
       }
@@ -216,6 +218,17 @@ const Sprites = (() => {
       rect(a + w - 1, b - hgt, 1, d + hgt, mix(P[wall] || wall, K, 0.25));
       rect(a, b + d - 1, w, 1, mix(P[wall] || wall, K, 0.35));
       rect(a, b + d - hgt, w, 1, mix(P[wall] || wall, K, 0.2));
+      // pannelli del tetto, bocchette e nervature della facciata
+      const rc = P[roof] || roof, wc = P[wall] || wall;
+      if (w >= 14 && d >= 10) {
+        for (let i = a + 8; i < a + w - 3; i += 8) { rect(i, b - hgt + 2, 1, d - 3, mix(rc, K, 0.14)); rect(i + 1, b - hgt + 2, 1, d - 3, mix(rc, W, 0.08)); }
+        const nv = Math.floor(w * d / 900);
+        for (let i = 0; i < nv; i++) {
+          const vx = a + 3 + ((a * 7 + b * 13 + i * 29) % Math.max(1, w - 9)), vy = b - hgt + 3 + ((a * 5 + i * 17) % Math.max(1, d - 8));
+          rect(vx, vy, 4, 3, mix(rc, K, 0.35)); rect(vx, vy, 4, 1, mix(rc, W, 0.35)); rect(vx + 1, vy + 1, 2, 1, mix(rc, K, 0.55));
+        }
+      }
+      if (hgt >= 8) for (let i = a + 3; i < a + w - 1; i += 4) rect(i, b + d - hgt + 1, 1, hgt - 2, mix(wc, K, 0.1));
     };
     const cyl = (cx, cy, r, hgt, col, top) => {
       x.fillStyle = f(col); x.fillRect(cx - r, cy - hgt, r * 2, hgt);
@@ -417,19 +430,69 @@ const Sprites = (() => {
       for (let i = 0; i < cw * ch / 60; i++) x.fillRect(Math.floor(r() * cw), Math.floor(r() * (ch + HT)) - HT, 2 + Math.floor(r() * 3), 1 + Math.floor(r() * 2));
       x.globalCompositeOperation = 'source-over';
     }
+    finish(o.c, hashStr(t) ^ fr);
     c = o.c; cache.set(key, c);
     return c;
+  }
+  // rifinitura: grana del materiale e contorno scuro attorno alla sagoma (come i mezzi)
+  function finish(c, seed) {
+    const x = c.getContext('2d'), W2 = c.width, H2 = c.height, im = x.getImageData(0, 0, W2, H2), d = im.data;
+    const a = new Uint8Array(W2 * H2);
+    for (let k = 0; k < W2 * H2; k++) a[k] = d[k * 4 + 3] > 100 ? 1 : 0;
+    for (let y = 0; y < H2; y++) for (let xx = 0; xx < W2; xx++) {
+      const k = y * W2 + xx, o = k * 4;
+      if (a[k]) {
+        let h = Math.imul(xx * 73856093 ^ y * 19349663 ^ seed, 0x45d9f3b); h ^= h >>> 15;
+        const n = ((h & 255) / 255 - 0.5) * 14;
+        d[o] = clamp(d[o] + n, 0, 255); d[o + 1] = clamp(d[o + 1] + n, 0, 255); d[o + 2] = clamp(d[o + 2] + n, 0, 255);
+      } else if ((xx > 0 && a[k - 1]) || (xx < W2 - 1 && a[k + 1]) || (y > 0 && a[k - W2]) || (y < H2 - 1 && a[k + W2])) {
+        d[o] = 16; d[o + 1] = 16; d[o + 2] = 22; d[o + 3] = 170;
+      }
+    }
+    x.putImageData(im, 0, 0);
+  }
+  // ombra proiettata dal sole (alto a sinistra): la sagoma si allunga sul terreno verso destra
+  function bshadow(t) {
+    const key = 'BS|' + t;
+    let c = cache.get(key); if (c) return c;
+    const s = building(t, -1, 0, false, t === 'muro' ? 15 : 0), w = s.width, h = s.height;
+    c = mk(w + 40, h); const x = c.getContext('2d');
+    const src = s.getContext('2d').getImageData(0, 0, w, h).data, im = x.createImageData(w + 40, h), d = im.data;
+    const base = h;   // la riga del terreno è il fondo dello sprite
+    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+      if (src[(y * w + xx) * 4 + 3] < 100) continue;
+      const up = base - y, sx = Math.round(xx + up * 0.55), sy = Math.round(base - up * 0.45);
+      for (let j = 0; j < 2; j++) { const yy = sy - j; if (yy < 0 || yy >= h || sx >= w + 40) continue; const o = (yy * (w + 40) + sx) * 4; d[o] = 8; d[o + 1] = 10; d[o + 2] = 26; d[o + 3] = 92; }
+    }
+    x.putImageData(im, 0, 0);
+    cache.set(key, c); return c;
   }
   const B_FRAMES = { cantiere: 4, radar: 8, officina: 4, raffineria: 4, caserma: 2, riparazioni: 4, tecnologico: 4, aeroporto: 4, cantiereNavale: 4, portale: 4, siloMissili: 4, stasi: 4, pozzo: 4, disturbo: 4, torreArco: 4, eliporto: 1 };
   function rubble(w, h, seed) {
     const key = 'R|' + w + '|' + h + '|' + seed;
     let c = cache.get(key); if (c) return c;
-    c = mk(w * CELL, h * CELL); const x = c.getContext('2d'), r = mulberry32(seed);
-    for (let i = 0; i < w * h * 30; i++) {
-      const v = 40 + Math.floor(r() * 50);
-      x.fillStyle = `rgba(${v},${v - 5},${v - 10},${0.5 + r() * 0.5})`;
-      x.fillRect(Math.floor(r() * w * CELL), Math.floor(r() * h * CELL), 1 + Math.floor(r() * 4), 1 + Math.floor(r() * 3));
+    const cw = w * CELL, ch = h * CELL;
+    c = mk(cw, ch); const x = c.getContext('2d'), r = mulberry32(seed);
+    // terreno bruciato
+    const gr = x.createRadialGradient(cw / 2, ch / 2, 2, cw / 2, ch / 2, Math.max(cw, ch) * 0.6);
+    gr.addColorStop(0, 'rgba(20,14,10,.75)'); gr.addColorStop(0.7, 'rgba(30,22,14,.45)'); gr.addColorStop(1, 'rgba(30,22,14,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, cw, ch);
+    // lastre di cemento rotte
+    for (let i = 0; i < w * h * 2; i++) {
+      const px = 2 + r() * (cw - 14), py = 2 + r() * (ch - 12), sw = 5 + r() * 8, sh = 4 + r() * 6, v = 120 + r() * 40 | 0;
+      x.fillStyle = `rgb(${v - 50},${v - 52},${v - 56})`; x.beginPath(); x.moveTo(px, py + 1); x.lineTo(px + sw, py); x.lineTo(px + sw + 1, py + sh); x.lineTo(px + 1, py + sh + 1); x.fill();
+      x.fillStyle = `rgb(${v},${v - 2},${v - 6})`; x.beginPath(); x.moveTo(px, py); x.lineTo(px + sw, py - 1); x.lineTo(px + sw, py + sh - 1); x.lineTo(px, py + sh); x.fill();
+      x.fillStyle = `rgba(255,255,255,.18)`; x.fillRect(px | 0, py | 0, sw | 0, 1);
     }
+    // calcinacci e travi contorte
+    for (let i = 0; i < w * h * 14; i++) {
+      const px = r() * cw | 0, py = r() * ch | 0, s = 1 + (r() * 3 | 0), v = 60 + r() * 70 | 0;
+      x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(px + 1, py + 1, s, s);
+      x.fillStyle = `rgb(${v},${v - 4},${v - 10})`; x.fillRect(px, py, s, s);
+      if (s > 1) { x.fillStyle = `rgb(${v + 40},${v + 36},${v + 30})`; x.fillRect(px, py, s, 1); }
+    }
+    x.strokeStyle = '#3a2c24'; x.lineWidth = 1;
+    for (let i = 0; i < w * h; i++) { const px = r() * cw, py = r() * ch; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + r() * 6, py + (r() - 0.5) * 6); x.lineTo(px + 8 + r() * 6, py - 3 - r() * 4); x.stroke(); }
     cache.set(key, c); return c;
   }
 
@@ -476,5 +539,5 @@ const Sprites = (() => {
     cache.set(key, c); return c;
   }
 
-  return { body, shadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, HT, BODY, SIZE };
+  return { body, shadow, bshadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, HT, BODY, SIZE };
 })();
