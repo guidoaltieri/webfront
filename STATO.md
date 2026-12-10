@@ -1,4 +1,4 @@
-# STATO – WebFront
+# STATO – WebConquest
 
 ## Fatto (prima versione, dicembre 2026)
 1. Motore deterministico a turni con economia, energia, produzione a code, costruzione, vendita, riparazione,
@@ -73,6 +73,11 @@ minuti nel browser senza errori, telefono in orizzontale.
   dal centro della visuale nel punto valido più vicino (`placeStartTouch`). In verticale la barra di costruzione va in
   basso a tutta larghezza (minimappa a sinistra, icone che scorrono in orizzontale). Menù a tutto schermo su telefono,
   compatti in orizzontale (finestre con i pulsanti su due colonne).
+
+- **Nuovo nome: WebConquest** (il nome WebFront è già usato da uno strumento per sviluppatori). Cambiati scritta in
+  pixel art del menù (nuove lettere C, Q, U, S in `drawTitle`), titolo della pagina, manifest (ora orientamento libero),
+  cache del service worker, commenti e documenti. Il repository resta `guidoaltieri/webfront`; le chiavi di
+  localStorage restano `wf.*` così impostazioni, salvataggi e replay non si perdono.
 
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).

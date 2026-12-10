@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – strumenti di base condivisi da motore, IA, grafica e server.
+/* WebConquest – strumenti di base condivisi da motore, IA, grafica e server.
    Il motore deve dare lo stesso risultato su ogni browser (partite online in "lockstep": ogni dispositivo
    calcola la stessa partita a partire dagli stessi comandi). Per questo nella simulazione si usano solo
    + − × ÷ e Math.sqrt (esatti per lo standard IEEE 754) e MAI Math.sin/cos/atan2/random, che possono dare

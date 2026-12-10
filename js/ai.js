@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – giocatore CPU. Gira DENTRO la simulazione (stessi comandi su ogni dispositivo, solo g.rnd()),
+/* WebConquest – giocatore CPU. Gira DENTRO la simulazione (stessi comandi su ogni dispositivo, solo g.rnd()),
    così online le CPU non hanno bisogno di un "padrone": ogni dispositivo le calcola uguali.
    Livelli: facile, normale, difficile, brutale (più rapido, ondate più grandi, +25% dal minerale). */
 

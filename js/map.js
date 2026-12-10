@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – generatore di mappe a seme (stesso seme = stessa mappa su ogni dispositivo).
+/* WebConquest – generatore di mappe a seme (stesso seme = stessa mappa su ogni dispositivo).
    Terreno per cella: prato, sabbia, strada (percorribili), acqua (navi), roccia e alberi (bloccano).
    Minerale e cristalli sulle celle, giacimenti che li fanno ricrescere, pozzi di petrolio neutrali. */
 

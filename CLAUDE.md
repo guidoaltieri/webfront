@@ -1,4 +1,4 @@
-# CLAUDE.md – WebFront
+# CLAUDE.md – WebConquest
 
 Istruzioni per Claude Code su questo progetto. **Leggi anche [STATO.md](STATO.md)** per sapere a che punto è il
 lavoro; **aggiornalo a fine sessione**.

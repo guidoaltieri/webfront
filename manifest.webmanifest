@@ -1,11 +1,11 @@
 {
-  "name": "WebFront",
-  "short_name": "WebFront",
+  "name": "WebConquest",
+  "short_name": "WebConquest",
   "description": "Strategia in tempo reale in pixel art: costruisci la base, raccogli il minerale, conquista. Contro la CPU o online.",
   "lang": "it",
   "start_url": "./",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#1b1d22",
   "theme_color": "#1b1d22",
   "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]

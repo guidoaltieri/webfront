@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* WebFront – server senza dipendenze esterne (solo moduli standard di Node).
+/* WebConquest – server senza dipendenze esterne (solo moduli standard di Node).
    - serve il gioco (file statici)
    - account (registrazione, accesso), classifica
    - partite online: stanze e "lockstep" via WebSocket (protocollo scritto a mano, RFC 6455).
@@ -484,4 +484,4 @@ function closeRoom(r) {
 }
 setInterval(() => { const now = Date.now(); for (const r of rooms.values()) if (r.state === 'lobby' && now - r.created > 6 * 3600e3) closeRoom(r); }, 60e3);
 
-server.listen(PORT, HOST, () => console.log(`WebFront: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/  (versione ${BUILD})`));
+server.listen(PORT, HOST, () => console.log(`WebConquest: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/  (versione ${BUILD})`));

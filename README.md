@@ -1,4 +1,4 @@
-# WebFront
+# WebConquest
 
 Strategia in tempo reale a volo d'uccello in **pixel art**, nel browser: costruisci la base, raccogli il minerale,
 crea l'esercito e distruggi i nemici. Ispirato al genere degli strategici anni '90, ma con fazioni, nomi, grafica,

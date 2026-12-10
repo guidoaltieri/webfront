@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – interfaccia: menù in stile Adwaita (vetro sopra una battaglia dimostrativa), schermaglia contro
+/* WebConquest – interfaccia: menù in stile Adwaita (vetro sopra una battaglia dimostrativa), schermaglia contro
    la CPU, lobby e stanze online, replay e salvataggi, classifica, impostazioni; in partita barra laterale
    di costruzione, minimappa, comandi da mouse, tastiera e tocco, chat, pausa e schermata finale. */
 
@@ -51,8 +51,10 @@ const sel = (name, opts, val, attrs = '') => `<select class="dropdown small" dat
 function drawTitle(cv) {
   const G = { W: ['10001', '10001', '10101', '10101', '11011', '10001'], E: ['1111', '1000', '1110', '1000', '1000', '1111'], B: ['1110', '1001', '1110', '1001', '1001', '1110'],
     F: ['1111', '1000', '1110', '1000', '1000', '1000'], R: ['1110', '1001', '1001', '1110', '1010', '1001'], O: ['0110', '1001', '1001', '1001', '1001', '0110'],
-    N: ['1001', '1101', '1101', '1011', '1011', '1001'], T: ['11111', '00100', '00100', '00100', '00100', '00100'] };
-  const word = 'WEBFRONT', P = 7;
+    N: ['1001', '1101', '1101', '1011', '1011', '1001'], T: ['11111', '00100', '00100', '00100', '00100', '00100'],
+    C: ['0111', '1000', '1000', '1000', '1000', '0111'], Q: ['0110', '1001', '1001', '1001', '1010', '0101'], U: ['1001', '1001', '1001', '1001', '1001', '0110'],
+    S: ['0111', '1000', '0110', '0001', '0001', '1110'] };
+  const word = 'WEBCONQUEST', P = 7;
   let w = 0; for (const ch of word) w += G[ch][0].length + 1;
   cv.width = (w + 1) * P; cv.height = 8 * P;
   const x = cv.getContext('2d');
@@ -83,7 +85,7 @@ function render() {
   $('#hbEnd').innerHTML = '';
   $('#subtitle').textContent = '';
   const out = sc(top.arg);
-  $('#title').textContent = out.title || 'WebFront';
+  $('#title').textContent = out.title || 'WebConquest';
   $('#view').innerHTML = `<div class="clamp ${out.wide ? 'wide' : ''}">${out.html}</div>`;
   if (out.bind) out.bind($('#view'));
   $('#view').scrollTop = 0;
@@ -92,7 +94,7 @@ function render() {
 $('#backBtn').onclick = back;
 
 screens.welcome = () => ({
-  title: 'WebFront',
+  title: 'WebConquest',
   html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art. Costruisci, raccogli, conquista.</p></div>
   <div class="tiles">
     <button class="tile accent" data-a="login"><span class="ti">🔑</span><b>Accedi</b><span>Per giocare online e salire in classifica</span></button>
@@ -133,7 +135,7 @@ screens.auth = mode => ({
 screens.home = () => {
   const online = app.server && app.user;
   return {
-    title: 'WebFront',
+    title: 'WebConquest',
     html: `<div class="hero"><canvas id="logo"></canvas><p>${app.user ? 'Comandante <b>' + esc(app.user.username) + '</b>' : 'Ospite su questo dispositivo'}</p></div>
     <div class="tiles">
       <button class="tile accent" data-a="sk"><span class="ti">⚔️</span><b>Schermaglia</b><span>Tu contro la CPU (fino a 7 avversari o alleati)</span></button>
@@ -302,7 +304,7 @@ screens.room = () => {
       ${mapOptsHTML(r.opts, r.opts, r.opts.speed, !host)}
       <div class="start-row">${host ? '<button class="btn pill suggested" id="rStart">Inizia la partita</button>' : ''}<button class="btn pill" id="rLeave">Esci dalla stanza</button></div>`,
     bind(v) {
-      v.querySelector('#cpLink').onclick = () => { (navigator.share && app.touch ? navigator.share({ title: 'WebFront', text: 'Giochiamo a WebFront!', url: link }) : navigator.clipboard.writeText(link)).then(() => toast('Link copiato')).catch(() => prompt('Copia il link', link)); };
+      v.querySelector('#cpLink').onclick = () => { (navigator.share && app.touch ? navigator.share({ title: 'WebConquest', text: 'Giochiamo a WebConquest!', url: link }) : navigator.clipboard.writeText(link)).then(() => toast('Link copiato')).catch(() => prompt('Copia il link', link)); };
       v.querySelectorAll('.prow').forEach(row => {
         const i = +row.dataset.i;
         row.querySelectorAll('[data-f]').forEach(el => el.onchange = () => {

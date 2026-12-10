@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – motore della partita. Indipendente dal DOM e deterministico:
+/* WebConquest – motore della partita. Indipendente dal DOM e deterministico:
    stessa impostazione + stessi comandi agli stessi passi = stessa partita (online "lockstep", replay).
    Regole: solo g.rnd() come casualità; niente Math.random / sin / cos / atan2; si scorrono solo array.
 

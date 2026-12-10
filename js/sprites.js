@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – sprite in pixel art generati via canvas (nessuna immagine esterna).
+/* WebConquest – sprite in pixel art generati via canvas (nessuna immagine esterna).
    Mezzi, navi e aerei: forme vettoriali "rasterizzate" pixel per pixel in 32 direzioni, con luce fissa
    dall'alto a sinistra e bordo scuro (aspetto da gioco anni '90). Fanteria disegnata a mano pixel per pixel.
    Edifici in vista 3/4 con tetto, facciata, dettagli e colori della squadra. Cache per tipo/colore/direzione. */

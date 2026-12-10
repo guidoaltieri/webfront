@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – dati del gioco: fazioni, armi, unità, edifici, albero tecnologico.
+/* WebConquest – dati del gioco: fazioni, armi, unità, edifici, albero tecnologico.
    Nomi e numeri sono originali (il genere è quello degli strategici in tempo reale anni '90).
    Unità di misura: gittate e vista in celle, velocità in pixel per passo (15 passi al secondo),
    cadenza di fuoco in passi, costi in crediti. */

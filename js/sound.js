@@ -1,5 +1,5 @@
 'use strict';
-/* WebFront – audio sintetizzato con Web Audio (nessun file esterno): armi, esplosioni, interfaccia,
+/* WebConquest – audio sintetizzato con Web Audio (nessun file esterno): armi, esplosioni, interfaccia,
    annunci vocali in italiano (sintesi vocale del browser) e due brani originali in stile scheda FM anni '90.
    Le melodie sono scritte da zero (nessuna melodia esistente). */
 const SFX = (() => {
