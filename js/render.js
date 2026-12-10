@@ -533,7 +533,7 @@ const Renderer = (() => {
       ctx.globalAlpha = Math.min(1, ((c.husk ? 12 : 8) - age) / 2);
       if (c.husk) {
         const s = Sprites.body(c.t, -1, c.f);
-        ctx.filter = 'brightness(.35)'; ctx.drawImage(s, Math.round(c.x - s.width / 2), Math.round(c.y - s.height / 2)); ctx.filter = 'none';
+        ctx.filter = 'brightness(.35)'; ctx.drawImage(s, Math.round(c.x - s.ax), Math.round(c.y - s.ay)); ctx.filter = 'none';
         if (Math.random() < 0.15 && age < 8) { addPart({ x: c.x + (Math.random() - 0.5) * 8, y: c.y - 4, vx: 0, vy: -0.5, life: 0, max: 16, s: 2, k: 'fire' }); smoke(c.x, c.y - 6); }
       } else if (c.flat) { ctx.fillStyle = '#7a1a10'; ctx.fillRect(c.x - 4, c.y - 1, 8, 3); }
       else { const fr = 'die' + Math.min(2, Math.floor(age * 4)); ctx.drawImage(Sprites.inf(c.t, c.o >= 0 ? g.players[c.o].color : -1, dir8(c.f), fr), Math.round(c.x - 7), Math.round(c.y - 12)); }
@@ -555,13 +555,13 @@ const Renderer = (() => {
         if (e._z > 3) airs.push(e); else list.push(e);
       }
     }
-    for (const e of list) if (e.k === 'b' && g.tick - e.built >= 20 && !e.sell) { const sh = Sprites.bshadow(e.t); ctx.drawImage(sh, e.bx * CELL, e.by * CELL - Sprites.HT); }
+    for (const e of list) if (e.k === 'b' && g.tick - e.built >= 20 && !e.sell) { const sh = Sprites.bshadow(e.t); ctx.drawImage(sh, e.bx * CELL, e.by * CELL); }
     list.sort((a, b) => (a.k === 'b' ? (a.by + a.h) * CELL - 4 : a._y) - (b.k === 'b' ? (b.by + b.h) * CELL - 4 : b._y));
     for (const e of list) { if (e.k === 'b') drawBuilding(e); else drawUnit(e); }
     // proiettili
     for (const pr of g.projs) drawProj(pr, alpha);
     // aerei: ombra poi sagoma
-    for (const e of airs) { const s = Sprites.shadow(e.t, e.f); ctx.drawImage(s, Math.round(e._x - s.width / 2 + e._z * 0.5), Math.round(e._y - s.height / 2 + 4)); }
+    for (const e of airs) { const s = Sprites.shadow(e.t, e.f); ctx.drawImage(s, Math.round(e._x - s.ax + e._z * 0.5), Math.round(e._y - s.ay + 4)); }
     for (const e of airs) drawUnit(e);
     // particelle ed effetti
     drawParts(dt);
@@ -655,21 +655,22 @@ const Renderer = (() => {
     } else ctx.drawImage(s, x, y);
     if (d.turret && k >= 1) {
       const t = Sprites.turret(b.t, ci, b.tf);
-      ctx.drawImage(t, Math.round(b.x - t.width / 2), Math.round(b.y - t.height / 2 - (b.t === 'sam' ? 3 : 5)));
+      ctx.drawImage(t, Math.round(b.x - t.ax), Math.round(b.y - t.ay));
     }
-    if (b.inv > g.tick) { ctx.fillStyle = `rgba(255,60,40,${0.25 + Math.sin(time * 8) * 0.1})`; ctx.fillRect(x, y + Sprites.HT, b.w * CELL, b.h * CELL); }
+    if (b.inv > g.tick) { ctx.globalAlpha = 0.3 + Math.sin(time * 8) * 0.1; ctx.filter = 'brightness(0) sepia(1) saturate(9) hue-rotate(-30deg) brightness(1.4)'; ctx.drawImage(s, x, y); ctx.filter = 'none'; ctx.globalAlpha = 1; }
     // fumo e fiamme se danneggiato
     if (b.hp < b.mhp * 0.5 && Math.random() < 0.08 * b.w) smoke(x + Math.random() * b.w * CELL, y + Sprites.HT + Math.random() * b.h * CELL * 0.6);
     if (b.hp < b.mhp * 0.25 && Math.random() < 0.15 * b.w) addPart({ x: x + Math.random() * b.w * CELL, y: y + Sprites.HT + Math.random() * b.h * CELL * 0.7, vx: 0, vy: -0.4, life: 0, max: 18, s: 2, k: 'fire' });
     // fumo dalle ciminiere
-    if ((b.t === 'centrale' || b.t === 'centraleAv') && powered && Math.random() < 0.08) smoke(x + (b.t === 'centrale' ? (Math.random() < 0.5 ? 14 : 34) : [11, 24, 37][Math.floor(Math.random() * 3)]), y + Sprites.HT + (b.t === 'centrale' ? -2 : -10));
-    if (!powered && (d.needPower || d.radar) && Math.floor(time * 2) % 2) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y + Sprites.HT, b.w * CELL, b.h * CELL); }
+    const sm = Sprites.SMOKE[b.t];
+    if (sm && powered && k >= 1 && Math.random() < 0.05 * sm.length) { const p = sm[Math.floor(Math.random() * sm.length)]; smoke(x + p[0], y + Sprites.HT + p[1] - p[2] * Sprites.K3); }
+    if (!powered && (d.needPower || d.radar) && Math.floor(time * 2) % 2) { ctx.globalAlpha = 0.4; ctx.filter = 'brightness(0)'; ctx.drawImage(s, x, y); ctx.filter = 'none'; ctx.globalAlpha = 1; }
     if (b.rep && Math.floor(time * 3) % 2) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 6, 2, 8); ctx.fillRect(Math.round(b.x) - 4, Math.round(b.y) - 6, 8, 2); }
     if (b.c4) { ctx.fillStyle = Math.floor(time * 6) % 2 ? '#f33' : '#600'; ctx.fillRect(Math.round(b.x) - 2, Math.round(b.y) - 2, 4, 4); }
     const sel = ui.sel.has(b.id), hov = ui.hover === b.id;
     if (sel || hov || (settings.bars === 'all' && b.hp < b.mhp && b.o >= 0)) {
-      if (sel) brackets(x - 1, y + Sprites.HT - 4, x + b.w * CELL + 1, y + Sprites.HT + b.h * CELL + 1, friend(b.o) ? '#fff' : '#f88');
-      bar(x + 2, y + Sprites.HT - 8, b.w * CELL - 4, b.hp / b.mhp);
+      if (sel) brackets(x - 1, y + s.top - 2, x + b.w * CELL + 1, y + Sprites.HT + b.h * CELL + 1, friend(b.o) ? '#fff' : '#f88');
+      bar(x + 2, y + s.top - 6, b.w * CELL - 4, b.hp / b.mhp);
     }
     if (sel && b.rally >= 0 && me >= 0 && b.o === me) {
       const rx = (b.rally % g.W) * CELL + CELL / 2, ry = Math.floor(b.rally / g.W) * CELL + CELL / 2;
@@ -698,24 +699,25 @@ const Renderer = (() => {
     } else {
       if (u.lay === 'nav') { const bob = Math.sin(time * 2 + u.id) * 0.6; if (moving && Math.random() < 0.3) addPart({ x: u._x - DIRV[u.f][0] * 10, y: u._y - DIRV[u.f][1] * 10, vx: 0, vy: 0, life: 0, max: 30, s: 2, k: 'wake' }); ctx.translate(0, bob); }
       if (u.lay === 'land') {
-        const sh = Sprites.shadow(u.t, u.f); ctx.drawImage(sh, x - sh.width / 2 + 2, y - sh.height / 2 + 3);
+        const sh = Sprites.shadow(u.t, u.f); ctx.drawImage(sh, x - sh.ax, y - sh.ay);
         if (moving && (!u._tr || time - u._tr > 0.09) && tracks.length < 3000) {
           u._tr = time; const k = Game.cellOf(g, u._x, u._y), w = (Sprites.SIZE[u.t] || 24) * 0.22;
           if (g.ter[k] !== T.ROAD) tracks.push({ x: u._x - 1, y: u._y - 1, px: -DIRV[u.f][1] * w, py: DIRV[u.f][0] * w, born: time });
         }
       }
       const s = Sprites.body(u.t, ci, u.f, moving ? Math.floor(time * 10) % 2 : 0);
-      ctx.drawImage(s, x - s.width / 2, y - s.height / 2);
-      if (Sprites.hasTurret(u.t)) { const t = Sprites.turret(u.t, ci, d.turret ? u.tf : u.f); ctx.drawImage(t, x - t.width / 2, y - t.height / 2); }
+      ctx.drawImage(s, x - s.ax, y - s.ay);
+      if (Sprites.hasTurret(u.t)) { const t = Sprites.turret(u.t, ci, d.turret ? u.tf : u.f, u.f); ctx.drawImage(t, x - t.ax, y - t.ay); }
       if (u.lay === 'nav') ctx.setTransform(1, 0, 0, 1, -Math.round(cam.x), -Math.round(cam.y));
       if (u.t === 'falco') {
         const a = time * 30;
         ctx.strokeStyle = 'rgba(30,30,30,.7)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); ctx.lineTo(x - Math.cos(a) * 11, y - Math.sin(a) * 11);
-        ctx.moveTo(x + Math.cos(a + 1.57) * 11, y + Math.sin(a + 1.57) * 11); ctx.lineTo(x - Math.cos(a + 1.57) * 11, y - Math.sin(a + 1.57) * 11); ctx.stroke();
+        const ry = y - 8;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 12, ry + Math.sin(a) * 9); ctx.lineTo(x - Math.cos(a) * 12, ry - Math.sin(a) * 9);
+        ctx.moveTo(x + Math.cos(a + 1.57) * 12, ry + Math.sin(a + 1.57) * 9); ctx.lineTo(x - Math.cos(a + 1.57) * 12, ry - Math.sin(a + 1.57) * 9); ctx.stroke();
       }
       if (fired && d.cat !== 'air') {
-        const tf = d.turret ? u.tf : u.f, r = 11, mx = x + Math.round(DIRV[tf][0] * r), my = y + Math.round(DIRV[tf][1] * r);
+        const tf = d.turret ? u.tf : u.f, r = 11, mx = x + Math.round(DIRV[tf][0] * r), my = y - 5 + Math.round(DIRV[tf][1] * r);
         ctx.fillStyle = 'rgba(255,170,60,.6)'; ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff6c8'; ctx.fillRect(mx - 1, my - 1, 3, 3); ctx.fillRect(mx + Math.round(DIRV[tf][0] * 3), my + Math.round(DIRV[tf][1] * 3), 1, 1);
       }
@@ -823,7 +825,7 @@ const Renderer = (() => {
         case 'shield': ctx.strokeStyle = `rgba(255,80,50,${1 - t})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, CELL * 2.2 * t, CELL * 1.6 * t, 0, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; break;
         case 'plane': {
           const px = f.x - 300 + t * 600, py = f.y - 20;
-          ctx.drawImage(Sprites.body('corvo', colorOf(f.o), 0), Math.round(px - 14), Math.round(py - 14));
+          { const s = Sprites.body('corvo', colorOf(f.o), 0); ctx.drawImage(s, Math.round(px - s.ax), Math.round(py - s.ay)); }
           break;
         }
         case 'nukeTarget': if (Math.floor(f.life / 6) % 2) { ctx.strokeStyle = '#f33'; ctx.beginPath(); ctx.arc(f.x, f.y, 20, 0, Math.PI * 2); ctx.moveTo(f.x - 26, f.y); ctx.lineTo(f.x + 26, f.y); ctx.moveTo(f.x, f.y - 26); ctx.lineTo(f.x, f.y + 26); ctx.stroke(); } break;

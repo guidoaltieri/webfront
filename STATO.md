@@ -21,6 +21,13 @@ minuti nel browser senza errori, telefono in orizzontale.
    esplosioni con nucleo e detriti, bruciature irregolari, macerie in lastre, ombre di nuvole, vignettatura,
    nebbia di guerra sfumata, pannello di gioco scuro. Terreno di una mappa grande: ~0,9 s; fotogramma ~5–6 ms.
 
+- **Edifici e mezzi in prospettiva** (richiesta: «sono brutti, falli in prospettiva»): `sprites.js` ora ha un piccolo
+  motore a raggi che disegna modelli 3D (scatole, cilindri, coni, ellissoidi) visti dall'alto di tre quarti, con luce,
+  ombre proprie, ombra sul terreno, spigoli e contorno. Edifici animati (gru, radar che gira, porta dell'officina, pompa
+  del pozzo, bandiera, luci); torri di raffreddamento con fumo dai camini (`SMOKE`). Tutti i mezzi rifatti per 32
+  direzioni con torrette separate (l'incrociatore ha due torri che seguono lo scafo). Costo: ~25–90 ms per tipo di mezzo
+  e colore (32 direzioni, generate al bisogno), ~150 ms tutti gli edifici di un colore. La fanteria è ancora disegnata a mano.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

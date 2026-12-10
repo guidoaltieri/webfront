@@ -28,7 +28,7 @@ serve `tools/`: per queste pagine usare un server statico qualsiasi sulla cartel
 | `js/path.js` | `PathFinder`: A* con heap e spareggi deterministici, `nearest` (BFS) |
 | `js/engine.js` | `Game`: **simulazione deterministica** (`create(setup)`, `step(g, cmds)`, `hash`). Mai `Math.random`, `Math.sin`, `Math.atan2` nel motore; si scorrono array, non insiemi/oggetti con ordine incerto. Eventi in `g.ev` per suoni e grafica |
 | `js/ai.js` | `AI.think(g, p)` ogni 10 passi **dentro la simulazione** (gira uguale su tutti i client) |
-| `js/sprites.js` | sprite generati: forme vettoriali rasterizzate per 32 direzioni con luce fissa e contorno; icone della barra |
+| `js/sprites.js` | sprite in **3D finto**: piccolo motore a raggi (`render3`, `shadow3`) che disegna modelli fatti di scatole con tagli, cilindri/coni ed ellissoidi (`VM` mezzi, `TM` torrette, `BM` edifici) in proiezione obliqua (`K3` = 0,75 px di schermo per px di altezza), luce da in alto a sinistra, ombre proprie e sul terreno, contorno. Ogni sprite ha il punto d'appoggio `ax`/`ay` (mezzi: centro a terra; edifici: angolo dell'impronta, `HT` = 40 px sopra); `top` = prima riga piena degli edifici (barre e selezione); `SMOKE` = camini. Fanteria ancora a mano (`inf`); icone della barra |
 | `js/render.js` | `Renderer`: terreno per tema, nebbia, effetti, barre, anteprima di posa, cursori, minimappa; interpolazione con `alpha` |
 | `js/sound.js` | `SFX`: effetti sintetizzati, annunci con `speechSynthesis`, due brani FM originali (menù e battaglia) |
 | `js/net.js` | `Net`: WebSocket, `Session` (local/online/replay, turni, avanzamento veloce per caricamenti e rientri), `zip`/`unzip` |
