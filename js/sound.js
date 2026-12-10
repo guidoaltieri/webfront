@@ -97,8 +97,8 @@ const SFX = (() => {
   // suono con posizione: più piano se lontano dalla telecamera
   function at(name, x, y) {
     if (x === undefined || typeof Renderer === 'undefined') return play(name, 1);
-    const c = Renderer.cam, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
-    const d = Math.hypot(x - cx, y - cy), r = Math.max(c.w, c.h) * 0.75;
+    const c = Renderer.cam, cx = c.x + c.w / 2, cy = c.y + c.h / 2, p = Renderer.toS ? Renderer.toS(x, y) : { x, y };
+    const d = Math.hypot(p.x - cx, p.y - cy), r = Math.max(c.w, c.h) * 0.75;
     play(name, Math.max(0, 1 - d / r) * 0.9 + (d < r ? 0.1 : 0));
   }
 

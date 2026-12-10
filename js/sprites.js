@@ -25,15 +25,15 @@ const Sprites = (() => {
   };
   const palOf = ci => Object.assign({}, BASE, teamPal(ci));
 
-  /* ---------- piccolo motore 3D per sprite in prospettiva 3/4 ----------
+  /* ---------- piccolo motore 3D per sprite in prospettiva isometrica ----------
      I modelli sono fatti di solidi (scatole con tagli inclinati, cilindri e coni, ellissoidi) in pixel:
-     x avanti/est, y destra/sud, z in alto. Proiezione obliqua come il resto del gioco: il terreno resta
-     com'è e l'altezza sale sullo schermo di K3 pixel per pixel. Per ogni pixel si lancia un raggio dalla
-     telecamera, si prende il primo solido colpito, si illumina col sole (alto a sinistra), si guarda se un
-     altro solido gli fa ombra, poi si aggiungono contorno, spigoli scuri e riflessi in pixel art. */
-  const K3 = 0.75;
+     x avanti/est, y sud, z in alto. Proiezione isometrica 2:1 come tutto il gioco (ISO): sullo schermo
+     sx = x − y, sy = (x + y)/2 − z; la telecamera guarda da sud-est, si vedono tetto, lato sud e lato est.
+     Per ogni pixel si lancia un raggio, si prende il primo solido colpito, si illumina col sole (da
+     sud-ovest), si guarda se un altro solido gli fa ombra, poi contorno, spigoli scuri e riflessi. */
+  const ISO = (x, y, z = 0) => [x - y, (x + y) / 2 - z];
   const norm3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-  const LV = norm3([-0.5, -0.3, 0.85]);                  // verso il sole
+  const LV = norm3([-0.45, 0.55, 0.85]);                  // verso il sole
   const EMIT = new Set(['GO', 'RED', 'GRN', 'CY', 'LT', 'GLOW']);
 
   const Pl = (planes, col) => ({ k: 'P', col, planes: planes.map(p => { const l = Math.hypot(p[0], p[1], p[2]); return [p[0] / l, p[1] / l, p[2] / l, p[3] / l]; }) });
@@ -155,13 +155,13 @@ const Sprites = (() => {
     const cv = out || mk(W, H), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), D = img.data;
     const ca = Math.cos(ang), sa = Math.sin(ang);
     const toM = (x, y) => [ca * x + sa * y, -sa * x + ca * y];
-    const dm = toM(0, -K3), dir = [dm[0], dm[1], -1];
+    const dm = toM(-1, -1), dir = [dm[0], dm[1], -1];
     const lm = toM(LV[0], LV[1]), Lm = [lm[0], lm[1], LV[2]];
     const N = W * H, id = new Int16Array(N).fill(-1), dep = new Float32Array(N), nzs = new Float32Array(N), rgb = new Float32Array(N * 3);
     const T0 = 140;
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const wx = px + 0.5 - ax, wy = py + 0.5 - ay;
-      const m = toM(wx, wy + K3 * T0), o = [m[0], m[1], T0];
+      const sx = px + 0.5 - ax, sy = py + 0.5 - ay, gx = sy + sx / 2, gy = sy - sx / 2;
+      const m = toM(gx + T0, gy + T0), o = [m[0], m[1], T0];
       const h = trace(prims, o, dir);
       if (!h) continue;
       const k = py * W + px, pr = prims[h.i];
@@ -206,7 +206,7 @@ const Sprites = (() => {
     const ca = Math.cos(ang), sa = Math.sin(ang), toM = (x, y) => [ca * x + sa * y, -sa * x + ca * y];
     const lm = toM(LV[0], LV[1]), Lm = [lm[0], lm[1], LV[2]];
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const m = toM(px + 0.5 - ax, py + 0.5 - ay);
+      const sx = px + 0.5 - ax, sy = py + 0.5 - ay, m = toM(sy + sx / 2, sy - sx / 2);
       if (!trace(prims, [m[0], m[1], 0.05], Lm, true)) continue;
       const o = (py * W + px) * 4; D[o] = 8; D[o + 1] = 10; D[o + 2] = 28; D[o + 3] = 96;
     }
@@ -331,27 +331,26 @@ const Sprites = (() => {
   const SIZE = { colosso: 32, incrociatore: 40, mezzoSbarco: 30, sottomarino: 30, corvo: 28, mcv: 28, raccoglitore: 28, falco: 30, carroPesante: 26 };
   const ang = dir => dir / 32 * Math.PI * 2;
   const vbounds = new Map();
+  // tela di un mezzo: mezzo largo 2·1,42·R, sopra il punto a terra Z + 0,71·R, sotto 0,71·R
+  const dims = (R, Z) => { const hw = Math.ceil(R * 1.42) + 3, dn = Math.ceil(R * 0.71) + 3, up = Math.ceil(Z + R * 0.71) + 3; return { W: hw * 2, H: up + dn, ax: hw, ay: up, R, Z }; };
   function vb(t) {
-    if (!vbounds.has(t)) {
-      const ps = VM[t](0).concat(TM[t] ? TM[t](0) : []), b = bounds(ps);
-      const S = 2 * Math.ceil(b.R) + 4, top = Math.ceil(b.Z * K3) + 3;
-      vbounds.set(t, { S, top, Z: b.Z });
-    }
+    if (!vbounds.has(t)) { const b = bounds(VM[t](0).concat(TM[t] ? TM[t](0) : [])); vbounds.set(t, dims(b.R, b.Z)); }
     return vbounds.get(t);
   }
   function body(t, ci, dir, fr = 0) {
     const key = 'b|' + t + '|' + ci + '|' + dir + '|' + fr;
     let c = cache.get(key);
-    if (!c) { const { S, top } = vb(t); c = render3(VM[t](fr), S, S + top, S / 2, S / 2 + top, ang(dir), palOf(ci), fr); cache.set(key, c); }
+    if (!c) { const D = vb(t); c = render3(VM[t](fr), D.W, D.H, D.ax, D.ay, ang(dir), palOf(ci), fr); cache.set(key, c); }
     return c;
   }
+  // ombra a terra: va verso destra (sole da sud-ovest), lunga circa quanto il mezzo è alto
   function shadow(t, dir) {
     const key = 's|' + t + '|' + dir;
     let c = cache.get(key);
     if (!c) {
-      const { S, Z } = vb(t), m = Math.ceil(Z * 0.7) + 2;
+      const D = vb(t), dn = Math.ceil(D.R * 0.71) + 3, up = dn + Math.ceil(D.Z * 0.1) + 2;
       const ps = VM[t](0).concat(TM[t] && t !== 'incrociatore' ? TM[t](0) : []);
-      c = shadow3(ps, S + m, S + m, S / 2, S / 2, ang(dir)); cache.set(key, c);
+      c = shadow3(ps, D.W + Math.ceil(D.Z * 1.25) + 2, up + dn, D.ax, up, ang(dir)); cache.set(key, c);
     }
     return c;
   }
@@ -360,9 +359,9 @@ const Sprites = (() => {
     const key = 't|' + t + '|' + ci + '|' + dir + (multi ? '|' + hdir : '');
     let c = cache.get(key);
     if (!c) {
-      const big = BUILDINGS[t] ? { S: 40, top: 20 } : vb(t), S = big.S, top = big.top;
-      c = multi ? render3(TM[t](ang(dir) - ang(hdir)), S, S + top, S / 2, S / 2 + top, ang(hdir), palOf(ci))
-        : render3(TM[t](), S, S + top, S / 2, S / 2 + top, ang(dir), palOf(ci));
+      const D = BUILDINGS[t] ? dims(16, 20) : vb(t);
+      c = multi ? render3(TM[t](ang(dir) - ang(hdir)), D.W, D.H, D.ax, D.ay, ang(hdir), palOf(ci))
+        : render3(TM[t](), D.W, D.H, D.ax, D.ay, ang(dir), palOf(ci));
       cache.set(key, c);
     }
     return c;
@@ -431,7 +430,9 @@ const Sprites = (() => {
 
   /* ---------- edifici ---------- */
   /* ---------- edifici in 3D (origine = angolo in alto a sinistra dell'impronta, a terra) ---------- */
-  const HT = 40;   // spazio sopra l'impronta per l'altezza degli edifici (fino a z ≈ 53)
+  const HT = 58;   // spazio sopra l'impronta per l'altezza degli edifici (fino a z ≈ 53)
+  // tela di un edificio w×h celle: il rombo dell'impronta più l'altezza; (ax, ay) = angolo nord dell'impronta
+  const bdims = d => { const Wf = d.w * CELL, Hf = d.h * CELL; return { W: Wf + Hf + 4, H: HT + (Wf + Hf) / 2 + 3, ax: Hf + 2, ay: HT }; };   // spazio sopra l'impronta per l'altezza degli edifici (fino a z ≈ 53)
   const pad = (w, h, z = 1.2) => box(0, 0, 0, w, h, z, concrete);
   const roofP = (base, step = 8) => (p) => (((Math.floor(p[0]) % step) + step) % step === 0) ? (base === 'M' ? 'MD' : base === 'T' ? 'TD' : base === 'C' ? 'CD' : base) : base;
   const light = (on, a = 'RED', b = 'R') => on ? a : b;
@@ -578,9 +579,9 @@ const Sprites = (() => {
     const key = 'B|' + t + '|' + ci + '|' + fr + '|' + (dmg ? 1 : 0) + '|' + mask;
     let c = cache.get(key);
     if (c) return c;
-    const d = BUILDINGS[t], W = d.w * CELL, H = d.h * CELL + HT;
-    const prims = BM[t] ? BM[t](fr, mask) : [pad(W, d.h * CELL), box(2, 8, 1, W - 2, d.h * CELL - 2, 12, F('M', 'MD', 'MD'))];
-    c = render3(prims, W, H, 0, HT, 0, palOf(ci), fr);
+    const d = BUILDINGS[t], D = bdims(d), W = D.W, H = D.H;
+    const prims = BM[t] ? BM[t](fr, mask) : [pad(d.w * CELL, d.h * CELL), box(2, 8, 1, d.w * CELL - 2, d.h * CELL - 2, 12, F('M', 'MD', 'MD'))];
+    c = render3(prims, W, H, D.ax, D.ay, 0, palOf(ci), fr);
     if (dmg) {
       const x = c.getContext('2d');
       x.globalCompositeOperation = 'source-atop';
@@ -590,6 +591,7 @@ const Sprites = (() => {
       x.globalCompositeOperation = 'source-over';
     }
     const A = c.getContext('2d').getImageData(0, 0, W, H).data;
+    c.A = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) c.A[i] = A[i * 4 + 3];
     c.top = 0; while (c.top < H - 1) { let f = false; for (let i = 0; i < W; i++) if (A[(c.top * W + i) * 4 + 3] > 60) { f = true; break; } if (f) break; c.top++; }
     cache.set(key, c);
     return c;
@@ -598,7 +600,8 @@ const Sprites = (() => {
     const key = 'BS|' + t + '|' + mask;
     let c = cache.get(key); if (c) return c;
     const d = BUILDINGS[t];
-    c = shadow3(BM[t] ? BM[t](0, mask) : [box(2, 8, 1, d.w * CELL - 2, d.h * CELL - 2, 12, 'M')], d.w * CELL + 40, d.h * CELL + 24, 0, 0, 0);
+    const D = bdims(d);
+    c = shadow3(BM[t] ? BM[t](0, mask) : [box(2, 8, 1, d.w * CELL - 2, d.h * CELL - 2, 12, 'M')], D.W + 70, D.H - HT + 10, D.ax, 8, 0);
     cache.set(key, c); return c;
   }
   const B_FRAMES = { cantiere: 4, radar: 8, officina: 4, raffineria: 4, caserma: 2, riparazioni: 4, tecnologico: 4, aeroporto: 4, cantiereNavale: 4, portale: 4, siloMissili: 4, stasi: 4, pozzo: 4, disturbo: 4, torreArco: 4, eliporto: 1 };
@@ -640,16 +643,22 @@ const Sprites = (() => {
     x.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 64; i += 8) x.fillRect(i, 0, 1, 48);
     x.imageSmoothingEnabled = false;
     if (BUILDINGS[t]) {
-      const s = building(t, ci, 0, false, t === 'muro' ? 10 : 0), k = Math.min(56 / s.width, 44 / s.height, 1.5);
-      x.drawImage(s, Math.round(32 - s.width * k / 2), Math.round(24 - s.height * k / 2), Math.round(s.width * k), Math.round(s.height * k));
-      if (TM[t]) { const tu = turret(t, ci, 28), k2 = k; x.drawImage(tu, Math.round(32 - tu.width * k2 / 2), Math.round(24 - tu.height * k2 / 2 + 2), Math.round(tu.width * k2), Math.round(tu.height * k2)); }
+      // si inquadra solo la parte piena dello sprite (la tela ha margini per l'altezza)
+      const s = building(t, ci, 0, false, t === 'muro' ? 10 : 0);
+      let x0 = s.width, y0 = s.height, x1 = 0, y1 = 0;
+      for (let yy = 0; yy < s.height; yy++) for (let xx = 0; xx < s.width; xx++) if (s.A[yy * s.width + xx] > 60) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      const k = Math.min(60 / (x1 - x0 + 1), 44 / (y1 - y0 + 1), 1.6);
+      const ox = 32 - (x0 + x1 + 1) / 2 * k, oy = 25 - (y0 + y1 + 1) / 2 * k;
+      x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.width * k), Math.round(s.height * k));
+      if (TM[t]) { const tu = turret(t, ci, 28), d = BUILDINGS[t], c0 = ISO(d.w * CELL / 2, d.h * CELL / 2); x.drawImage(tu, Math.round(ox + (s.ax + c0[0] - tu.ax) * k), Math.round(oy + (s.ay + c0[1] - tu.ay) * k), Math.round(tu.width * k), Math.round(tu.height * k)); }
     } else if (UNITS[t].cat === 'inf') {
       const s = inf(t, ci, 1, 'stand'); x.drawImage(s, 18, 4, 28, 32);
       if (t !== 'cane') { const s2 = inf(t, ci, 3, 'stand'); x.globalAlpha = 0.7; x.drawImage(s2, 34, 14, 21, 24); x.globalAlpha = 1; }
     } else {
       const s = body(t, ci, 28), k = 2.2 * 24 / s.width * (s.width > 30 ? 1.25 : 1);
-      x.drawImage(s, Math.round(32 - s.width * k / 2), Math.round(24 - s.height * k / 2), Math.round(s.width * k), Math.round(s.height * k));
-      if (TM[t]) { const tu = turret(t, ci, 28); x.drawImage(tu, Math.round(32 - tu.width * k / 2), Math.round(24 - tu.height * k / 2), Math.round(tu.width * k), Math.round(tu.height * k)); }
+      const ox = 32 - s.width * k / 2, oy = 24 - s.height * k / 2;
+      x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.width * k), Math.round(s.height * k));
+      if (TM[t]) { const tu = turret(t, ci, 28, 28); x.drawImage(tu, Math.round(ox + (s.ax - tu.ax) * k), Math.round(oy + (s.ay - tu.ay) * k), Math.round(tu.width * k), Math.round(tu.height * k)); }
     }
     cache.set(key, c);
     return c;
@@ -673,5 +682,5 @@ const Sprites = (() => {
     cache.set(key, c); return c;
   }
 
-  return { body, shadow, bshadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, HT, K3, SMOKE, SIZE };
+  return { body, shadow, bshadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, ISO, SMOKE, SIZE };
 })();

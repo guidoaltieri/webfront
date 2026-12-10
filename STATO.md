@@ -28,6 +28,13 @@ minuti nel browser senza errori, telefono in orizzontale.
   direzioni con torrette separate (l'incrociatore ha due torri che seguono lo scafo). Costo: ~25–90 ms per tipo di mezzo
   e colore (32 direzioni, generate al bisogno), ~150 ms tutti gli edifici di un colore. La fanteria è ancora disegnata a mano.
 
+- **Vista isometrica** (richiesta: «falli in prospettiva isometrica»): tutto il gioco è passato all'isometrico 2:1.
+  Il motore non cambia (coordinate del mondo a griglia quadrata); la grafica proietta: terreno e cose a terra con una
+  trasformazione affine del canvas, edifici/mezzi/alberi dritti e ordinati per profondità. Sprite 3D rifatti con la
+  telecamera da sud-est e il sole da sud-ovest. Adattati clic (anche sul tetto degli edifici), riquadro di selezione,
+  posa, minimappa a rombo, telecamera, suoni posizionali, battaglia dei menù. Provati: posa col mouse, selezione dal
+  tetto, partita a 4 di 18 min senza errori, online con rientro (stessa impronta), salvataggio e replay, telefono.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

@@ -760,25 +760,8 @@ function command(c) {
 
 /* ---------- comandi sul campo ---------- */
 const canvas = $('#game');
-function entityAt(wx, wy) {
-  const g = S.g;
-  let best = null, bd = 1e9;
-  for (const e of g.ents) {
-    if (e.dead || !Renderer.canSee(e)) continue;
-    if (e.k === 'u') {
-      const ex = e._x != null ? e._x : e.x, ey = (e._y != null ? e._y : e.y) - (e.z || 0);
-      const r = e.d.cat === 'inf' ? 7 : 12, d = Math.hypot(ex - wx, ey - wy + (e.d.cat === 'inf' ? 3 : 0));
-      if (d < r && d < bd) { bd = d; best = e; }
-    }
-  }
-  if (best) return best;
-  const k = Game.cellOf(g, wx, wy), id = g.bmap[k];
-  if (id) { const b = g.byId.get(id); if (b && Renderer.canSee(b)) return b; }
-  // la parte alta (tetto) di un edificio sta nella cella sopra
-  const k2 = Game.cellOf(g, wx, wy + 14), id2 = g.bmap[k2];
-  if (id2) { const b = g.byId.get(id2); if (b && Renderer.canSee(b) && wy > b.by * CELL - 14) return b; }
-  return null;
-}
+// l'oggetto sotto il puntatore: lo cerca la grafica, che sa dove stanno gli sprite sullo schermo
+function entityAt(wx, wy) { return Renderer.pick(wx, wy); }
 // cosa succede col clic destro in un punto: { c: comando, t: bersaglio, cur: cursore }
 function contextAt(wx, wy) {
   const g = S.g, me = S.me;
@@ -841,15 +824,18 @@ function clickSelect(wx, wy, add, dbl) {
   if (!t) return;
   if (dbl && t.k === 'u' && t.o === S.me) {
     const c = Renderer.cam;
-    for (const e of S.g.ents) if (!e.dead && e.k === 'u' && e.o === S.me && e.t === t.t && e.x > c.x && e.x < c.x + c.w && e.y > c.y && e.y < c.y + c.h) ui.sel.add(e.id);
+    for (const e of S.g.ents) if (!e.dead && e.k === 'u' && e.o === S.me && e.t === t.t && Renderer.onScreen(e.x, e.y, 0)) ui.sel.add(e.id);
     return;
   }
   if (add && ui.sel.has(t.id)) ui.sel.delete(t.id); else ui.sel.add(t.id);
   if (t.o === S.me) SFX.play('click');
 }
 function boxSelect(b, add) {
-  const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
-  const found = S.g.ents.filter(e => !e.dead && e.k === 'u' && e.o === S.me && e.x >= x0 && e.x <= x1 && e.y - (e.z || 0) >= y0 && e.y - (e.z || 0) <= y1);
+  // il riquadro è un rettangolo sullo schermo: si confrontano le posizioni proiettate
+  const A = Renderer.toS(b.x0, b.y0), B = Renderer.toS(b.x1, b.y1);
+  const x0 = Math.min(A.x, B.x), x1 = Math.max(A.x, B.x), y0 = Math.min(A.y, B.y), y1 = Math.max(A.y, B.y);
+  const inBox = e => { const p = Renderer.toS(e.x, e.y, (e.z || 0) + 4); return p.x >= x0 - 3 && p.x <= x1 + 3 && p.y >= y0 - 3 && p.y <= y1 + 3; };
+  const found = S.g.ents.filter(e => !e.dead && e.k === 'u' && e.o === S.me && inBox(e));
   // se ci sono unità da combattimento, si lasciano fuori raccoglitori e mezzi da cantiere
   const fight = found.filter(e => !e.hv && !e.d.deploy);
   const pick = fight.length ? fight : found;
@@ -1148,7 +1134,7 @@ function demoFrame(dt) {
     // inquadra dove c'è azione
     const fighters = g.units.filter(u => u.tgt || (u.ord && u.ord.am));
     const pick = fighters.length ? fighters[Math.floor(Math.random() * fighters.length)] : g.ents[Math.floor(Math.random() * g.ents.length)];
-    if (pick) { demoCam.x = pick.x - Renderer.cam.w / 2; demoCam.y = pick.y - Renderer.cam.h / 2; }
+    if (pick) { const p = Renderer.toS(pick.x, pick.y); demoCam.x = p.x - Renderer.cam.w / 2; demoCam.y = p.y - Renderer.cam.h / 2; }
     demoCam.t = 7;
   }
   Renderer.cam.x += (demoCam.x - Renderer.cam.x) * dt * 0.6; Renderer.cam.y += (demoCam.y - Renderer.cam.y) * dt * 0.6;

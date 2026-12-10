@@ -4,9 +4,9 @@
 <script>
 const x = document.getElementById('c').getContext('2d'); x.imageSmoothingEnabled = false;
 let px = 4, py = 20;
-for (const t in BUILDINGS) { const s = Sprites.building(t, t === 'pozzo' ? -1 : 0, 1, false, 10); if (px + s.width > 890) { px = 4; py += 130; } x.drawImage(s, px, py); if (BUILDINGS[t].turret) { const tu = Sprites.turret(t, 0, 28); x.drawImage(tu, px + s.width / 2 - tu.ax, py + Sprites.HT + (s.height - Sprites.HT) / 2 - tu.ay); } px += s.width + 6; }
-py += 130; px = 4;
+for (const t in BUILDINGS) { const s = Sprites.building(t, t === 'pozzo' ? -1 : 0, 1, false, 10); if (px + s.width > 890) { px = 4; py += 160; } x.drawImage(s, px, py); if (BUILDINGS[t].turret) { const tu = Sprites.turret(t, 0, 28); { const c0 = Sprites.ISO(BUILDINGS[t].w * CELL / 2, BUILDINGS[t].h * CELL / 2); x.drawImage(tu, px + s.ax + c0[0] - tu.ax, py + s.ay + c0[1] - tu.ay); } } px += s.width + 6; }
+py += 160; px = 4;
 for (const t in UNITS) { if (UNITS[t].cat === 'inf') { for (let d = 0; d < 8; d += 2) { x.drawImage(Sprites.inf(t, 1, d, d === 4 ? 'fire' : 'walk0'), px, py); px += 15; } px += 6; continue; }
-  for (const d of [0, 6, 28]) { const s = Sprites.body(t, 1, d, 0); x.drawImage(s, px, py); if (Sprites.hasTurret(t)) { const tu = Sprites.turret(t, 1, (d + 4) & 31); x.drawImage(tu, px + s.ax - tu.ax, py + s.ay - tu.ay); } px += s.width + 2; if (px > 860) { px = 4; py += 52; } } }
+  for (const d of [0, 6, 28]) { const s = Sprites.body(t, 1, d, 0); x.drawImage(s, px, py); if (Sprites.hasTurret(t)) { const tu = Sprites.turret(t, 1, (d + 4) & 31, d); x.drawImage(tu, px + s.ax - tu.ax, py + s.ay - tu.ay); } px += s.width + 2; if (px > 860) { px = 4; py += 52; } } }
 py += 44; px = 4; for (const t of ['carroMedio','raffineria','falco','fante','corvo','sottomarino']) { x.drawImage(Sprites.icon(t, 2), px, py); px += 70; }
 </script>
