@@ -39,6 +39,17 @@ minuti nel browser senza errori, telefono in orizzontale.
   fanti, specialisti e cane rifatti come modelli 3D (16 direzioni, passo in 4 tempi sfasato per soldato, sparo con lampo,
   caduta in ginocchio e a terra, ombra). I mezzi erano già a 32 direzioni con torretta separata.
 
+- **Sovrapposizioni** (richiesta: «verifica le sovrapposizioni tra gli oggetti»). Misurate in partite CPU di 15 min
+  (prova con `node:vm`, un campione ogni 3 s). Prima: fanti l'uno sull'altro ~20 000 casi a partita, fanti sotto i mezzi
+  ~3 800, mai unità dentro gli edifici, mezzi sovrapposti rari. Correzioni nel motore: ogni fante ha uno dei 4 posti della
+  cella (`u.sp`) negli spostamenti di gruppo, e `separate(g)` a ogni passo allontana i fanti dagli altri fanti e dai mezzi
+  senza uscire dalla propria cella o da quella verso cui camminano (deterministico). Dopo: ~150–600 e ~80–340 casi, quasi
+  tutti fanti che camminano o sparano fianco a fianco. Nella grafica: l'ordine di disegno non è più per x + y del centro
+  ma `depthSort` (impronte a rettangolo: un oggetto va dietro se sta tutto a nord o a ovest dell'altro, poi ordinamento
+  topologico) — risolve unità vicino agli angoli degli edifici lunghi; cadaveri e carcasse entrano nell'ordinamento;
+  barre dell'energia, riquadri di selezione e numeri dei gruppi si disegnano alla fine (`late`) e non finiscono più
+  sotto un edificio. Pagina di prova `tools/overlap.html?b=officina&z=3` (unità attorno a un edificio).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

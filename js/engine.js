@@ -252,7 +252,7 @@ const Game = (() => {
         let c;
         if (u.d.cat === 'inf') {
           if (infCell < 0 || infSlot >= 4) { infCell = g.pf.nearest(x, y, () => true, k => pass(k) && !taken.has(k) && !occupiedStill(g, k), 2500); infSlot = 0; if (infCell >= 0) taken.add(infCell); }
-          c = infCell; infSlot++;
+          c = infCell; infSlot++; u.sp = infSlot;   // ognuno il suo posto nella cella (1–4)
         } else {
           c = g.pf.nearest(x, y, () => true, k => pass(k) && !taken.has(k) && !occupiedStill(g, k, u.id), 2500);
           if (c >= 0) taken.add(c);
@@ -780,6 +780,35 @@ const Game = (() => {
       if (dist(t.x, t.y, u.x, u.y) < 9) { kill(g, t, u.o); event(g, { e: 'squish', x: t.x, y: t.y }); }
     });
   }
+  /* I fanti non si ammucchiano: chi è troppo vicino a un altro fante o a un mezzo viene spinto un poco via,
+     restando nella sua cella o in quella verso cui cammina (così cella, percorso e mine restano coerenti). Un fante fermo sotto un mezzo
+     amico si sposta nella cella accanto. Solo aritmetica e Math.sqrt, ordine fisso: resta deterministico. */
+  function separate(g) {
+    const landPass = passFor(g, 'land');
+    for (const u of g.units) {
+      if (u.dead || u.d.cat !== 'inf' || u.lay !== 'land' || u.z) continue;
+      let px = 0, py = 0, veh = null;
+      unitsNear(g, u.x, u.y, 14, o => {
+        if (o === u || o.dead || o.lay !== 'land' || o.z) return;
+        const inf = o.d.cat === 'inf', m = inf ? 6 : 11;
+        let dx = u.x - o.x, dy = u.y - o.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= m * m) return;
+        let d = Math.sqrt(d2);
+        if (d < 0.01) { const v = DIRV[(u.id * 5 + (o.id < u.id ? 16 : 0)) & 31]; dx = v[0]; dy = v[1]; d = 1; }
+        const k = (m - d) / d * (inf ? 0.25 : 0.4);
+        px += dx * k; py += dy * k;
+        if (!inf && d < 9 && !veh) veh = o;
+      });
+      if (!px && !py) continue;
+      if (veh && !u.ord && !u.path && !u.tgt && isAlly(g, veh.o, u.o)) { nudge(g, u, veh); continue; }
+      // si resta nella propria cella o in quella verso cui si sta camminando
+      const nx = u.x + clamp(px, -1.2, 1.2), ny = u.y + clamp(py, -1.2, 1.2), nk = u.path && u.pi < u.path.length ? u.path[u.pi] : -1;
+      const ok = (x, y) => { const k = cellOf(g, x, y); return (k === u.cell || (k === nk && landPass(k))) && x > 1 && y > 1 && x < g.W * CELL - 1 && y < g.H * CELL - 1; };
+      if (ok(nx, u.y)) u.x = nx;
+      if (ok(u.x, ny)) u.y = ny;
+    }
+  }
   function arriveCell(g, u, k) {
     if (u.lay !== 'land') return;
     // mine
@@ -1267,6 +1296,7 @@ const Game = (() => {
       if (e.dead) continue;
       if (e.k === 'u') updateUnit(g, e); else updateBuilding(g, e);
     }
+    separate(g);
     updateProjs(g);
     if (g.tick % 90 === 0) regrow(g);
     if (g.tick % (40 * TICKS) === 0 && g.tick > 0) spawnCrate(g);

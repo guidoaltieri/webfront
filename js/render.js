@@ -571,17 +571,6 @@ const Renderer = (() => {
     for (const c of g.crates) { const p = toS(((c.k % g.W) + 0.5) * CELL, (Math.floor(c.k / g.W) + 0.5) * CELL); if (vis[c.k]) ctx.drawImage(Sprites.crate(), p.x - 7, p.y - 10 + Math.round(Math.sin(time * 3) * 1)); }
     // corpi e carcasse
     corpses = corpses.filter(c => time - c.born < (c.husk ? 12 : 8));
-    for (const c of corpses) {
-      const age = time - c.born, p = toS(c.x, c.y);
-      ctx.globalAlpha = Math.min(1, ((c.husk ? 12 : 8) - age) / 2);
-      if (c.husk) {
-        const s = Sprites.body(c.t, -1, c.f);
-        ctx.filter = 'brightness(.35)'; ctx.drawImage(s, Math.round(p.x - s.ax), Math.round(p.y - s.ay)); ctx.filter = 'none';
-        if (Math.random() < 0.15 && age < 8) { addPart({ x: c.x + (Math.random() - 0.5) * 8, y: c.y, h: 4, vx: 0, vy: -0.5, life: 0, max: 16, s: 2, k: 'fire' }); smoke(c.x, c.y, 1, 1, 6); }
-      } else if (c.flat) { ctx.fillStyle = '#7a1a10'; ctx.fillRect(p.x - 4, p.y - 1, 8, 3); }
-      else { const fr = 'die' + Math.min(2, Math.floor(age * 4)), s = Sprites.inf(c.t, c.o >= 0 ? g.players[c.o].color : -1, c.f, fr); ctx.drawImage(s, Math.round(p.x - s.ax), Math.round(p.y - s.ay)); }
-    }
-    ctx.globalAlpha = 1;
     // oggetti in piedi ordinati per profondità (x + y del punto a terra)
     const list = [], airs = [];
     for (const e of g.ents) {
@@ -600,10 +589,11 @@ const Renderer = (() => {
         if (e._z > 3) airs.push(e); else list.push(e);
       }
     }
-    for (const t of treeList) if (t.vis = inView(t.x, t.y)) list.push(t);
+    for (const t of treeList) if (inView(t.x, t.y)) list.push(t);
+    for (const c of corpses) { c.k = 'c'; if (inView(c.x, c.y)) list.push(c); }
     for (const e of list) if (e.k === 'b' && g.tick - e.built >= 20 && !e.sell) { const sh = Sprites.bshadow(e.t), q = toS(e.bx * CELL, e.by * CELL); ctx.drawImage(sh, q.x - sh.ax, q.y - sh.ay); }
-    list.sort((a, b) => a._d - b._d);
-    for (const e of list) { if (e.k === 'b') drawBuilding(e); else if (e.k === 't') drawTreeAt(e); else drawUnit(e); }
+    late.length = 0;
+    for (const e of depthSort(list)) { if (e.k === 'b') drawBuilding(e); else if (e.k === 't') drawTreeAt(e); else if (e.k === 'c') drawCorpse(e); else drawUnit(e); }
     // proiettili
     for (const pr of g.projs) drawProj(pr, alpha);
     // aerei: ombra poi sagoma
@@ -625,6 +615,8 @@ const Renderer = (() => {
     // scintille sui cristalli
     sparkles = sparkles.filter(p => (p.t += dt) < 0.5);
     for (const p of sparkles) { const k = 1 - Math.abs(p.t - 0.25) * 4, L = Math.round(1 + k * 2); ctx.fillStyle = `rgba(255,255,255,${k.toFixed(2)})`; ctx.fillRect(Math.round(p.x) - L, Math.round(p.y), L * 2 + 1, 1); ctx.fillRect(Math.round(p.x), Math.round(p.y) - L, 1, L * 2 + 1); }
+    // barre dell'energia, selezioni, punti di raccolta: sopra a tutto, mai coperti da un edificio davanti
+    for (const f of late) f();
     // interfaccia sul campo
     drawOverlay();
     // testi volanti
@@ -636,10 +628,52 @@ const Renderer = (() => {
     if (flash > 0) { ctx.fillStyle = `rgba(255,250,230,${flash})`; ctx.fillRect(0, 0, cv.width, cv.height); flash = Math.max(0, flash - dt * 0.8); }
   }
   // trasformazioni: GT = a terra (coordinate del mondo proiettate), UT = in piedi (coordinate dello schermo S)
-  const O = { x: 0, y: 0 };
+  const O = { x: 0, y: 0 }, late = [];
   const GT = () => ctx.setTransform(1, 0.5, -1, 0.5, -O.x, -O.y);
   const UT = () => ctx.setTransform(1, 0, 0, 1, -O.x, -O.y);
   const treeCache = new Map();
+  function drawCorpse(c) {
+    const age = time - c.born, p = toS(c.x, c.y);
+    ctx.globalAlpha = Math.min(1, ((c.husk ? 12 : 8) - age) / 2);
+    if (c.husk) {
+      const s = Sprites.body(c.t, -1, c.f);
+      ctx.filter = 'brightness(.35)'; ctx.drawImage(s, Math.round(p.x - s.ax), Math.round(p.y - s.ay)); ctx.filter = 'none';
+      if (Math.random() < 0.15 && age < 8) { addPart({ x: c.x + (Math.random() - 0.5) * 8, y: c.y, h: 4, vx: 0, vy: -0.5, life: 0, max: 16, s: 2, k: 'fire' }); smoke(c.x, c.y, 1, 1, 6); }
+    } else if (c.flat) { ctx.fillStyle = '#7a1a10'; ctx.fillRect(p.x - 4, p.y - 1, 8, 3); }
+    else { const fr = 'die' + Math.min(2, Math.floor(age * 4)), s = Sprites.inf(c.t, c.o >= 0 ? g.players[c.o].color : -1, c.f, fr); ctx.drawImage(s, Math.round(p.x - s.ax), Math.round(p.y - s.ay)); }
+    ctx.globalAlpha = 1;
+  }
+  /* Ordine di disegno in isometrico. Ogni oggetto ha un'impronta a terra (rettangolo del mondo): A sta dietro B
+     se A è tutto a ovest (A.x1 ≤ B.x0) o tutto a nord (A.y1 ≤ B.y0) di B. Solo le coppie che si toccano sullo
+     schermo hanno bisogno di un ordine; si ordinano con una visita in profondità (prima ciò che sta dietro).
+     Se le impronte si sovrappongono decide la somma x + y del centro. Così un fante accanto all'angolo di un
+     edificio grande non finisce né sopra il tetto né sotto la parete sbagliata. */
+  function foot(e) {
+    let x0, y0, x1, y1, H;
+    if (e.k === 'b') { x0 = e.bx * CELL; y0 = e.by * CELL; x1 = x0 + e.w * CELL; y1 = y0 + e.h * CELL; H = 58; }
+    else {
+      const r = e.k === 't' ? 3 : e.k === 'c' ? (e.husk ? 8 : 4) : e.d.cat === 'inf' ? 3 : (Sprites.SIZE[e.t] || 24) * 0.3;
+      const x = e.k === 'u' ? e._x : e.x, y = e.k === 'u' ? e._y : e.y;
+      x0 = x - r; y0 = y - r; x1 = x + r; y1 = y + r; H = e.k === 't' ? 30 : e.k === 'c' ? 10 : e.d && e.d.cat === 'inf' ? 14 : 22;
+    }
+    return { e, x0, y0, x1, y1, d: x0 + y0 + x1 + y1, sx0: x0 - y1 - 2, sx1: x1 - y0 + 2, sy0: (x0 + y0) / 2 - H, sy1: (x1 + y1) / 2 + 2 };
+  }
+  function depthSort(items) {
+    const F = items.map(foot).sort((a, b) => a.d - b.d), n = F.length, behind = F.map(() => []);
+    for (let i = 0; i < n; i++) {
+      const A = F[i];
+      for (let j = i + 1; j < n; j++) {
+        const B = F[j];
+        if (B.sx0 >= A.sx1 || B.sx1 <= A.sx0 || B.sy0 >= A.sy1 || B.sy1 <= A.sy0) continue;   // non si toccano sullo schermo
+        const aBack = A.x1 <= B.x0 || A.y1 <= B.y0, bBack = B.x1 <= A.x0 || B.y1 <= A.y0;
+        if (bBack && !aBack) behind[i].push(j); else behind[j].push(i);
+      }
+    }
+    const out = [], mark = new Uint8Array(n);
+    const visit = i => { if (mark[i]) return; mark[i] = 1; for (const j of behind[i]) visit(j); out.push(F[i].e); };
+    for (let i = 0; i < n; i++) visit(i);
+    return out;
+  }
   function drawTreeAt(t) {
     const key = TH === THEME.deserto ? 'd' : TH === THEME.inverno ? 'i' : 't', k2 = key + '|' + t.r + '|' + t.v;
     let c = treeCache.get(k2);
@@ -728,16 +762,16 @@ const Renderer = (() => {
     if (b.rep && Math.floor(time * 3) % 2) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(C.x) - 1, y + s.top - 14, 2, 8); ctx.fillRect(Math.round(C.x) - 4, y + s.top - 11, 8, 2); }
     if (b.c4) { ctx.fillStyle = Math.floor(time * 6) % 2 ? '#f33' : '#600'; ctx.fillRect(Math.round(C.x) - 2, Math.round(C.y) - 2, 4, 4); }
     const sel = ui.sel.has(b.id), hov = ui.hover === b.id;
-    if (sel || hov || (settings.bars === 'all' && b.hp < b.mhp && b.o >= 0)) {
+    if (sel || hov || (settings.bars === 'all' && b.hp < b.mhp && b.o >= 0)) late.push(() => {
       if (sel) brackets(N.x - b.h * CELL - 1, y + s.top - 2, N.x + b.w * CELL + 1, N.y + (b.w + b.h) * CELL / 2 + 1, friend(b.o) ? '#fff' : '#f88');
       const bw = Math.round((b.w + b.h) * CELL * 0.45); bar(Math.round(C.x - bw / 2), y + s.top - 6, bw, b.hp / b.mhp);
-    }
-    if (sel && b.rally >= 0 && me >= 0 && b.o === me) {
+    });
+    if (sel && b.rally >= 0 && me >= 0 && b.o === me) late.push(() => {
       const R = toS((b.rally % g.W) * CELL + CELL / 2, Math.floor(b.rally / g.W) * CELL + CELL / 2), rx = Math.round(R.x), ry = Math.round(R.y);
       ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#fff'; ctx.fillRect(rx, ry - 8, 1, 9); ctx.fillStyle = Sprites.css(Sprites.palOf(ci).T); ctx.fillRect(rx + 1, ry - 8, 5, 3);
-    }
-    if (me >= 0 && b.o === me && g.players[me].prim && b.d.factory && g.players[me].prim[b.d.factory] === b.id && sel) { ctx.fillStyle = '#ffe680'; ctx.font = 'bold 7px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textAlign = 'center'; ctx.fillText('PRIMARIO', C.x, N.y + (b.w + b.h) * CELL / 2 - 3); }
+    });
+    if (me >= 0 && b.o === me && g.players[me].prim && b.d.factory && g.players[me].prim[b.d.factory] === b.id && sel) late.push(() => { ctx.fillStyle = '#ffe680'; ctx.font = 'bold 7px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PRIMARIO', C.x, N.y + (b.w + b.h) * CELL / 2 - 3); });
   }
   function drawUnit(u) {
     const d = u.d, ci = colorOf(u.o), P = toS(u._x, u._y, u._z || 0), x = Math.round(P.x), y = Math.round(P.y);
@@ -790,14 +824,14 @@ const Renderer = (() => {
     if (u.inv > g.tick) { ctx.strokeStyle = `rgba(255,70,50,${0.5 + Math.sin(time * 8) * 0.3})`; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.stroke(); }
     const sel = ui.sel.has(u.id), hov = ui.hover === u.id;
     const r = d.cat === 'inf' ? 6 : Math.round((Sprites.SIZE[u.t] || 24) * 0.6) - 3, yc = d.cat === 'inf' ? y : y - 5;
-    if (sel || hov || (settings.bars === 'all' && u.hp < u.mhp)) {
+    if (sel || hov || (settings.bars === 'all' && u.hp < u.mhp)) late.push(() => {
       if (sel) brackets(x - r, yc - r - (d.cat === 'inf' ? 4 : 0), x + r, yc + r - (d.cat === 'inf' ? 2 : 0), friend(u.o) ? '#fff' : '#f88');
       bar(x - r, yc - r - (d.cat === 'inf' ? 8 : 4), r * 2, u.hp / u.mhp);
       if (u.hv && sel) bar(x - r, yc + r + (d.cat === 'inf' ? 0 : 1), r * 2, u.hv.load / HARV_CAP, '#e8bc40');
       if (d.ammo && sel) for (let i = 0; i < d.ammo; i++) { ctx.fillStyle = i < u.ammo ? '#ffd040' : 'rgba(0,0,0,.5)'; ctx.fillRect(x - r + i * 3, yc + r + 1, 2, 2); }
       if (u.cargo && u.cargo.length && sel) for (let i = 0; i < d.cap; i++) { ctx.fillStyle = i < u.cargo.length ? '#8f8' : 'rgba(0,0,0,.5)'; ctx.fillRect(x - r + i * 3, yc + r + 1, 2, 2); }
       if (sel && ui.groupOf && ui.groupOf[u.id] != null) { ctx.fillStyle = '#fff'; ctx.font = 'bold 6px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(ui.groupOf[u.id], x + r - 2, yc + r + 2); }
-    }
+    });
   }
   function drawProj(pr, alpha) {
     const x = lerp(pr.ox != null ? pr.ox : pr.x, pr.x, alpha), y = lerp(pr.oy != null ? pr.oy : pr.y, pr.y, alpha);
@@ -981,7 +1015,7 @@ const Renderer = (() => {
   function miniToWorld(mx, my) { const k = minimap.k || 1; return toW((mx - (minimap.x0 || 0)) / k * CELL, (my - (minimap.y0 || 0)) / k * CELL); }
 
   return {
-    init, resize, setGame, setReveal, setPlayer, frame, consume, centerOn, pan, screenToWorld, minimap, miniToWorld, setZoom, toS, toW, onScreen, pick,
+    init, resize, setGame, setReveal, setPlayer, frame, consume, centerOn, pan, screenToWorld, minimap, miniToWorld, setZoom, toS, toW, onScreen, pick, depthSort,
     cam, ui, settings, canSee, visibleCell, get vis() { return vis; }, get seen() { return seen; }, get me() { return me; },
   };
 })();

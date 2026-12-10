@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000;overflow:hidden">
+<canvas id="c" style="image-rendering:pixelated"></canvas>
+<script src="../js/util.js"></script><script src="../js/data.js"></script><script src="../js/map.js"></script><script src="../js/path.js"></script>
+<script src="../js/engine.js"></script><script src="../js/ai.js"></script><script src="../js/sprites.js"></script><script src="../js/render.js"></script>
+<script>
+// Prova delle sovrapposizioni: unità e alberi messi tutt'intorno a un edificio (davanti, dietro, agli angoli)
+const q = new URLSearchParams(location.search);
+const g = Game.create({ seed: 4242, map: { type: 'pianura', size: 'piccola', theme: q.get('theme') || 'temperato' }, players: [{ faction: 'C', ai: 'difficile', color: 0 }, { faction: 'D', ai: 'difficile', color: 1 }] });
+Renderer.init(document.getElementById('c')); Renderer.setZoom(+(q.get('z') || 3));
+Renderer.setGame(g, 0, { reveal: true });
+for (let i = 0; i < 4000; i++) { Game.step(g); g.ev.length = 0; }
+const b = g.ents.find(e => e.k === 'b' && e.o === 0 && e.t === (q.get('b') || 'officina')) || g.ents.find(e => e.k === 'b' && e.o === 0 && e.t === 'cantiere');
+const x0 = b.bx * CELL, y0 = b.by * CELL, x1 = x0 + b.w * CELL, y1 = y0 + b.h * CELL;
+// posti: lati e angoli, appena fuori dall'impronta
+const spots = [[x0 - 6, y1 - 6], [x0 + 8, y1 + 5], [x1 - 6, y1 + 5], [x1 + 5, y1 - 8], [x1 + 5, y0 + 8], [x0 + 8, y0 - 5], [x0 - 6, y0 + 8], [x1 + 6, y1 + 6], [x0 - 7, y0 - 7], [x1 + 6, y0 - 6], [x0 - 7, y1 + 7], [(x0 + x1) / 2, y1 + 5], [x1 + 5, (y0 + y1) / 2], [(x0 + x1) / 2, y0 - 6], [x0 - 6, (y0 + y1) / 2]];
+const proto = g.units.find(u => u.o === 0 && u.lay === 'land' && !u.d.harv);
+const pool = spots.map((_, i) => { const u = Object.assign({}, proto, { id: 90000 + i, cd: [0, 0], cargo: null, hv: null }); g.units.push(u); g.ents.push(u); g.byId.set(u.id, u); return u; });
+const kinds = ['fante', 'carroMedio', 'fante', 'jeep', 'medico', 'carroPesante', 'cane', 'fante', 'carroLeggero', 'razziere', 'fante', 'carroMedio', 'geniere', 'fante', 'artiglieria'];
+pool.forEach((u, i) => { u.t = kinds[i]; u.d = UNITS[u.t]; u.x = u.ox = spots[i][0]; u.y = u.oy = spots[i][1]; u.ord = null; u.path = null; u.f = (i * 5) & 31; u.tf = u.f; u.lay = 'land'; u.hp = u.mhp = u.d.hp; u.tgt = 0; u.z = u.oz = 0; Renderer.ui.sel.add(u.id); });
+for (const e of g.ents) if (e.k === 'b' && e.o === 0) Renderer.ui.sel.add(e.id);
+Renderer.centerOn(b.x + (+q.get('dx') || 0), b.y + (+q.get('dy') || 0));
+if (q.get('hide')) for (const id of q.get('hide').split(',')) { const u = g.byId.get(+id); if (u) u.x = u.ox = -999; }
+for (let i = 0; i < 10; i++) Renderer.frame(0, 1 / 60);
+window.done = 1;
+</script>
