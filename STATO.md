@@ -50,6 +50,10 @@ minuti nel browser senza errori, telefono in orizzontale.
   barre dell'energia, riquadri di selezione e numeri dei gruppi si disegnano alla fine (`late`) e non finiscono più
   sotto un edificio. Pagina di prova `tools/overlap.html?b=officina&z=3` (unità attorno a un edificio).
 
+- **Nebbia morbida** (richiesta: «la sfumatura delle zone inesplorate falla dolce e non a quadrato»): l'opacità per
+  casella viene sfumata due volte con un filtro 1-2-1 in JS (niente `ctx.filter`, che Safari ignora) e ingrandita con
+  interpolazione due volte; la parte visibile resta pulita e il passaggio cade verso il buio.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

@@ -363,22 +363,34 @@ const Renderer = (() => {
       }
     }
   }
+  // nebbia morbida: l'opacità per casella viene sfumata due volte (filtro 1-2-1 in orizzontale e in verticale, quasi
+  // gaussiano), poi ingrandita con interpolazione due volte di seguito: i bordi sono curve dolci, non quadratini
+  let fogA = null, fogB = null;
+  function blurFog(a, t, W, H) {
+    for (let y = 0; y < H; y++) { const r = y * W; for (let x = 0; x < W; x++) t[r + x] = (a[r + (x > 0 ? x - 1 : 0)] + 2 * a[r + x] + a[r + (x < W - 1 ? x + 1 : x)]) * 0.25; }
+    for (let y = 0; y < H; y++) { const u = (y > 0 ? y - 1 : 0) * W, r = y * W, v = (y < H - 1 ? y + 1 : y) * W; for (let x = 0; x < W; x++) a[r + x] = (t[u + x] + 2 * t[r + x] + t[v + x]) * 0.25; }
+  }
   function updateFog() {
-    const d = fogImg.data, N = g.W * g.H;
+    const d = fogImg.data, W = g.W, H = g.H, N = W * H;
     const fog = g.opts.fog !== false;
+    if (!fogA || fogA.length !== N) { fogA = new Float32Array(N); fogB = new Float32Array(N); }
+    for (let k = 0; k < N; k++) fogA[k] = vis[k] ? 0 : seen[k] ? (fog ? 110 : 0) : 255;
+    blurFog(fogA, fogB, W, H); blurFog(fogA, fogB, W, H);
     for (let k = 0; k < N; k++) {
       const o = k * 4;
       d[o] = 8; d[o + 1] = 8; d[o + 2] = 12;
-      d[o + 3] = vis[k] ? 0 : seen[k] ? (fog ? 110 : 0) : 255;
+      // la parte visibile resta pulita: il passaggio sfumato cade verso il buio
+      d[o + 3] = vis[k] ? Math.max(0, fogA[k] * 1.4 - 70) : Math.min(255, fogA[k] * 1.15 + 12);
     }
     fogCtx.putImageData(fogImg, 0, 0);
-    // versione morbida: 4 volte più grande, sfumata (bordi tondi invece che a scalini)
-    if (!fogBig || fogBig.width !== g.W * 4 + 8) { fogBig = document.createElement('canvas'); fogBig.width = g.W * 4 + 8; fogBig.height = g.H * 4 + 8; }
+    if (!fogBig || fogBig.width !== W * 4 + 8) { fogBig = document.createElement('canvas'); fogBig.width = W * 4 + 8; fogBig.height = H * 4 + 8; }
     const fb = fogBig.getContext('2d');
     fb.clearRect(0, 0, fogBig.width, fogBig.height);
-    fb.filter = 'blur(2.5px)'; fb.imageSmoothingEnabled = true;
-    fb.drawImage(fogCv, 0, 0, g.W, g.H, 4, 4, g.W * 4, g.H * 4);
-    fb.filter = 'none';
+    fb.imageSmoothingEnabled = true; fb.imageSmoothingQuality = 'high';
+    fb.drawImage(fogCv, 0, 0, W, H, 4, 4, W * 4, H * 4);
+    // bordo fuori mappa: come le caselle del bordo
+    fb.drawImage(fogCv, 0, 0, W, 1, 4, 0, W * 4, 4); fb.drawImage(fogCv, 0, H - 1, W, 1, 4, H * 4 + 4, W * 4, 4);
+    fb.drawImage(fogCv, 0, 0, 1, H, 0, 4, 4, H * 4); fb.drawImage(fogCv, W - 1, 0, 1, H, W * 4 + 4, 4, 4, H * 4);
   }
   const visibleCell = (x, y) => { const k = clamp(Math.floor(y / CELL), 0, g.H - 1) * g.W + clamp(Math.floor(x / CELL), 0, g.W - 1); return vis[k] === 1; };
   function canSee(e) {
@@ -604,7 +616,7 @@ const Renderer = (() => {
     drawFx(dt);
     // nebbia (a terra)
     GT();
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(fogBig, 0, 0, fogBig.width, fogBig.height, -CELL, -CELL, (g.W + 2) * CELL, (g.H + 2) * CELL);
     ctx.imageSmoothingEnabled = false;
     // bordo mappa
