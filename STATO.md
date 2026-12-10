@@ -35,6 +35,10 @@ minuti nel browser senza errori, telefono in orizzontale.
   posa, minimappa a rombo, telecamera, suoni posizionali, battaglia dei menù. Provati: posa col mouse, selezione dal
   tetto, partita a 4 di 18 min senza errori, online con rientro (stessa impronta), salvataggio e replay, telefono.
 
+- **Soldati in tutte le direzioni** (richiesta: «mezzi e soldati che si muovono devono vedersi in tutte le direzioni»):
+  fanti, specialisti e cane rifatti come modelli 3D (16 direzioni, passo in 4 tempi sfasato per soldato, sparo con lampo,
+  caduta in ginocchio e a terra, ombra). I mezzi erano già a 32 direzioni con torretta separata.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

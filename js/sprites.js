@@ -369,62 +369,74 @@ const Sprites = (() => {
   const hasTurret = t => !!TM[t];
 
 
-  /* ---------- fanteria (12×14, 8 direzioni) ---------- */
-  function inf(t, ci, dir8, frame) {
-    const key = 'i|' + t + '|' + ci + '|' + dir8 + '|' + frame;
-    let c = cache.get(key);
-    if (c) return c;
-    c = mk(14, 16); const x = c.getContext('2d');
-    const P = palOf(ci);
-    const px = (a, b, col, w = 1, h = 1) => { x.fillStyle = css(Array.isArray(col) ? col : P[col]); x.fillRect(a, b, w, h); };
-    const a = dir8 * Math.PI / 4, dx = Math.cos(a), dy = Math.sin(a);
-    if (t === 'cane') {
-      if (frame.startsWith('die')) { px(3, 10, 'BR', 7, 2); px(9, 9, 'BRL', 2, 2); px(5, 12, 'R', 3, 1); }
-      else {
-        const side = Math.abs(dx) > 0.3 ? (dx > 0 ? 1 : -1) : 1;
-        const run = frame === 'walk0' ? 1 : 0;
-        // corpo di profilo
-        px(3, 8, 'BR', 7, 3); px(side > 0 ? 10 : 1, 6, 'BRL', 3, 3); px(side > 0 ? 12 : 1, 7, 'MDD');
-        px(3 + run, 11, 'BR', 1, 2); px(5 - run, 11, 'BR', 1, 2); px(8 + run, 11, 'BR', 1, 2); px(9 - run, 11, 'BR', 1, 2);
-        px(side > 0 ? 2 : 10, 7, 'BR', 1, 2); px(5, 8, 'T', 3, 1);
-      }
-      cache.set(key, c); return c;
-    }
-    const sk = 'S', helmet = t === 'geniere' ? 'Y' : t === 'medico' ? 'WH' : t === 'incursore' ? 'MDD' : t === 'infiltrato' ? 'MD' : 'TD';
-    const suit = t === 'medico' ? 'WH' : t === 'infiltrato' ? 'MD' : t === 'incursore' ? 'OD' : 'T';
+  /* ---------- fanteria in 3D (16 direzioni) ----------
+     Modelli piccoli fatti degli stessi solidi dei mezzi: x avanti, y destra, z in alto, piedi in (0,0,0).
+     Pose: stand, walk0..walk3 (passo: gambe e braccia avanti e indietro), fire (arma puntata e lampo),
+     die0 (in ginocchio), die1/die2 (a terra, con la macchia che si allarga). */
+  const INF_LOOK = {
+    fante: { suit: 'T', legs: 'TD', hat: 'TD', gun: 5.5 },
+    razziere: { suit: 'T', legs: 'TD', hat: 'TD', gun: 0, tube: 1 },
+    geniere: { suit: 'T', legs: 'TD', hat: 'Y', gun: 0, kit: 1 },
+    medico: { suit: 'WH', legs: 'CL', hat: 'WH', gun: 0, cross: 1 },
+    infiltrato: { suit: 'MD', legs: 'MDD', hat: null, gun: 2.5 },
+    incursore: { suit: 'OD', legs: 'OD', hat: 'MDD', gun: 7.5 },
+    lanciafiamme: { suit: 'T', legs: 'TD', hat: 'TD', gun: 4, tank: 1 },
+  };
+  function infModel(t, frame) {
+    const L = INF_LOOK[t] || INF_LOOK.fante;
     if (frame.startsWith('die')) {
       const k = +frame[3] || 0;
-      x.globalAlpha = 1;
-      px(2, 10, suit, 8, 3); px(10, 10, sk, 2, 2); px(10, 9, helmet, 2, 1); px(0, 11, 'TR', 2, 1);
-      if (k >= 1) px(4, 13, 'R', 3, 1);
-      if (k >= 2) px(7, 12, 'R', 2, 1);
-      cache.set(key, c); return c;
+      if (k === 0) return [   // in ginocchio, piegato in avanti
+        box(-1.6, -1.4, 0, 0.8, 1.4, 2.2, L.legs), box(-0.8, -1.6, 2.2, 1.2, 1.6, 6, F(L.suit, L.suit, L.suit)),
+        ell(1.4, 0, 6.8, 1.3, 1.3, 1.3, 'S'), L.hat ? ell(1.5, 0, 7.4, 1.5, 1.5, 0.9, L.hat) : ell(1.3, 0, 7.5, 1.3, 1.3, 0.7, 'BR')];
+      const pool = k === 2 ? [cyl('z', 0.5, 1.5, 3.2, 0, 0.25, 'R')] : [cyl('z', 0.5, 1, 1.8, 0, 0.25, 'R')];
+      return [...pool, box(-4.6, -1.5, 0, -0.4, 1.5, 2, L.legs), box(-0.4, -2, 0, 3.6, 2, 2.5, L.suit), ell(5.1, 0, 1.5, 1.5, 1.55, 1.5, 'S'),
+        L.hat ? ell(5.6, 0, 1.6, 1.1, 1.8, 1.6, L.hat) : ell(5.6, 0, 1.6, 0.9, 1.55, 1.5, 'BR'), box(0, 2.3, 0, 3.2, 3.2, 1, L.suit)];
     }
-    const up = dy < -0.3, step = frame === 'walk0' ? 1 : frame === 'walk1' ? -1 : 0;
-    // ombra
-    x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(3, 13, 7, 2);
-    // gambe
-    px(5, 10 + (step > 0 ? 0 : 0), 'TDD', 1, step > 0 ? 3 : 4); px(7, 10, 'TDD', 1, step < 0 ? 3 : 4);
-    // zaino lanciafiamme sul dorso
-    if (t === 'lanciafiamme') px(up ? 4 : 4, 5, 'OR', 4, 4);
-    // corpo
-    px(4, 5, suit, 5, 5); px(4, 9, 'TDD', 5, 1);
-    if (t === 'medico') { px(6, 6, 'R', 1, 3); px(5, 7, 'R', 3, 1); }
-    if (t === 'geniere') px(4, 7, 'BR', 5, 1);
-    if (t === 'incursore') { px(4, 5, 'BR', 1, 1); px(5, 6, 'BR', 1, 1); px(6, 7, 'BR', 1, 1); px(7, 8, 'BR', 1, 1); }
-    // testa
-    px(5, 2, up ? helmet : sk, 3, 3); px(4, 2, helmet, 5, 1);
-    if (!up) { px(5, 3, 'SD', 1, 1); px(7, 3, 'SD', 1, 1); }
-    if (t === 'incursore') px(4, 1, 'MDD', 5, 1);
-    // arma
-    const wcol = t === 'razziere' ? 'O' : t === 'lanciafiamme' ? 'MD' : 'MDD';
-    const len = t === 'razziere' ? 7 : t === 'incursore' ? 7 : t === 'medico' || t === 'geniere' ? 0 : 5;
-    const ox = 6.5, oy = t === 'razziere' ? 5 : 7;
-    x.fillStyle = css(P[wcol]);
-    for (let i = 1; i <= len; i++) x.fillRect(Math.round(ox + dx * i - 0.5), Math.round(oy + dy * i * 0.7 - 0.5), t === 'razziere' ? 2 : 1, t === 'razziere' ? 2 : 1);
-    if (len) px(Math.round(ox + dx * 2), Math.round(oy + dy * 1.4), sk);
-    if (frame === 'fire' && len) { x.fillStyle = '#ffe680'; x.fillRect(Math.round(ox + dx * (len + 1)) - 1, Math.round(oy + dy * (len + 1) * 0.7) - 1, 2, 2); }
-    if (t === 'geniere') px(9, 7, 'MD', 2, 2);
+    // proporzioni da pixel art: gambe corte, busto largo, testa grande (si legge meglio a pochi pixel)
+    const ph = frame.startsWith('walk') ? +frame[4] : -1, fire = frame === 'fire';
+    const sw = ph < 0 ? 0 : [1, 0, -1, 0][ph] * 1.4, lift = ph === 1 || ph === 3 ? 0.5 : 0;
+    const leg = (y0, y1, d) => [box(-0.8 + d, y0, 0, 1.1 + d, y1, 1, 'MDD'), box(-0.7 + d, y0, 1, 0.8 + d, y1, 2.8, L.legs), box(-0.7 + d * 0.5, y0, 2.8, 0.8 + d * 0.5, y1, 4.8, L.legs)];
+    const torso = (p, n) => (L.cross && n[0] > 0.5 && ((Math.abs(p[1]) < 0.5 && p[2] > 5.6 && p[2] < 8.2) || (Math.abs(p[2] - 6.9) < 0.5 && Math.abs(p[1]) < 1.4))) ? 'R' : (p[2] < 5.4 ? 'MDD' : L.suit);
+    const hz = lift * 0.3;
+    const l = [...leg(-1.6, -0.2, sw), ...leg(0.2, 1.6, -sw),
+      box(-1.2, -2, 4.6, 1.2, 2, 8.6 + hz, torso),
+      ell(0.15, 0, 10.2 + hz, 1.6, 1.55, 1.6, 'S'),
+      L.hat ? ell(0, 0, 10.9 + hz, 1.85, 1.8, 1.15, L.hat) : ell(-0.15, 0, 10.9 + hz, 1.6, 1.55, 1, 'BR')];
+    const armed = L.gun > 0, aim = fire || armed;
+    l.push(aim ? box(0, -2.2, 6.6, 2.8, -1.3, 7.5, L.suit) : box(-0.55 - sw * 0.6, -2.9, 5, 0.55 - sw * 0.6, -2, 8.3, L.suit));
+    l.push(aim ? box(-0.4, 1.3, 6.4, 1.9, 2.2, 7.5, L.suit) : box(-0.55 + sw * 0.6, 2, 5, 0.55 + sw * 0.6, 2.9, 8.3, L.suit));
+    if (armed) {
+      l.push(box(-1.4, 0.35, 6.8, L.gun, 1.05, 7.7, 'MDD'));
+      if (t === 'incursore') l.push(box(1.5, 0.4, 7.7, 2.7, 1, 8.3, 'MD'));
+      if (fire) l.push(t === 'lanciafiamme' ? ell(L.gun + 2, 0.7, 7.2, 2, 1.3, 1.1, 'GO') : ell(L.gun + 0.8, 0.7, 7.2, 1, 0.8, 0.8, 'GO'));
+    }
+    if (L.tank) l.push(cyl('z', -1.9, -0.85, 0.85, 4.8, 8.6, 'OR'), cyl('z', -1.9, 0.85, 0.85, 4.8, 8.6, 'OR'));
+    if (L.tube) { l.push(cyl('x', 1.5, 8.9, 0.85, -3.5, 3.5, 'O'), cyl('x', 1.5, 8.9, 0.95, 3.2, 4, 'OD')); if (fire) l.push(ell(4.8, 1.5, 8.9, 1.1, 0.9, 0.9, 'GO'), ell(-4.6, 1.5, 8.9, 1.3, 1.1, 1.1, 'CL')); }
+    if (L.kit) l.push(box(-0.6 + sw * 0.6, 2.3, 3.4, 1.4 + sw * 0.6, 3.5, 5.4, 'MD'));
+    if (L.cross && !fire) l.push(box(-2.6, -1, 5.4, -1.2, 1, 8, F('WH', (p) => Math.abs(p[1]) < 0.35 || Math.abs(p[2] - 6.7) < 0.35 ? 'R' : 'WH', 'WH')));
+    if (fire && L.cross) l.push(ell(3, 0, 7.2, 0.9, 0.9, 0.9, 'GRN'));
+    return l;
+  }
+  function dogModel(frame) {
+    if (frame.startsWith('die')) return [cyl('z', 0, 0, 2.2 + (+frame[3] || 0) * 0.6, 0, 0.25, 'R'), ell(0, 0, 1.4, 3.8, 1.6, 1.4, 'BR'), ell(3.8, 0.4, 1.2, 1.6, 1.2, 1.1, 'BRL')];
+    const ph = frame.startsWith('walk') ? +frame[4] : -1, sw = ph < 0 ? 0 : [1, 0, -1, 0][ph] * 1.3, up = ph === 1 || ph === 3 ? 0.5 : 0;
+    const leg = (x, y, d) => box(x - 0.45 + d, y - 0.45, 0, x + 0.45 + d, y + 0.45, 3.6, 'BR');
+    return [leg(2.2, -0.8, sw), leg(2.2, 0.8, -sw), leg(-2.2, -0.8, -sw), leg(-2.2, 0.8, sw),
+      ell(0, 0, 4.4 + up, 3.6, 1.5, 1.5, F('BR', 'BR', 'BR')), box(1.6, -1.2, 4.6 + up, 2.4, 1.2, 5.6 + up, 'T'),
+      ell(3.7, 0, 6 + up, 1.5, 1.15, 1.25, 'BRL'), box(4.4, -0.6, 5.2 + up, 6, 0.6, 6.2 + up, F('BRL', 'BRL', 'BRL')), box(5.6, -0.35, 5.9 + up, 6.2, 0.35, 6.4 + up, 'MDD'),
+      box(3.2, -1.1, 6.8 + up, 3.8, -0.5, 8 + up, 'BR'), box(3.2, 0.5, 6.8 + up, 3.8, 1.1, 8 + up, 'BR'),
+      cyl('x', 0, 5.6 + up + (ph >= 0 ? 0.5 : 0), 0.4, -6, -3.4, 'BR'),
+      ...(frame === 'fire' ? [box(6, -0.5, 4.8 + up, 6.8, 0.5, 5.4 + up, 'R')] : [])];
+  }
+  const INF_D = dims(7, 12.5);
+  // dir = una delle 32 direzioni del mondo (come i mezzi): si disegna nella più vicina delle 16
+  function inf(t, ci, dir, frame) {
+    const d16 = ((dir + 1) >> 1) & 15, key = 'i|' + t + '|' + ci + '|' + d16 + '|' + frame;
+    let c = cache.get(key);
+    if (c) return c;
+    const m = t === 'cane' ? dogModel(frame) : infModel(t, frame);
+    c = render3(m, INF_D.W, INF_D.H, INF_D.ax, INF_D.ay, d16 * Math.PI / 8, palOf(ci));
     cache.set(key, c); return c;
   }
 
@@ -652,8 +664,8 @@ const Sprites = (() => {
       x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.width * k), Math.round(s.height * k));
       if (TM[t]) { const tu = turret(t, ci, 28), d = BUILDINGS[t], c0 = ISO(d.w * CELL / 2, d.h * CELL / 2); x.drawImage(tu, Math.round(ox + (s.ax + c0[0] - tu.ax) * k), Math.round(oy + (s.ay + c0[1] - tu.ay) * k), Math.round(tu.width * k), Math.round(tu.height * k)); }
     } else if (UNITS[t].cat === 'inf') {
-      const s = inf(t, ci, 1, 'stand'); x.drawImage(s, 18, 4, 28, 32);
-      if (t !== 'cane') { const s2 = inf(t, ci, 3, 'stand'); x.globalAlpha = 0.7; x.drawImage(s2, 34, 14, 21, 24); x.globalAlpha = 1; }
+      const s = inf(t, ci, 6, 'stand'), k = 1.9; x.drawImage(s, Math.round(26 - s.ax * k), Math.round(42 - s.ay * k), Math.round(s.width * k), Math.round(s.height * k));
+      if (t !== 'cane') { const s2 = inf(t, ci, 2, 'stand'), k2 = 1.5; x.drawImage(s2, Math.round(44 - s2.ax * k2), Math.round(42 - s2.ay * k2), Math.round(s2.width * k2), Math.round(s2.height * k2)); }
     } else {
       const s = body(t, ci, 28), k = 2.2 * 24 / s.width * (s.width > 30 ? 1.25 : 1);
       const ox = 32 - s.width * k / 2, oy = 24 - s.height * k / 2;

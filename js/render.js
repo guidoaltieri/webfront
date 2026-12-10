@@ -579,7 +579,7 @@ const Renderer = (() => {
         ctx.filter = 'brightness(.35)'; ctx.drawImage(s, Math.round(p.x - s.ax), Math.round(p.y - s.ay)); ctx.filter = 'none';
         if (Math.random() < 0.15 && age < 8) { addPart({ x: c.x + (Math.random() - 0.5) * 8, y: c.y, h: 4, vx: 0, vy: -0.5, life: 0, max: 16, s: 2, k: 'fire' }); smoke(c.x, c.y, 1, 1, 6); }
       } else if (c.flat) { ctx.fillStyle = '#7a1a10'; ctx.fillRect(p.x - 4, p.y - 1, 8, 3); }
-      else { const fr = 'die' + Math.min(2, Math.floor(age * 4)); ctx.drawImage(Sprites.inf(c.t, c.o >= 0 ? g.players[c.o].color : -1, sdir8(c.f), fr), Math.round(p.x - 7), Math.round(p.y - 12)); }
+      else { const fr = 'die' + Math.min(2, Math.floor(age * 4)), s = Sprites.inf(c.t, c.o >= 0 ? g.players[c.o].color : -1, c.f, fr); ctx.drawImage(s, Math.round(p.x - s.ax), Math.round(p.y - s.ay)); }
     }
     ctx.globalAlpha = 1;
     // oggetti in piedi ordinati per profondità (x + y del punto a terra)
@@ -750,12 +750,14 @@ const Renderer = (() => {
       const k = 1 - (g.tick - u.drop) / 30;
       ctx.fillStyle = '#eee'; ctx.beginPath(); ctx.ellipse(x, y - 16 - k * 30, 8, 5, 0, Math.PI, 0); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(x - 7, y - 16 - k * 30); ctx.lineTo(x, y - 6 - k * 30); ctx.lineTo(x + 7, y - 16 - k * 30); ctx.stroke();
-      ctx.drawImage(Sprites.inf(u.t, ci, 2, 'stand'), x - 7, y - 12 - Math.round(k * 30));
+      { const s = Sprites.inf(u.t, ci, 8, 'stand'); ctx.drawImage(s, x - s.ax, y - s.ay - Math.round(k * 30)); }
       return;
     }
     if (d.cat === 'inf') {
-      const fr = fired ? 'fire' : moving ? (Math.floor(time * 8) % 2 ? 'walk0' : 'walk1') : 'stand';
-      ctx.drawImage(Sprites.inf(u.t, ci, sdir8(u.f), fr), x - 7, y - 12);
+      // passo in quattro tempi, sfasato per ogni soldato così non marciano tutti insieme
+      const fr = fired ? 'fire' : moving ? 'walk' + (Math.floor(time * (u.t === 'cane' ? 12 : 8) + u.id * 0.37) & 3) : 'stand';
+      ctx.fillStyle = 'rgba(8,12,24,.3)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 0.5, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
+      const s = Sprites.inf(u.t, ci, u.f, fr); ctx.drawImage(s, x - s.ax, y - s.ay);
     } else {
       if (u.lay === 'nav') { const bob = Math.sin(time * 2 + u.id) * 0.6; if (moving && Math.random() < 0.3) addPart({ x: u._x - DIRV[u.f][0] * 12, y: u._y - DIRV[u.f][1] * 12, vx: 0, vy: 0, life: 0, max: 30, s: 2, k: 'wake' }); ctx.translate(0, bob); }
       if (u.lay === 'land') {
