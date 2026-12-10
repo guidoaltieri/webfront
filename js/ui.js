@@ -12,6 +12,7 @@ const prefs = Object.assign({ sfx: 0.8, music: 0.45, voice: 1, zoom: 2, scroll: 
   sk: null, side: true }, JSON.parse(localStorage.getItem('wf.prefs') || '{}'));
 const savePrefs = () => localStorage.setItem('wf.prefs', JSON.stringify(prefs));
 if (window.matchMedia('(pointer: coarse)').matches && !localStorage.getItem('wf.prefs')) prefs.zoom = 2;
+if (!(prefs.zoom >= 1 && prefs.zoom <= 4)) prefs.zoom = 2;   // valore rovinato da versioni precedenti
 
 /* ---------------- stato ---------------- */
 const app = { user: null, server: false, config: null, stack: [], game: null, demo: null, room: null, rooms: [], netErr: '', touch: false };
@@ -139,6 +140,7 @@ screens.home = () => {
       <button class="tile" data-a="online"><span class="ti">🌐</span><b>Online</b><span>${online ? 'Contro amici e CPU, a squadre o tutti contro tutti' : app.server ? 'Accedi per giocare online' : 'Serve il server del gioco'}</span></button>
       <button class="tile" data-a="saves"><span class="ti">🎞️</span><b>Replay e salvataggi</b><span>Rivedi le battaglie e riprendi le partite</span></button>
       ${app.server ? '<button class="tile" data-a="rank"><span class="ti">🏆</span><b>Classifica</b><span>I migliori comandanti</span></button>' : ''}
+      <button class="tile" data-a="tut"><span class="ti">🎓</span><b>Tutorial</b><span>Partita guidata: le prime mosse passo per passo</span></button>
       <button class="tile" data-a="help"><span class="ti">📖</span><b>Come si gioca</b><span>Comandi, economia, fazioni e unità</span></button>
       <button class="tile" data-a="settings"><span class="ti">⚙️</span><b>Impostazioni</b><span>Audio, zoom, comandi</span></button>
     </div>
@@ -147,7 +149,8 @@ screens.home = () => {
       drawTitle(v.querySelector('#logo'));
       const on = (a, f) => { const b = v.querySelector(`[data-a=${a}]`); if (b) b.onclick = f; };
       on('sk', () => go('skirmish'));
-      on('online', () => { if (!app.server) return toast('Apri il gioco dal server (node server.js) per giocare online'); if (!app.user) return go('auth', 'login'); go('online'); });
+      on('tut', startTutorial);
+      on('online', () => { if (!prefs.tutAsked && app.server && app.user) return askTutorial(() => go('online')); if (!app.server) return toast('Apri il gioco dal server (node server.js) per giocare online'); if (!app.user) return go('auth', 'login'); go('online'); });
       on('saves', () => go('saves')); on('rank', () => go('rank')); on('help', () => go('help')); on('settings', () => go('settings'));
       on('toLogin', () => go('welcome'));
       on('logout', () => confirmBox('Uscire dall\'account?', 'Potrai rientrare quando vuoi.', 'Esci', async () => { await api('logout', {}).catch(() => {}); app.user = null; Net.close(); app.guest = false; home(); }));
@@ -165,9 +168,9 @@ const TEAM_OPTS = [[0, 'Nessuna squadra'], [1, 'Squadra 1'], [2, 'Squadra 2'], [
 function mapOptsHTML(m, o, speed, disabled) {
   const d = disabled ? 'disabled' : '';
   return `<div class="group"><div class="group-title">Mappa</div><div class="boxed-list">
-    <div class="row"><div class="row-text">Tipo</div>${sel('type', Object.entries(MAP_TYPES).map(([k, v]) => [k, v.name]), m.type, d)}</div>
+    <div class="row"><div class="row-text">Tipo</div>${sel('type', [['casuale', 'Casuale']].concat(Object.entries(MAP_TYPES).map(([k, v]) => [k, v.name])), m.type, d)}</div>
     <div class="row"><div class="row-text">Dimensione</div>${sel('size', Object.entries(MAP_SIZES).map(([k, v]) => [k, v.name]), m.size, d)}</div>
-    <div class="row"><div class="row-text">Ambiente</div>${sel('theme', Object.entries(THEMES), m.theme, d)}</div>
+    <div class="row"><div class="row-text">Ambiente</div>${sel('theme', [['casuale', 'Casuale']].concat(Object.entries(THEMES)), m.theme, d)}</div>
     <div class="row"><div class="row-text">Seme della mappa<div class="row-sub">0 = a caso ogni volta</div></div><input class="dropdown small" style="width:110px;padding-right:8px" data-f="seed" type="number" min="0" value="${m.seed || 0}" ${d}></div>
   </div></div>
   <div class="group"><div class="group-title">Regole</div><div class="boxed-list">
@@ -223,11 +226,13 @@ screens.skirmish = () => {
       };
       bindMapOpts(v, sk.map, sk.opts, s => { sk.speed = s; }, savePrefs);
       v.querySelector('#skGo').onclick = () => {
+        if (!prefs.tutAsked) return askTutorial(() => v.querySelector('#skGo').onclick());
         const teams = new Set(sk.players.map((p, i) => p.team || 'p' + i));
         if (teams.size < 2) return toast('Servono almeno due squadre diverse');
         const seed = sk.map.seed || ((Math.random() * 4294967295) >>> 0);
         const players = sk.players.map(p => ({ name: p.k === 'me' ? (app.user ? app.user.username : prefs.name) : 'CPU ' + AI_NAMES[p.ai].toLowerCase(), faction: p.fac === 'R' ? (Math.random() < 0.5 ? 'C' : 'D') : p.fac, color: p.color, team: p.team, ai: p.k === 'cpu' ? p.ai : null }));
-        const setup = { seed, map: { type: sk.map.type, size: sk.map.size, theme: sk.map.theme, players: players.length }, players, opts: Object.assign({}, sk.opts) };
+        const pickR = (v, list) => list.includes(v) ? v : list[Math.floor(Math.random() * list.length)];   // «Casuale»
+        const setup = { seed, map: { type: pickR(sk.map.type, Object.keys(MAP_TYPES)), size: sk.map.size, theme: pickR(sk.map.theme, Object.keys(THEMES)), players: players.length }, players, opts: Object.assign({}, sk.opts) };
         startGame({ mode: 'local', setup, me: sk.players.findIndex(p => p.k === 'me'), speed: sk.speed });
       };
     },
@@ -261,7 +266,7 @@ screens.online = () => ({
 function roomListHTML() {
   if (!app.rooms.length) return '<div class="row"><div class="row-text dim">Nessuna partita aperta. Creane una!</div></div>';
   return app.rooms.map(r => `<button class="row activatable" data-room="${esc(r.code)}"><span class="row-icon">🗺️</span><div class="row-text"><div>${esc(r.name)}</div>
-    <div class="row-sub">${esc(r.hostName)} · ${esc((MAP_TYPES[r.opts.type] || {}).name || '')} ${esc((MAP_SIZES[r.opts.size] || {}).name || '').toLowerCase()} · ${r.used} giocatori · ${r.free} posti liberi</div></div><span class="chev">›</span></button>`).join('');
+    <div class="row-sub">${esc(r.hostName)} · ${esc((MAP_TYPES[r.opts.type] || { name: 'Mappa casuale' }).name)} ${esc((MAP_SIZES[r.opts.size] || {}).name || '').toLowerCase()} · ${r.used} giocatori · ${r.free} posti liberi</div></div><span class="chev">›</span></button>`).join('');
 }
 screens.room = () => {
   const r = app.room;
@@ -483,6 +488,7 @@ const ui = Renderer.ui;
 let curTab = 'struct', sideCache = '', infoCache = '', swCache = '', lastMini = 0, logEls = [];
 
 function startGame(opt) {
+  if (!opt.tutorial) tutEnd();
   stopDemo();
   SFX.unlock();
   S = Net.Session(opt);
@@ -501,7 +507,7 @@ function startGame(opt) {
   curTab = 'struct'; sideCache = ''; infoCache = ''; swCache = '';
   ui.mode = null; ui.place = null;
   if (opt.mode === 'replay') logMsg('Replay: ' + S.g.players.map(p => p.name).join(', ') + '. Scegli il punto di vista dal menù ☰.');
-  else logMsg(opt.mode === 'online' ? 'Partita online: buona fortuna, comandante!' : 'Apri il mezzo da cantiere (D) e costruisci la base.');
+  else logMsg(opt.mode === 'online' ? 'Partita online: buona fortuna, comandante!' : app.touch ? 'Apri il mezzo da cantiere e costruisci la base.' : 'Apri il mezzo da cantiere (D) e costruisci la base.');
   if (opt.mode === 'online') localStorage.setItem('wf.resume', JSON.stringify({ code: opt.code, at: Date.now() }));
 }
 function startOnline(m) {
@@ -516,6 +522,7 @@ function startOnline(m) {
   if (m.resume) { S.lastTurn = m.n || 0; for (const [n, c] of m.log || []) S.turnsIn.set(n, c); S.rec.turns = []; logMsg('Rientro nella partita…'); }
 }
 function endGame() {
+  tutEnd();
   if (S && S.mode === 'online') { Net.send({ t: 'leave' }); localStorage.removeItem('wf.resume'); app.room = null; }
   S = null; app.game = null;
   document.body.classList.remove('in-game');
@@ -815,6 +822,7 @@ function issue(ctx, wx, wy) {
     case 'amove': S.send({ c: 'amove', ids, x: cx, y: cy, q }); marker(wx, wy, '#f84'); break;
     default: S.send({ c: 'move', ids, x: cx, y: cy, q }); marker(wx, wy, '#8f8');
   }
+  if (tut) tut.moved = true;
   SFX.play('click');
 }
 function marker(x, y, col) { ui.marker = { x, y, col, t: performance.now() / 1000 }; }
@@ -927,13 +935,16 @@ canvas.addEventListener('pointerup', e => {
   }
 });
 canvas.addEventListener('pointerleave', () => { input.inCanvas = false; });
+// tocco interrotto dal sistema (gesto, notifica, dito uscito dallo schermo): il dito non deve restare registrato,
+// altrimenti il tocco successivo viene preso per un pizzico
+canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); if (touches.size < 2) input.pinch = null; input.down = null; input.pan = null; input.rdown = null; ui.box = null; });
 canvas.addEventListener('wheel', e => { if (!S) return; e.preventDefault(); prefs.zoom = clamp(prefs.zoom + (e.deltaY < 0 ? 1 : -1), 1, 4); savePrefs(); Renderer.setZoom(prefs.zoom); }, { passive: false });
 
 /* tocco: un dito = seleziona/ordina con un tocco, scorre trascinando; "Riquadro" per selezionare un'area */
 const touches = new Map();
 function touchDown(e, w) {
   touches.set(e.pointerId, { sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, w, t: performance.now(), moved: false });
-  if (touches.size === 2) { const [a, b] = [...touches.values()]; input.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: prefs.zoom }; }
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; input.pinch = { d: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)), z: prefs.zoom }; }
 }
 function touchMove(e) {
   const t = touches.get(e.pointerId); if (!t) return;
@@ -941,7 +952,8 @@ function touchMove(e) {
   t.x = e.clientX; t.y = e.clientY;
   if (touches.size >= 2 && input.pinch) {
     const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    const z = clamp(Math.round(input.pinch.z * d / input.pinch.d), 1, 4);
+    // dita molto vicine: il rapporto non vale nulla (con distanza zero lo zoom diventava NaN e il campo restava nero)
+    const z = clamp(Math.round(input.pinch.z * Math.max(20, d) / input.pinch.d) || prefs.zoom || 2, 1, 4);
     if (z !== prefs.zoom) { prefs.zoom = z; Renderer.setZoom(z); }
     t.moved = true; return;
   }
@@ -994,6 +1006,7 @@ mini.addEventListener('pointerdown', e => {
 });
 mini.addEventListener('pointermove', e => { if (input.miniDrag) { const w = miniPos(e); Renderer.centerOn(w.x, w.y); } });
 mini.addEventListener('pointerup', () => { input.miniDrag = false; });
+mini.addEventListener('pointercancel', () => { input.miniDrag = false; });
 
 /* ---------- tastiera ---------- */
 window.addEventListener('keydown', e => {
@@ -1110,6 +1123,84 @@ function gameFrame(dt) {
     Renderer.minimap(mini, on);
   }
   if (g.over && !S.overSeen) S.overSeen = true;
+  tutTick();
+}
+
+/* ---------------- tutorial: partita guidata ----------------
+   Una schermaglia contro una CPU facile; un riquadro in alto spiega un passo alla volta e passa al successivo da solo
+   quando il giocatore ha fatto quello che serve (si controlla lo stato della partita, niente comandi finti). */
+const TOUCH = () => app.touch;
+const own = (t) => S.g.units.filter(u => !u.dead && u.o === S.me && (typeof t === 'function' ? t(u) : u.t === t));
+const hasB = t => (myPlayer().cnt[t] || 0) > 0;
+const inQueue = t => myPlayer().q.struct.some(x => x.t === t) || hasB(t);
+const TUT = [
+  { t: 'Benvenuto, comandante!', d: () => `Lo scopo è distruggere tutti gli edifici e le unità del nemico. Ti guido io nelle prime mosse.<br>
+      ${TOUCH() ? 'Trascina con un dito per spostare la visuale, avvicina o allarga due dita per lo zoom.' : 'Sposta la visuale con le frecce, portando il mouse ai bordi o trascinando col tasto destro; la rotella cambia lo zoom.'}`, next: true },
+  { t: 'Il mezzo da cantiere', d: () => `È il camion grande al centro della tua base: da lì nasce tutto. ${TOUCH() ? 'Toccalo' : 'Cliccalo'} per selezionarlo.`,
+    start: () => { const m = own('mcv')[0]; if (m) Renderer.centerOn(m.x, m.y); }, done: () => [...ui.sel].some(id => { const e = S.g.byId.get(id); return e && e.t === 'mcv'; }) || hasB('cantiere') },
+  { t: 'Apri il cantiere', d: () => TOUCH() ? 'Tocca il pulsante <b>Apri</b> in basso: il camion si trasforma nel cantiere.' : 'Premi <b>D</b> (oppure fai doppio clic sul camion): si trasforma nel cantiere.',
+    hl: () => TOUCH() ? '#touchBar [data-k=deploy]' : null, done: () => hasB('cantiere') },
+  { t: 'L\'energia', d: () => 'Ogni edificio consuma energia. Nella barra a destra, scheda <b>Edifici</b>, tocca <b>Centrale elettrica</b>: la costruzione parte e scala i crediti.',
+    hl: () => '.bb[data-t=centrale]', done: () => inQueue('centrale') },
+  { t: 'Posa l\'edificio', d: () => `Quando sul pulsante compare <b>PRONTO</b>, ${TOUCH() ? 'toccalo e poi tocca il terreno vicino al cantiere (tocca di nuovo per confermare)' : 'cliccalo e poi clicca sul terreno vicino al cantiere'}. Il riquadro verde indica che lì si può costruire.`,
+    hl: () => '.bb[data-t=centrale]', done: () => hasB('centrale') },
+  { t: 'I soldi', d: () => 'Costruisci una <b>Raffineria</b> e posala vicino al cantiere. Arriva con un <b>raccoglitore</b>, che va da solo a prendere il minerale dorato e lo trasforma in crediti.',
+    hl: () => '.bb[data-t=raffineria]', done: () => hasB('raffineria') },
+  { t: 'La caserma', d: () => 'Ora costruisci e posa una <b>Caserma</b>: serve per addestrare la fanteria.', hl: () => '.bb[data-t=caserma]', done: () => hasB('caserma') },
+  { t: 'I primi soldati', d: () => `Apri la scheda <b>Fanteria</b> e addestra <b>3 fanti</b>: ogni ${TOUCH() ? 'tocco' : 'clic'} ne mette uno in coda${TOUCH() ? '' : ' (Maiusc + clic ne mette 5)'}. Escono dalla caserma da soli.`,
+    hl: () => document.querySelector('.bb[data-t=fante]') ? '.bb[data-t=fante]' : '#tabs [data-tab=inf]', done: () => own('fante').length >= 3 },
+  { t: 'Seleziona la squadra', d: () => TOUCH() ? 'Tocca <b>Riquadro</b> in basso e trascina un rettangolo intorno ai fanti. (Con <b>Tutti</b> selezioni l\'intero esercito.)'
+      : 'Trascina un rettangolo col tasto sinistro intorno ai fanti. Il doppio clic su un soldato seleziona tutti quelli dello stesso tipo sullo schermo.',
+    start: () => { const f = own('fante')[0]; if (f) Renderer.centerOn(f.x, f.y); }, hl: () => TOUCH() ? '#touchBar [data-k=box]' : null,
+    done: () => [...ui.sel].filter(id => { const e = S.g.byId.get(id); return e && e.o === S.me && e.k === 'u' && e.d.cat === 'inf'; }).length >= 2 },
+  { t: 'Muoviti', start: () => { tut.moved = false; }, d: () => `${TOUCH() ? 'Tocca' : 'Clicca col tasto destro'} un punto del terreno: i soldati ci vanno. ${TOUCH() ? 'Toccando' : 'Cliccando col destro su'} un nemico lo attaccano.`, done: () => tut.moved },
+  { t: 'I carri armati', d: () => 'Costruisci un\'<b>Officina mezzi</b> e posala: produce i veicoli.', hl: () => '.bb[data-t=officina]', done: () => hasB('officina') },
+  { t: 'Il primo carro', d: () => 'Nella scheda <b>Veicoli</b> costruisci un <b>Carro leggero</b>.', hl: () => document.querySelector('.bb[data-t=carroLeggero]') ? '.bb[data-t=carroLeggero]' : '#tabs [data-tab=veh]',
+    done: () => own(u => u.d.cat === 'veh' && !u.d.harv && u.t !== 'mcv').length >= 1 },
+  { t: 'Energia scarsa', d: () => 'Guarda la barra <b>Energia</b> sotto i crediti: se il consumo supera la produzione tutto va più piano e le difese si spengono. Costruisci un\'altra <b>Centrale elettrica</b>.',
+    hl: () => '.bb[data-t=centrale]', start: () => { tut.c0 = myPlayer().cnt.centrale || 0; }, done: () => (myPlayer().cnt.centrale || 0) > tut.c0 },
+  { t: 'Il radar', d: () => `Costruisci un <b>Radar</b>: accende la minimappa in alto a destra. ${TOUCH() ? 'Toccandola' : 'Cliccandola'} sposti subito la visuale in quel punto.`,
+    hl: () => '.bb[data-t=radar]', done: () => hasB('radar') },
+  { t: 'All\'attacco!', d: () => `La base nemica è lontana, nel buio: mandaci un esploratore o un soldato per scoprirla. Quando l'esercito è pronto, selezionalo e usa ${TOUCH() ? '<b>Attacca</b> e poi tocca il punto da raggiungere' : '<b>A</b> e poi clic'}: i soldati avanzano combattendo contro tutto ciò che incontrano.<br>
+      Altri consigli: ${TOUCH() ? '' : '<b>Ctrl + 1…9</b> crea un gruppo e <b>1…9</b> lo richiama; '}<b>Ripara</b> e <b>Vendi</b> sono nella barra; le casse sparse contengono sorprese. Buona fortuna!`, next: 'Fine', last: true },
+];
+let tut = null;
+function askTutorial(cont) {
+  prefs.tutAsked = true; savePrefs();
+  const d = dialog(`<h2>È la tua prima partita</h2><p>Vuoi fare il tutorial? È una partita guidata contro una CPU facile che spiega le prime mosse: aprire il cantiere, costruire, fare soldi, addestrare l'esercito e attaccare.</p>
+    <div class="actions"><button class="btn pill suggested" data-ok>Sì, fammi vedere</button><button class="btn pill" data-no>No, gioco subito</button></div>`, { modal: true });
+  d.el.querySelector('[data-ok]').onclick = () => { d.close(); startTutorial(); };
+  d.el.querySelector('[data-no]').onclick = () => { d.close(); cont(); };
+}
+function startTutorial() {
+  const setup = { seed: 20261210, map: { type: 'pianura', size: 'piccola', theme: 'temperato', players: 2 },
+    players: [{ name: app.user ? app.user.username : prefs.name, faction: 'C', color: 0, team: 0, ai: null }, { name: 'CPU facile', faction: 'D', color: 1, team: 0, ai: 'facile' }],
+    opts: { credits: 10000, units: 'mcv', crates: true, sw: false, fog: true } };
+  startGame({ mode: 'local', setup, me: 0, speed: 1, tutorial: true });
+  tut = { i: -1, moved: false };
+  tutGo(0);
+}
+function tutGo(i) {
+  tut.i = i; const s = TUT[i];
+  if (!s) return tutEnd();
+  if (s.start) s.start();
+  const el = $('#tut'); el.hidden = false;
+  el.innerHTML = `<div class="tut-h"><span>Tutorial · ${i + 1} di ${TUT.length}</span><button class="btn flat small" data-skip>${s.last ? 'Chiudi' : 'Salta'}</button></div>
+    <b class="tut-t">${s.t}</b><div class="tut-d">${s.d()}</div>${s.next ? `<div class="tut-a"><button class="btn pill suggested small" data-next>${s.next === true ? 'Avanti' : s.next}</button></div>` : ''}
+    <div class="tut-p"><i style="width:${i / (TUT.length - 1) * 100}%"></i></div>`;
+  el.querySelector('[data-skip]').onclick = () => s.last ? tutEnd() : confirmBox('Saltare il tutorial?', 'La partita continua normalmente. Potrai rifarlo dal menù principale.', 'Salta', tutEnd);
+  const nx = el.querySelector('[data-next]'); if (nx) nx.onclick = () => tutGo(i + 1);
+  SFX.play('click');
+}
+function tutEnd() { tut = null; $('#tut').hidden = true; document.querySelectorAll('.tut-hl').forEach(e => e.classList.remove('tut-hl')); }
+function tutTick() {
+  if (!tut || !S || !app.game || !app.game.opt.tutorial) { if (tut && !app.game) tutEnd(); return; }
+  const s = TUT[tut.i];
+  // evidenzia il pulsante giusto
+  const sel = s.hl && s.hl();
+  document.querySelectorAll('.tut-hl').forEach(e => { if (!sel || !e.matches(sel)) e.classList.remove('tut-hl'); });
+  if (sel) { const e = document.querySelector(sel); if (e) e.classList.add('tut-hl'); else if (/data-t=/.test(sel)) { const tab = document.querySelector('#tabs [data-tab=struct]'); if (tab && !tab.classList.contains('on')) tab.classList.add('tut-hl'); } }
+  if (s.done && s.done()) { SFX.play('crate'); tutGo(tut.i + 1); }
 }
 
 /* ---------- battaglia dimostrativa sotto i menù ---------- */

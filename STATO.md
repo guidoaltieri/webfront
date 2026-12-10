@@ -54,6 +54,16 @@ minuti nel browser senza errori, telefono in orizzontale.
   casella viene sfumata due volte con un filtro 1-2-1 in JS (niente `ctx.filter`, che Safari ignora) e ingrandita con
   interpolazione due volte; la parte visibile resta pulita e il passaggio cade verso il buio.
 
+- **Tutorial** (richiesta: «la prima partita chiedi se si vuole fare il tutorial»): alla prima schermaglia (o al primo
+  ingresso in Online) si chiede se fare il tutorial (`prefs.tutAsked`); c'è anche la voce «Tutorial» nel menù.
+  È una partita locale contro una CPU facile (`startTutorial`, `TUT` in `ui.js`): un riquadro spiega un passo alla volta
+  (15 passi: visuale, cantiere, centrale, posa, raffineria, caserma, fanti, selezione, movimento, officina, carro,
+  energia, radar, attacco) con testi diversi per tocco e mouse, evidenzia il pulsante giusto (`.tut-hl`) e avanza da
+  solo controllando lo stato della partita.
+- **Schermo nero toccando minimappa/campo**: il pizzico con le dita quasi nello stesso punto dava zoom NaN. Corretto il
+  calcolo, gestito `pointercancel` (dita rimaste registrate), protetti `setZoom`/`clampCam` e lo zoom salvato.
+- **Mappa e ambiente «Casuale»** in schermaglia e nelle stanze online (il server decide all'avvio).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

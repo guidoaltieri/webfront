@@ -249,7 +249,7 @@ function cleanOpts(o, old) {
   o = o || {}; old = old || {};
   const pick = (v, list, d) => list.includes(v) ? v : d;
   return {
-    type: pick(o.type, MAP_TYPES, old.type || 'pianura'), size: pick(o.size, MAP_SIZES, old.size || 'media'), theme: pick(o.theme, THEMES, old.theme || 'temperato'),
+    type: pick(o.type, ['casuale', ...MAP_TYPES], old.type || 'pianura'), size: pick(o.size, MAP_SIZES, old.size || 'media'), theme: pick(o.theme, ['casuale', ...THEMES], old.theme || 'temperato'),
     credits: pick(+o.credits, [2500, 5000, 10000, 20000], old.credits || 5000), crates: o.crates === undefined ? old.crates !== false : !!o.crates,
     sw: o.sw === undefined ? old.sw !== false : !!o.sw, units: pick(o.units, ['mcv', 'base', 'army'], old.units || 'mcv'), fog: o.fog === undefined ? old.fog !== false : !!o.fog,
     speed: pick(+o.speed, [0.75, 1, 1.25, 1.5, 2], old.speed || 1), seed: (o.seed >>> 0) || old.seed || (crypto.randomBytes(4).readUInt32BE(0) >>> 0),
@@ -401,7 +401,8 @@ function startGame(r, c) {
     const fac = s.fac === 'R' ? (crypto.randomInt(2) ? 'D' : 'C') : s.fac;
     return { name: s.k === 'cpu' ? 'CPU ' + s.ai : s.name, faction: fac, color: s.color, team: s.team, start: s.start, ai: s.k === 'cpu' ? s.ai : null, uid: s.uid || null };
   });
-  r.setup = { seed: o.seed || crypto.randomBytes(4).readUInt32BE(0), map: { type: o.type, size: o.size, theme: o.theme, players: players.length }, players,
+  const pickR = (v, list) => list.includes(v) ? v : list[crypto.randomInt(list.length)];   // «Casuale» si decide all'avvio
+  r.setup = { seed: o.seed || crypto.randomBytes(4).readUInt32BE(0), map: { type: pickR(o.type, MAP_TYPES), size: o.size, theme: pickR(o.theme, THEMES), players: players.length }, players,
     opts: { credits: o.credits, crates: o.crates, sw: o.sw, units: o.units, fog: o.fog } };
   r.state = 'play'; r.turn = 0; r.log = []; r.pending = []; r.hashes = new Map(); r.results = new Map(); r.paused = null; r.pauses = {}; r.startedAt = Date.now();
   for (const s of playing) if (s.k === 'human') { s.gone = false; s.lost = false; if (s.c) wsSend(s.c, { t: 'start', code: r.code, setup: r.setup, you: s.pi, speed: o.speed }); }

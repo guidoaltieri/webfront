@@ -47,7 +47,7 @@ const Renderer = (() => {
     ctx.imageSmoothingEnabled = false;
     clampCam();
   }
-  function setZoom(z) { cam.zoom = clamp(z, 1, 4); const cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2; resize(); centerOn(cx, cy); }
+  function setZoom(z) { cam.zoom = clamp(Math.round(z) || 2, 1, 4); const cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2; resize(); centerOn(cx, cy); }
 
   /* ---------- nuova partita ---------- */
   function setGame(game, player, opt = {}) {
@@ -404,6 +404,7 @@ const Renderer = (() => {
   /* ---------- telecamera ---------- */
   function clampCam() {
     if (!g) return;
+    if (!isFinite(cam.x) || !isFinite(cam.y)) { cam.x = 0; cam.y = 0; }
     // la mappa sullo schermo è un rombo: da −H·CELL a W·CELL in orizzontale, da 0 a (W+H)·CELL/2 in verticale
     const x0 = -g.H * CELL - 40, x1 = g.W * CELL + 160, y0 = -70, y1 = (g.W + g.H) * CELL / 2 + 40;
     cam.x = cam.w > x1 - x0 ? (x0 + x1 - cam.w) / 2 : clamp(cam.x, x0, x1 - cam.w);
