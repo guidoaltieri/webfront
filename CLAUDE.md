@@ -46,7 +46,7 @@ dichiara la maggioranza dei giocatori umani. Si gioca solo con la stessa version
   schermaglia, posa degli edifici, salvataggio/caricamento (stessa impronta allo stesso passo), replay.
 - **Online**: due contesti Playwright, registrazione, stanza, ingresso col codice, CPU e squadre, avvio; confrontare
   `Game.hash(S.g)` allo stesso `S.g.tick`; ricaricare una pagina e controllare il rientro.
-- Non usare mai `pkill -f`: chiudere i server di prova con `ss -ltnp | grep PORTA` e `kill PID`.
+- Non usare mai `pkill -f`: chiudere i server di prova con il PID del processo (`ss -ltnp | grep PORTA`, o `/proc/*/cmdline` dove `ss` manca) e `kill PID`.
 
 ## Regole
 - Non committare `data/`. Messaggi di commit in italiano.
