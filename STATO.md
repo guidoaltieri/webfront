@@ -64,6 +64,16 @@ minuti nel browser senza errori, telefono in orizzontale.
   calcolo, gestito `pointercancel` (dita rimaste registrate), protetti `setZoom`/`clampCam` e lo zoom salvato.
 - **Mappa e ambiente «Casuale»** in schermaglia e nelle stanze online (il server decide all'avvio).
 
+- **Telefoni e tablet** (richiesta: «comandi semplificati per smartphone e tablet, riposizionando e ridimensionando i
+  menù»). `setTouch()` mette `body.touch` (e `body.portrait` sui telefoni in verticale, larghezza < 700).
+  Comandi: tocco = seleziona/ordina, dito tenuto fermo ~0,3 s e poi trascinato = riquadro (vibrazione breve), due dita
+  = zoom. La barra in basso (`updateTouchBar`, `touchCmd`) cambia col contesto: niente selezionato → «Seleziona tutti»,
+  «⌂ Base»; unità → «⚔ Attacca», «■ Stop», «⬢ Apri»/«⇩ Scarica»/«✱ Mina» se servono, «Tutti», «✕»; edificio →
+  «Ripara», «Vendi», «Principale»; posa → «✓ Posa» (verde se il punto va bene) e «✕ Annulla», con l'anteprima che parte
+  dal centro della visuale nel punto valido più vicino (`placeStartTouch`). In verticale la barra di costruzione va in
+  basso a tutta larghezza (minimappa a sinistra, icone che scorrono in orizzontale). Menù a tutto schermo su telefono,
+  compatti in orizzontale (finestre con i pulsanti su due colonne).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

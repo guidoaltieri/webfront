@@ -501,8 +501,8 @@ function startGame(opt) {
   $('#speedBox').hidden = opt.mode === 'online';
   $('#spdVal').textContent = S.speed + '×';
   $('#chatBox').hidden = true;
-  $('#touchBar').hidden = !app.touch;
-  $('#side').classList.toggle('closed', !prefs.side || opt.mode === 'replay' && false);
+  touchSig = ''; updateTouchBar();
+  $('#side').classList.toggle('closed', !prefs.side); document.body.classList.toggle('side-closed', !prefs.side);
   $('#log').innerHTML = ''; logEls = [];
   curTab = 'struct'; sideCache = ''; infoCache = ''; swCache = '';
   ui.mode = null; ui.place = null;
@@ -631,7 +631,7 @@ function pauseMenu() {
   const pov = d.el.querySelector('[data-f=pov]'); if (pov) pov.onchange = () => { const v = +pov.value; Renderer.setPlayer(v); Renderer.setReveal(v < 0); S.me = v; sideCache = ''; };
 }
 $('#menuBtn').onclick = pauseMenu;
-$('#sideBtn').onclick = () => { prefs.side = !prefs.side; savePrefs(); $('#side').classList.toggle('closed', !prefs.side); };
+$('#sideBtn').onclick = () => { prefs.side = !prefs.side; savePrefs(); $('#side').classList.toggle('closed', !prefs.side); document.body.classList.toggle('side-closed', !prefs.side); };
 $('#spdDown').onclick = () => { S.speed = Math.max(0.5, +(S.speed - 0.25).toFixed(2)); $('#spdVal').textContent = S.speed + '×'; };
 $('#spdUp').onclick = () => { S.speed = Math.min(S.mode === 'replay' ? 16 : 3, S.mode === 'replay' ? S.speed * 2 : +(S.speed + 0.25).toFixed(2)); $('#spdVal').textContent = S.speed + '×'; };
 
@@ -703,7 +703,7 @@ function updateEco() {
 function buildClick(t, n) {
   const p = myPlayer(); if (!p || p.defeated) return;
   SFX.unlock();
-  if (BUILDINGS[t] && p.ready === t) { ui.mode = 'place'; ui.place = { t, x: 0, y: 0, ok: false }; SFX.play('click'); return; }
+  if (BUILDINGS[t] && p.ready === t) { ui.mode = 'place'; ui.place = { t, x: 0, y: 0, ok: false }; placeStartTouch(); SFX.play('click'); return; }
   if (!Game.canBuild(S.g, p, t) && !Object.values(p.q).some(q => q.some(x => x.t === t && x.hold))) { SFX.play('deny'); return; }
   for (let i = 0; i < n; i++) S.send({ c: 'build', t });
   SFX.play('click');
@@ -940,11 +940,24 @@ canvas.addEventListener('pointerleave', () => { input.inCanvas = false; });
 canvas.addEventListener('pointercancel', e => { touches.delete(e.pointerId); if (touches.size < 2) input.pinch = null; input.down = null; input.pan = null; input.rdown = null; ui.box = null; });
 canvas.addEventListener('wheel', e => { if (!S) return; e.preventDefault(); prefs.zoom = clamp(prefs.zoom + (e.deltaY < 0 ? 1 : -1), 1, 4); savePrefs(); Renderer.setZoom(prefs.zoom); }, { passive: false });
 
-/* tocco: un dito = seleziona/ordina con un tocco, scorre trascinando; "Riquadro" per selezionare un'area */
+/* tocco, comandi semplificati:
+   - un tocco su una propria unità la seleziona (due tocchi: tutte quelle dello stesso tipo sullo schermo);
+   - con unità selezionate, un tocco sul terreno le manda lì, su un nemico lo attacca;
+   - un dito che scorre sposta la visuale, due dita fanno lo zoom;
+   - dito tenuto fermo un attimo e poi trascinato: riquadro di selezione;
+   - la barra in basso mostra solo i comandi utili per ciò che è selezionato */
 const touches = new Map();
+const LONG_MS = 330;
 function touchDown(e, w) {
-  touches.set(e.pointerId, { sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, w, t: performance.now(), moved: false });
-  if (touches.size === 2) { const [a, b] = [...touches.values()]; input.pinch = { d: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)), z: prefs.zoom }; }
+  const t = { sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, w, t: performance.now(), moved: false, box: false };
+  touches.set(e.pointerId, t);
+  if (touches.size === 1 && !ui.mode) t.timer = setTimeout(() => {
+    if (touches.get(e.pointerId) === t && touches.size === 1 && !t.moved && !ui.mode) { t.box = true; ui.box = { x0: t.w.x, y0: t.w.y, x1: t.w.x, y1: t.w.y }; if (navigator.vibrate) navigator.vibrate(12); }
+  }, LONG_MS);
+  if (touches.size === 2) {
+    for (const o of touches.values()) { clearTimeout(o.timer); if (o.box) { o.box = false; ui.box = null; } }
+    const [a, b] = [...touches.values()]; input.pinch = { d: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)), z: prefs.zoom };
+  }
 }
 function touchMove(e) {
   const t = touches.get(e.pointerId); if (!t) return;
@@ -957,9 +970,9 @@ function touchMove(e) {
     if (z !== prefs.zoom) { prefs.zoom = z; Renderer.setZoom(z); }
     t.moved = true; return;
   }
-  if (Math.hypot(e.clientX - t.sx, e.clientY - t.sy) > 10) t.moved = true;
+  if (t.box) { const w = Renderer.screenToWorld(e.clientX, e.clientY); ui.box = { x0: t.w.x, y0: t.w.y, x1: w.x, y1: w.y }; return; }
+  if (Math.hypot(e.clientX - t.sx, e.clientY - t.sy) > 10) { t.moved = true; clearTimeout(t.timer); }
   if (!t.moved) return;
-  if (ui.mode === 'box') { const w = Renderer.screenToWorld(e.clientX, e.clientY); ui.box = { x0: t.w.x, y0: t.w.y, x1: w.x, y1: w.y }; return; }
   if (ui.mode === 'place' && ui.place) { const w = Renderer.screenToWorld(e.clientX, e.clientY); updatePlace(w.x, w.y); return; }
   const z = Renderer.cam.zoom; Renderer.pan(-dx / z, -dy / z);
 }
@@ -967,11 +980,20 @@ function touchUp(e) {
   const t = touches.get(e.pointerId); touches.delete(e.pointerId);
   if (touches.size < 2) input.pinch = null;
   if (!t) return;
+  clearTimeout(t.timer);
   const w = Renderer.screenToWorld(e.clientX, e.clientY);
-  if (ui.mode === 'box') { if (ui.box) boxSelect(ui.box, false); ui.box = null; setTouchMode(null); return; }
-  if (t.moved) { if (ui.mode === 'place' && ui.place) { /* si posa col tocco successivo */ } return; }
-  if (ui.mode === 'place') { updatePlace(w.x, w.y); if (ui.place.ok && t.placeArmed !== false && ui.place.tapped) { leftAction(w.x, w.y, e); } else { ui.place.tapped = true; } return; }
-  if (leftAction(w.x, w.y, e)) { setTouchMode(null); return; }
+  if (t.box) {
+    if (ui.box && Math.hypot(e.clientX - t.sx, e.clientY - t.sy) > 12) boxSelect(ui.box, false);
+    ui.box = null; return;
+  }
+  if (t.moved) return;
+  // posa: il tocco sposta l'anteprima; si conferma con ✓ (o toccando di nuovo lo stesso punto)
+  if (ui.mode === 'place' && ui.place) {
+    const px = ui.place.x, py = ui.place.y; updatePlace(w.x, w.y);
+    if (ui.place.ok && ui.place.tapped && px === ui.place.x && py === ui.place.y) leftAction(w.x, w.y, e); else ui.place.tapped = true;
+    return;
+  }
+  if (leftAction(w.x, w.y, e)) return;
   // tocco breve: su una propria unità seleziona; altrimenti, con unità selezionate, ordina
   const ent = entityAt(w.x, w.y), now = performance.now();
   const hasUnits = selIds().length > 0;
@@ -981,17 +1003,69 @@ function touchUp(e) {
     const ctx = contextAt(w.x, w.y); if (ctx) issue(ctx, w.x, w.y); else clickSelect(w.x, w.y, false, false);
   } else clickSelect(w.x, w.y, false, false);
 }
-function setTouchMode(m) {
-  if (m === 'box') ui.mode = 'box'; else if (m === 'amove') ui.mode = 'amove'; else if (ui.mode === 'box' || ui.mode === 'amove') ui.mode = null;
-  document.querySelectorAll('#touchBar button').forEach(b => b.classList.toggle('on', b.dataset.k === ui.mode));
+// la barra dei comandi a tocco: cambia con la selezione e con la modalità in corso
+let touchSig = '';
+function myBase() { return S.g.blds.find(b => !b.dead && b.o === S.me && b.t === 'cantiere') || S.g.blds.find(b => !b.dead && b.o === S.me) || S.g.units.find(u => !u.dead && u.o === S.me); }
+function updateTouchBar() {
+  const bar = $('#touchBar');
+  if (!app.touch || !S || S.mode === 'replay') { if (!bar.hidden) bar.hidden = true; return; }
+  bar.hidden = false;
+  const es = [...ui.sel].map(id => S.g.byId.get(id)).filter(e => e && !e.dead && e.o === S.me);
+  const us = es.filter(e => e.k === 'u'), b = es.find(e => e.k === 'b');
+  let label = '', btns;
+  const M = { place: 'Tocca dove posare l\'edificio', sell: 'Tocca un tuo edificio da vendere', repair: 'Tocca un tuo edificio da riparare', sw: 'Tocca il bersaglio', amove: 'Tocca dove avanzare attaccando' };
+  if (ui.mode && M[ui.mode]) {
+    label = M[ui.mode];
+    btns = ui.mode === 'place' ? [['ok', '✓ Posa', ui.place && ui.place.ok ? 'go' : 'off'], ['esc', '✕ Annulla']] : [['esc', '✕ Annulla']];
+  } else if (us.length) {
+    const cnt = {}; for (const u of us) cnt[u.t] = (cnt[u.t] || 0) + 1;
+    label = us.length === 1 ? UNITS[us[0].t].name : us.length + ' unità';
+    btns = [['amove', '⚔ Attacca'], ['stop', '■ Stop']];
+    if (us.some(u => u.d.deploy || (u.d.cap && u.cargo && u.cargo.length) || (u.d.mines && u.mines > 0))) btns.push(['deploy', us.some(u => u.d.deploy) ? '⬢ Apri' : us.some(u => u.d.cap) ? '⇩ Scarica' : '✱ Mina']);
+    btns.push(['all', 'Tutti'], ['none', '✕']);
+  } else if (b) {
+    label = b.d.name;
+    btns = [['repair1', b.rep ? '🔧 Smetti' : '🔧 Ripara'], ['sell1', '$ Vendi']];
+    if (b.d.factory && b.d.factory !== 'struct') btns.push(['primary', '★ Principale']);
+    btns.push(['none', '✕']);
+  } else btns = [['all', 'Seleziona tutti'], ['base', '⌂ Base']];
+  const sig = label + '|' + btns.map(x => x.join(':')).join();
+  if (sig === touchSig) return;
+  touchSig = sig;
+  bar.innerHTML = (label ? `<span class="tb-label glass">${esc(label)}</span>` : '') + btns.map(([k, l, c]) => `<button class="glass ${c || ''}" data-k="${k}">${l}</button>`).join('');
+  bar.querySelectorAll('button').forEach(el => el.onclick = () => touchCmd(el.dataset.k));
 }
-document.querySelectorAll('#touchBar button').forEach(b => b.onclick = () => {
-  const k = b.dataset.k;
-  if (k === 'all') { ui.sel.clear(); for (const e of S.g.ents) if (!e.dead && e.k === 'u' && e.o === S.me && !e.hv && !e.d.deploy) ui.sel.add(e.id); }
-  else if (k === 'box' || k === 'amove') setTouchMode(ui.mode === k ? null : k);
-  else if (k === 'zin' || k === 'zout') { prefs.zoom = clamp(prefs.zoom + (k === 'zin' ? 1 : -1), 1, 4); savePrefs(); Renderer.setZoom(prefs.zoom); }
+function touchCmd(k) {
+  SFX.unlock();
+  if (k === 'all') { ui.sel.clear(); for (const e of S.g.ents) if (!e.dead && e.k === 'u' && e.o === S.me && !e.hv && !e.d.deploy) ui.sel.add(e.id); if (!ui.sel.size) toast('Non hai ancora unità da combattimento'); }
+  else if (k === 'none') ui.sel.clear();
+  else if (k === 'base') { const e = myBase(); if (e) Renderer.centerOn(e.x, e.y); }
+  else if (k === 'esc') { if (ui.mode === 'sell' || ui.mode === 'repair') setMode(null); else { ui.mode = null; ui.place = null; ui.sw = null; } }
+  else if (k === 'ok') { if (ui.place && ui.place.ok) { const d = BUILDINGS[ui.place.t]; leftAction((ui.place.x + d.w / 2) * CELL, (ui.place.y + d.h / 2) * CELL); } else { SFX.play('deny'); toast('Lì non si può costruire: tocca un punto vicino alla base'); } }
+  else if (k === 'amove') ui.mode = ui.mode === 'amove' ? null : 'amove';
+  else if (k === 'sell1' || k === 'repair1') command(k === 'sell1' ? 'sell' : 'repair');
   else command(k);
-});
+  SFX.play('click');
+  touchSig = ''; updateTouchBar();
+}
+// posa a tocco: l'anteprima parte dal centro della zona di gioco visibile
+function placeStartTouch() {
+  if (!app.touch || !ui.place) return;
+  const r = canvas.getBoundingClientRect(), side = $('#side').getBoundingClientRect(), portrait = document.body.classList.contains('portrait');
+  const cx = portrait ? r.width / 2 : (r.width - (prefs.side ? side.width + 8 : 0)) / 2, cy = portrait ? (r.height - (prefs.side ? side.height : 0)) / 2 : r.height / 2;
+  const w = Renderer.screenToWorld(cx, cy); updatePlace(w.x, w.y);
+  // se il centro non va bene cerca il punto valido più vicino (a spirale)
+  if (!ui.place.ok) { const x0 = ui.place.x, y0 = ui.place.y, d = BUILDINGS[ui.place.t];
+    outer: for (let r2 = 1; r2 < 10; r2++) for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r2) continue;
+      if (Game.canPlace(S.g, S.me, ui.place.t, x0 + dx, y0 + dy)) { updatePlace((x0 + dx + d.w / 2) * CELL, (y0 + dy + d.h / 2) * CELL); break outer; }
+    } }
+}
+function setTouch(on) {
+  app.touch = on; document.body.classList.toggle('touch', on);
+  const port = () => document.body.classList.toggle('portrait', on && window.innerHeight > window.innerWidth && window.innerWidth < 700);
+  port(); if (!setTouch.bound) { setTouch.bound = true; window.addEventListener('resize', port); }
+}
 
 // minimappa: clic = sposta la visuale (clic destro = ordine)
 const mini = $('#mini');
@@ -1124,6 +1198,7 @@ function gameFrame(dt) {
   }
   if (g.over && !S.overSeen) S.overSeen = true;
   tutTick();
+  updateTouchBar();
 }
 
 /* ---------------- tutorial: partita guidata ----------------
@@ -1138,20 +1213,20 @@ const TUT = [
       ${TOUCH() ? 'Trascina con un dito per spostare la visuale, avvicina o allarga due dita per lo zoom.' : 'Sposta la visuale con le frecce, portando il mouse ai bordi o trascinando col tasto destro; la rotella cambia lo zoom.'}`, next: true },
   { t: 'Il mezzo da cantiere', d: () => `È il camion grande al centro della tua base: da lì nasce tutto. ${TOUCH() ? 'Toccalo' : 'Cliccalo'} per selezionarlo.`,
     start: () => { const m = own('mcv')[0]; if (m) Renderer.centerOn(m.x, m.y); }, done: () => [...ui.sel].some(id => { const e = S.g.byId.get(id); return e && e.t === 'mcv'; }) || hasB('cantiere') },
-  { t: 'Apri il cantiere', d: () => TOUCH() ? 'Tocca il pulsante <b>Apri</b> in basso: il camion si trasforma nel cantiere.' : 'Premi <b>D</b> (oppure fai doppio clic sul camion): si trasforma nel cantiere.',
+  { t: 'Apri il cantiere', d: () => TOUCH() ? 'Tocca il pulsante <b>⬢ Apri</b> in basso: il camion si trasforma nel cantiere.' : 'Premi <b>D</b> (oppure fai doppio clic sul camion): si trasforma nel cantiere.',
     hl: () => TOUCH() ? '#touchBar [data-k=deploy]' : null, done: () => hasB('cantiere') },
   { t: 'L\'energia', d: () => 'Ogni edificio consuma energia. Nella barra a destra, scheda <b>Edifici</b>, tocca <b>Centrale elettrica</b>: la costruzione parte e scala i crediti.',
     hl: () => '.bb[data-t=centrale]', done: () => inQueue('centrale') },
-  { t: 'Posa l\'edificio', d: () => `Quando sul pulsante compare <b>PRONTO</b>, ${TOUCH() ? 'toccalo e poi tocca il terreno vicino al cantiere (tocca di nuovo per confermare)' : 'cliccalo e poi clicca sul terreno vicino al cantiere'}. Il riquadro verde indica che lì si può costruire.`,
-    hl: () => '.bb[data-t=centrale]', done: () => hasB('centrale') },
+  { t: 'Posa l\'edificio', d: () => `Quando sul pulsante compare <b>PRONTO</b>, ${TOUCH() ? 'toccalo: compare l\'edificio sul terreno. Tocca o trascina per spostarlo, poi premi <b>✓ Posa</b> in basso' : 'cliccalo e poi clicca sul terreno vicino al cantiere'}. Il riquadro verde indica che lì si può costruire.`,
+    hl: () => TOUCH() && ui.mode === 'place' ? '#touchBar [data-k=ok]' : '.bb[data-t=centrale]', done: () => hasB('centrale') },
   { t: 'I soldi', d: () => 'Costruisci una <b>Raffineria</b> e posala vicino al cantiere. Arriva con un <b>raccoglitore</b>, che va da solo a prendere il minerale dorato e lo trasforma in crediti.',
     hl: () => '.bb[data-t=raffineria]', done: () => hasB('raffineria') },
   { t: 'La caserma', d: () => 'Ora costruisci e posa una <b>Caserma</b>: serve per addestrare la fanteria.', hl: () => '.bb[data-t=caserma]', done: () => hasB('caserma') },
   { t: 'I primi soldati', d: () => `Apri la scheda <b>Fanteria</b> e addestra <b>3 fanti</b>: ogni ${TOUCH() ? 'tocco' : 'clic'} ne mette uno in coda${TOUCH() ? '' : ' (Maiusc + clic ne mette 5)'}. Escono dalla caserma da soli.`,
     hl: () => document.querySelector('.bb[data-t=fante]') ? '.bb[data-t=fante]' : '#tabs [data-tab=inf]', done: () => own('fante').length >= 3 },
-  { t: 'Seleziona la squadra', d: () => TOUCH() ? 'Tocca <b>Riquadro</b> in basso e trascina un rettangolo intorno ai fanti. (Con <b>Tutti</b> selezioni l\'intero esercito.)'
+  { t: 'Seleziona la squadra', d: () => TOUCH() ? '<b>Tieni il dito fermo</b> un attimo vicino ai fanti e poi trascinalo: disegni un rettangolo che li seleziona. Oppure tocca <b>Seleziona tutti</b> in basso per prendere l\'intero esercito.'
       : 'Trascina un rettangolo col tasto sinistro intorno ai fanti. Il doppio clic su un soldato seleziona tutti quelli dello stesso tipo sullo schermo.',
-    start: () => { const f = own('fante')[0]; if (f) Renderer.centerOn(f.x, f.y); }, hl: () => TOUCH() ? '#touchBar [data-k=box]' : null,
+    start: () => { const f = own('fante')[0]; if (f) Renderer.centerOn(f.x, f.y); }, hl: () => TOUCH() ? '#touchBar [data-k=all]' : null,
     done: () => [...ui.sel].filter(id => { const e = S.g.byId.get(id); return e && e.o === S.me && e.k === 'u' && e.d.cat === 'inf'; }).length >= 2 },
   { t: 'Muoviti', start: () => { tut.moved = false; }, d: () => `${TOUCH() ? 'Tocca' : 'Clicca col tasto destro'} un punto del terreno: i soldati ci vanno. ${TOUCH() ? 'Toccando' : 'Cliccando col destro su'} un nemico lo attaccano.`, done: () => tut.moved },
   { t: 'I carri armati', d: () => 'Costruisci un\'<b>Officina mezzi</b> e posala: produce i veicoli.', hl: () => '.bb[data-t=officina]', done: () => hasB('officina') },
@@ -1161,8 +1236,8 @@ const TUT = [
     hl: () => '.bb[data-t=centrale]', start: () => { tut.c0 = myPlayer().cnt.centrale || 0; }, done: () => (myPlayer().cnt.centrale || 0) > tut.c0 },
   { t: 'Il radar', d: () => `Costruisci un <b>Radar</b>: accende la minimappa in alto a destra. ${TOUCH() ? 'Toccandola' : 'Cliccandola'} sposti subito la visuale in quel punto.`,
     hl: () => '.bb[data-t=radar]', done: () => hasB('radar') },
-  { t: 'All\'attacco!', d: () => `La base nemica è lontana, nel buio: mandaci un esploratore o un soldato per scoprirla. Quando l'esercito è pronto, selezionalo e usa ${TOUCH() ? '<b>Attacca</b> e poi tocca il punto da raggiungere' : '<b>A</b> e poi clic'}: i soldati avanzano combattendo contro tutto ciò che incontrano.<br>
-      Altri consigli: ${TOUCH() ? '' : '<b>Ctrl + 1…9</b> crea un gruppo e <b>1…9</b> lo richiama; '}<b>Ripara</b> e <b>Vendi</b> sono nella barra; le casse sparse contengono sorprese. Buona fortuna!`, next: 'Fine', last: true },
+  { t: 'All\'attacco!', d: () => `La base nemica è lontana, nel buio: mandaci un esploratore o un soldato per scoprirla. Quando l'esercito è pronto, selezionalo e usa ${TOUCH() ? '<b>⚔ Attacca</b> e poi tocca il punto da raggiungere' : '<b>A</b> e poi clic'}: i soldati avanzano combattendo contro tutto ciò che incontrano.<br>
+      Altri consigli: ${TOUCH() ? '<b>⌂ Base</b> riporta la visuale alla base; toccando un tuo edificio compaiono <b>Ripara</b> e <b>Vendi</b>' : '<b>Ctrl + 1…9</b> crea un gruppo e <b>1…9</b> lo richiama; <b>Ripara</b> e <b>Vendi</b> sono nella barra'}; le casse sparse contengono sorprese. Buona fortuna!`, next: 'Fine', last: true },
 ];
 let tut = null;
 function askTutorial(cont) {
@@ -1236,7 +1311,8 @@ function demoFrame(dt) {
 window.addEventListener('resize', () => Renderer.resize());
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (SFX.state() !== 'running') SFX.unlock(); }, { passive: true }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && S.mode === 'local' && app.game && !document.querySelector('.scrim')) pauseMenu(); });
-window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !app.touch) { app.touch = true; if (app.game) $('#touchBar').hidden = false; } }, { capture: true });
+window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !app.touch) setTouch(true); }, { capture: true });
+if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && window.matchMedia('(hover: none)').matches) setTouch(true);
 
 async function boot() {
   Renderer.init(canvas);
