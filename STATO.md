@@ -84,6 +84,10 @@ minuti nel browser senza errori, telefono in orizzontale.
   «Difficoltà della CPU» (Facile, Normale, Difficile, Brutale) con la spiegazione del livello (`AI_DESC`): imposta
   tutte le CPU; resta il menù per singola CPU per livelli misti; le CPU aggiunte prendono il livello scelto.
 
+- **Tutto nero cambiando lo zoom**: `setZoom` passava a `centerOn` il centro in coordinate dello schermo invece che del
+  mondo, e la visuale saltava in un angolo inesplorato della mappa (buio). Ora rimette il centro direttamente in
+  coordinate dello schermo. Era questa la causa principale del «nero» toccando la mappa (pizzico = zoom).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

@@ -47,7 +47,13 @@ const Renderer = (() => {
     ctx.imageSmoothingEnabled = false;
     clampCam();
   }
-  function setZoom(z) { cam.zoom = clamp(Math.round(z) || 2, 1, 4); const cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2; resize(); centerOn(cx, cy); }
+  // il centro della visuale è in coordinate dello schermo: si rimette lì dopo il cambio (centerOn vuole coordinate
+  // del mondo: passandogli quelle dello schermo la visuale saltava in un angolo buio della mappa)
+  function setZoom(z) {
+    const cx = cam.x + cam.w / 2, cy = cam.y + cam.h / 2;
+    cam.zoom = clamp(Math.round(z) || 2, 1, 4); resize();
+    cam.x = Math.round(cx - cam.w / 2); cam.y = Math.round(cy - cam.h / 2); clampCam();
+  }
 
   /* ---------- nuova partita ---------- */
   function setGame(game, player, opt = {}) {
