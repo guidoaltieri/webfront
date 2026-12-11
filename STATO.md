@@ -145,6 +145,11 @@ minuti nel browser senza errori, telefono in orizzontale.
   nei pannelli in partita, battaglia dietro ai menù a mezza risoluzione e un fotogramma su due, densità 2 sugli
   schermi normali (3 solo sui retina). Misura (senza scheda grafica, 4 giocatori al minuto 6): da 32 a 50 fps.
 
+- **«Liquid glass» in partita**: barra in alto, pannello laterale, pulsanti a tocco, avvisi e finestre (pausa,
+  salvataggi, statistiche) sono in vetro trasparente con sfocatura, bordo luminoso e riflesso, su computer, telefono e
+  tablet (blocco in fondo a `css/style.css`). Sostituisce i pannelli pieni messi per le prestazioni: la sfocatura costa
+  qualcosa a ogni fotogramma.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

@@ -539,7 +539,29 @@ svg.avatar, svg.avatar * { stroke: none !important; }
 .btn-ico { display: inline-block; vertical-align: -3px; margin-right: 4px; }
 .btn-ico svg { width: 16px; height: 16px; fill: currentColor; }
 
-/* ---------- prestazioni: in partita niente vetro sfocato ----------
-   La sfocatura dietro ai pannelli va ricalcolata a ogni fotogramma perché sotto c'è il campo che si muove:
-   in partita i pannelli sono scuri e quasi pieni, senza sfocatura. Nei menù resta. */
-#hud .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(22, 24, 30, .92); }
+/* ---------- «liquid glass» in partita (computer, telefoni e tablet) ----------
+   Barra in alto, pannello laterale, pulsanti a tocco, avvisi e finestre (pausa, salvataggi, statistiche):
+   vetro trasparente che sfoca e ravviva il campo sotto, bordo luminoso e riflesso in alto a sinistra.
+   Il testo resta chiaro su vetro fumé, qualunque sia il tema del sistema. */
+body.in-game .scrim {
+  color-scheme: dark; color: #f2f4f8; background: rgba(6, 8, 14, .28);
+  --fg: #f2f4f8; --dim: rgba(255, 255, 255, .66); --border: rgba(255, 255, 255, .12);
+  --card-bg: rgba(255, 255, 255, .08); --row-hover: rgba(255, 255, 255, .08);
+  --btn-bg: rgba(255, 255, 255, .14); --btn-hover: rgba(255, 255, 255, .22);
+}
+#hud .glass, body.in-game .dialog.glass, #hud .touchbar button {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .05) 34%, rgba(255, 255, 255, .02) 64%, rgba(255, 255, 255, .11)),
+    rgba(20, 24, 32, .34);
+  -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(16px) saturate(190%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, .24);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .55), inset 1px 0 0 rgba(255, 255, 255, .16),
+    inset 0 -1px 0 rgba(255, 255, 255, .12), inset 0 0 24px rgba(255, 255, 255, .05);
+}
+body.in-game .dialog.glass { background:
+    linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .04) 34%, rgba(255, 255, 255, .02) 64%, rgba(255, 255, 255, .10)),
+    rgba(20, 24, 32, .52); }
+#hud .touchbar button { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+#hud .touchbar button.on { background: linear-gradient(135deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .05)), var(--accent-bg); }
+#hud .glass, body.in-game .dialog.glass { text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
