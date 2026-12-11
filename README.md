@@ -42,14 +42,36 @@ Aprendo `index.html` direttamente da file si gioca solo contro la CPU.
 - Mappe generate: pianura, fiume, lago, valli; tre dimensioni; ambienti temperato, deserto e inverno.
 - **Online**: stanze con codice e link d'invito, posti aperti/chiusi/CPU, squadre, fazione e colore, chat (anche di
   squadra), pausa condivisa, rientro dopo una caduta della linea, CPU al posto di chi esce, classifica.
-- **Amici**: ricerca dei giocatori per nome, richieste di amicizia, lista con chi è collegato, invito a giocare con un
-  tocco, stanze private (fuori dall'elenco pubblico).
+- **Giocatori**: elenco di tutti gli iscritti con chi è online, amici segnati con una stella, «Sfida» con un tocco,
+  stanze private (fuori dall'elenco pubblico), classifica, avatar in pixel art, account (avatar, password,
+  eliminazione). Registrazioni aperte, solo su invito o chiuse.
+- **Plugin WordPress**: lo stesso gioco, con online e classifica, dentro un sito WordPress (vedi sotto).
 - **Replay** di tutte le partite e **salvataggi** delle schermaglie.
 - Si gioca con mouse e tastiera o col **touch** (telefoni e tablet).
 
 ## Come funziona l'online
 
 Il motore è **deterministico** (solo aritmetica intera e frazionaria sempre uguale, trigonometria fatta in casa,
-generatore casuale a seme): il server raccoglie i comandi dei giocatori in turni da 133 ms e li inoltra a tutti; ogni
+generatore casuale a seme): il server raccoglie i comandi dei giocatori in turni da 133 ms e li consegna a tutti
+(i browser li chiedono con normali richieste HTTP, senza connessione permanente: così funziona anche su WordPress); ogni
 browser fa girare la stessa partita, CPU comprese. Ogni 30 turni i giocatori confrontano un'impronta dello stato. Le
 stesse proprietà rendono possibili i replay (seme + comandi) e i salvataggi.
+
+## Plugin WordPress
+
+```sh
+node tools/build-wp.mjs      # crea dist/webconquest-wordpress.zip
+```
+
+1. In WordPress: **Plugin → Aggiungi nuovo → Carica plugin**, scegli lo zip e attivalo.
+2. **Impostazioni → Permalink** non deve essere su «Semplice».
+3. **Impostazioni → WebConquest**: dove mostrare il gioco (pagina iniziale del sito oppure un indirizzo a scelta, es.
+   `/gioca`), registrazioni (aperte, solo su invito con i codici creati lì, chiuse), dati per l'informativa privacy,
+   risposta veloce per le partite.
+
+I giocatori sono utenti WordPress con il ruolo «Giocatore WebConquest» (senza accesso alla bacheca): si gestiscono da
+**Utenti**, dove l'amministratore può anche reimpostare una password. Serve PHP 7.4+ e MySQL/MariaDB. Disinstallando
+il plugin si cancellano stanze, tabella dei turni e impostazioni.
+
+Opzioni del server Node: `REGISTRATION=open|invite|closed`, `INVITE_CODES=AAAA-BBBB,…`, `PRIVACY_OWNER`,
+`PRIVACY_EMAIL`.

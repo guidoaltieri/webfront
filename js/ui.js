@@ -15,7 +15,8 @@ if (window.matchMedia('(pointer: coarse)').matches && !localStorage.getItem('wf.
 if (!(prefs.zoom >= 1 && prefs.zoom <= 4)) prefs.zoom = 2;   // valore rovinato da versioni precedenti
 
 /* ---------------- stato ---------------- */
-const app = { user: null, server: false, config: null, stack: [], game: null, demo: null, room: null, rooms: [], netErr: '', touch: false };
+const app = { user: null, server: false, config: null, stack: [], game: null, demo: null, room: null, rooms: [], netErr: '', touch: false, menuOpen: 'play',
+  players: null, playersErr: '', online: 0, invites: [], shown: new Set(), ranking: null, rankErr: '', rankOpen: null, q: '' };
 let S = null;   // sessione in corso (partita vera o dimostrativa)
 
 /* ---------------- utilità DOM ---------------- */
@@ -86,82 +87,286 @@ function render() {
   const top = app.stack[app.stack.length - 1];
   const sc = screens[top.name];
   $('#backBtn').hidden = app.stack.length <= 1;
-  $('#hbEnd').innerHTML = '';
-  $('#subtitle').textContent = '';
   const out = sc(top.arg);
+  $('#hbEnd').innerHTML = out.end || '';
+  $('#subtitle').textContent = out.sub || '';
   $('#title').textContent = out.title || 'WebConquest';
-  $('#view').innerHTML = `<div class="clamp ${out.wide ? 'wide' : ''}">${out.html}</div>`;
+  $('#view').innerHTML = `<div class="clamp ${out.wide ? 'wide' : ''} ${out.narrow ? 'narrow' : ''}">${out.html}</div>`;
   if (out.bind) out.bind($('#view'));
   $('#view').scrollTop = 0;
   if (app.lobbyOn !== (top.name === 'online')) { app.lobbyOn = top.name === 'online'; if (app.server && app.user) Net.send({ t: 'lobby', v: app.lobbyOn }); }
 }
 $('#backBtn').onclick = back;
+const topScreen = () => (app.stack[app.stack.length - 1] || {}).name;
+function rerender() { const v = $('#view'), y = v.scrollTop; render(); v.scrollTop = y; }
 
-screens.welcome = () => ({
-  title: 'WebConquest',
-  html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art. Costruisci, raccogli, conquista.</p></div>
-  <div class="tiles">
-    <button class="tile accent" data-a="login"><span class="ti">🔑</span><b>Accedi</b><span>Per giocare online e salire in classifica</span></button>
-    <button class="tile" data-a="register"><span class="ti">✍️</span><b>Registrati</b><span>Bastano un nome e una password</span></button>
-    <button class="tile" data-a="guest"><span class="ti">🎮</span><b>Gioca come ospite</b><span>Solo contro la CPU, su questo dispositivo</span></button>
-  </div>`,
+/* ---------------- righe, voci che si aprono, icone (come in WebSoccer) ---------------- */
+const ICON = {
+  person: '<svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.6"/><path d="M3 14c0-2.8 2.2-4.6 5-4.6s5 1.8 5 4.6"/></svg>',
+  people: '<svg viewBox="0 0 16 16"><circle cx="5.5" cy="5.5" r="2.2"/><circle cx="11" cy="5" r="2"/><path d="M1.5 13.5c0-2.4 1.8-4 4-4s4 1.6 4 4M10 9.2c2.3-.3 4.5 1.1 4.5 3.8"/></svg>',
+  tv: '<svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="8.5" rx="1.5"/><path d="M5.5 14h5M8 11.5V14"/></svg>',
+  keys: '<svg viewBox="0 0 16 16"><rect x="1" y="4" width="14" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 9.8h6"/></svg>',
+  gear: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>',
+  chev: '<svg viewBox="0 0 16 16" class="chev"><path d="M6 3l5 5-5 5"/></svg>',
+  trophy: '<svg viewBox="0 0 16 16"><path d="M4.5 2h7v4a3.5 3.5 0 0 1-7 0zM4.5 3.5H2v1a2.5 2.5 0 0 0 2.6 2.5M11.5 3.5H14v1a2.5 2.5 0 0 1-2.6 2.5M8 9.5V12M5 14h6M6 12h4"/></svg>',
+  edit: '<svg viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z M9 4l3 3"/></svg>',
+  globe: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2 2 2 10.4 0 12.4M8 1.8c-2 2-2 10.4 0 12.4"/></svg>',
+  login: '<svg viewBox="0 0 16 16"><path d="M9.5 2.5h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3M6.5 5 9.5 8l-3 3M9.5 8H2"/></svg>',
+  logout: '<svg viewBox="0 0 16 16"><path d="M6.5 2.5h-3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10.5 5l3 3-3 3M13.5 8H6"/></svg>',
+  userplus: '<svg viewBox="0 0 16 16"><circle cx="6.5" cy="5" r="2.6"/><path d="M1.5 14c0-2.8 2.2-4.6 5-4.6 1.4 0 2.6.4 3.5 1.2M12.5 9v5M10 11.5h5"/></svg>',
+  star: '<svg viewBox="0 0 16 16"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>',
+  medal: '<svg viewBox="0 0 16 16"><path d="M5 1.5l2 4M11 1.5l-2 4"/><circle cx="8" cy="10" r="4.2"/><path d="M8 8v4"/></svg>',
+  play: '<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg>',
+  swords: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5l8 8M10 13l3-3M11.5 11.5l2 2M13.5 2.5l-8 8M6 13l-3-3M4.5 11.5l-2 2"/></svg>',
+  cap: '<svg viewBox="0 0 16 16"><path d="M1.5 6.5 8 3.5l6.5 3L8 9.5zM4 8v3c1 1.2 2.4 1.8 4 1.8s3-.6 4-1.8V8M14.5 6.5v4"/></svg>',
+  book: '<svg viewBox="0 0 16 16"><path d="M8 4c-1.4-1-3.4-1.3-5.5-1v9.5c2.1-.3 4.1 0 5.5 1 1.4-1 3.4-1.3 5.5-1V3C11.400 2.700 9.400 3 8 4zM8 4v9.500"/></svg>',
+  lock: '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+};
+function row({ icon, accent, title, sub, act, suffix }) {
+  return `<button class="row activatable" data-act="${act}">` +
+    (icon ? `<span class="row-icon${accent ? ' accent' : ''}">${icon}</span>` : '') +
+    `<span class="row-text"><span class="row-title">${title}</span>${sub ? `<div class="row-sub">${sub}</div>` : ''}</span>` +
+    `<span class="suffix">${suffix || ICON.chev}</span></button>`;
+}
+// voce del menù che si apre: titolo con freccia, sottovoci rientrate sotto. Una sola aperta alla volta
+function expander(id, head, body) {
+  const open = app.menuOpen === id;
+  return `<div class="exp${open ? ' open' : ''}" data-exp="${id}">
+    <button class="row activatable exp-head" aria-expanded="${open}">` +
+    `<span class="row-icon${head.accent ? ' accent' : ''}">${head.icon}</span>` +
+    `<span class="row-text"><span class="row-title">${head.title}</span>${head.sub ? `<div class="row-sub">${head.sub}</div>` : ''}</span>` +
+    `<span class="suffix">${head.suffix || ''}<svg viewBox="0 0 16 16" class="chev exp-chev"><path d="M6 3l5 5-5 5"/></svg></span></button>
+    <div class="exp-body"><div class="exp-inner">${body}</div></div></div>`;
+}
+function bindExpanders(root) {
+  root.querySelectorAll('.exp').forEach(el => el.querySelector('.exp-head').addEventListener('click', () => {
+    const open = !el.classList.contains('open');
+    root.querySelectorAll('.exp.open').forEach(o => { o.classList.remove('open'); o.querySelector('.exp-head').setAttribute('aria-expanded', 'false'); });
+    el.classList.toggle('open', open); el.querySelector('.exp-head').setAttribute('aria-expanded', String(open));
+    app.menuOpen = open ? el.dataset.exp : null;
+    if (open) setTimeout(() => { const r = el.getBoundingClientRect(), V = $('#view'), vr = V.getBoundingClientRect(); if (r.bottom > vr.bottom) V.scrollBy({ top: Math.min(r.bottom - vr.bottom + 12, r.top - vr.top - 8), behavior: 'smooth' }); }, 230);
+  }));
+}
+
+/* ---------------- avatar ---------------- */
+// avatar mostrato: quello scelto (anche da ospite), poi quello del profilo, altrimenti uno fisso legato al nome
+function myAvatar() {
+  if (app.user && Avatars.valid(app.user.avatar)) return app.user.avatar;
+  if (Avatars.valid(prefs.avatar)) return prefs.avatar;
+  return Avatars.defaultFor(app.user ? app.user.username : 'ospite');
+}
+const avatarOf = (id, name) => (Avatars.valid(id) ? id : Avatars.defaultFor(name));
+const avImg = (id, cls = 'av-sm') => Avatars.svg(id, 'avatar ' + cls);
+function chooseAvatar(id) {
+  if (!Avatars.valid(id)) return;
+  prefs.avatar = id; savePrefs();
+  if (app.user) { app.user.avatar = id; api('profile', { avatar: id }).catch(() => {}); }
+}
+screens.avatar = arg => ({
+  title: 'Il tuo avatar', sub: app.user ? app.user.username : 'Ospite',
+  html: (() => { const cur = myAvatar(); return `<div class="av-hero">${avImg(cur, 'av-xl')}<div><div class="av-name">${esc(Avatars.byId(cur).name)}</div>
+      <div class="dim">${app.user ? 'Lo vedono anche gli altri giocatori nelle stanze, nell’elenco e in classifica.' : 'Accedendo con un account lo vedranno anche gli altri giocatori.'}</div></div></div>
+    ${arg && arg.first ? '<p class="notice">Benvenuto! Scegli un avatar per il tuo profilo: potrai cambiarlo quando vuoi dal tuo nome in alto.</p>' : ''}
+    ${Avatars.THEMES.map(([th, label]) => `<div class="group"><div class="group-title">${label}</div><div class="av-grid">
+      ${Avatars.LIST.filter(a => a.theme === th).map(a => `<button class="av-tile${a.id === cur ? ' on' : ''}" data-av="${a.id}" title="${esc(a.name)}">${avImg(a.id, 'av-lg')}<span>${esc(a.name)}</span></button>`).join('')}
+    </div></div>`).join('')}
+    ${arg && arg.first ? '<div class="start-row"><button class="btn pill suggested" id="avDone">Fatto</button></div>' : ''}`; })(),
   bind(v) {
-    drawTitle(v.querySelector('#logo'));
-    v.querySelector('[data-a=login]').onclick = () => go('auth', 'login');
-    v.querySelector('[data-a=register]').onclick = () => go('auth', 'register');
-    v.querySelector('[data-a=guest]').onclick = () => { app.guest = true; app.stack = [{ name: 'home' }]; render(); };
+    v.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { chooseAvatar(b.dataset.av); rerender(); });
+    const d = v.querySelector('#avDone'); if (d) d.onclick = back;
   },
 });
-screens.auth = mode => ({
-  title: mode === 'login' ? 'Accedi' : 'Registrati',
-  html: `<div class="group"><div class="boxed-list">
-    <label class="row entry-row"><span class="lbl">Nome</span><input class="entry" id="aU" autocomplete="username" maxlength="20"></label>
-    <label class="row entry-row"><span class="lbl">Password</span><input class="entry" id="aP" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
-  </div><div class="err" id="aErr"></div></div>
-  <div class="start-row"><button class="btn pill suggested" id="aGo">${mode === 'login' ? 'Accedi' : 'Crea l\'account'}</button></div>
-  <p class="dim center">${mode === 'login' ? 'Non hai un account? <a href="#" id="aSw">Registrati</a>' : 'Hai già un account? <a href="#" id="aSw">Accedi</a>'}</p>`,
-  bind(v) {
-    const goBtn = v.querySelector('#aGo');
-    const doIt = async () => {
-      goBtn.disabled = true;
-      try {
-        const r = await api(mode, { username: v.querySelector('#aU').value, password: v.querySelector('#aP').value });
-        app.user = r.user; Net.connect(); app.stack = [{ name: 'home' }]; render(); toast('Benvenuto, ' + r.user.username + '!');
-        afterLogin();
-      } catch (e) { v.querySelector('#aErr').textContent = e.message; goBtn.disabled = false; }
-    };
-    goBtn.onclick = doIt;
-    v.querySelector('#aP').onkeydown = e => { if (e.key === 'Enter') doIt(); };
-    v.querySelector('#aSw').onclick = e => { e.preventDefault(); app.stack.pop(); go('auth', mode === 'login' ? 'register' : 'login'); };
-    setTimeout(() => v.querySelector('#aU').focus(), 50);
-  },
-});
-screens.home = () => {
-  const online = app.server && app.user;
+
+const regMode = () => (app.config && app.config.registration) || 'open';
+screens.welcome = () => {
+  const off = !app.server, closed = regMode() === 'closed';
+  const offSub = 'Serve il server del gioco: avvia «node server.js»';
   return {
-    title: 'WebConquest',
-    html: `<div class="hero"><canvas id="logo"></canvas><p>${app.user ? 'Comandante <b>' + esc(app.user.username) + '</b>' : 'Ospite su questo dispositivo'}</p></div>
-    <div class="tiles">
-      <button class="tile accent" data-a="sk"><span class="ti">⚔️</span><b>Schermaglia</b><span>Tu contro la CPU (fino a 7 avversari o alleati)</span></button>
-      <button class="tile" data-a="online"><span class="ti">🌐</span><b>Online</b><span>${online ? 'Contro amici e CPU, a squadre o tutti contro tutti' : app.server ? 'Accedi per giocare online' : 'Serve il server del gioco'}</span></button>
-      ${online ? `<button class="tile" data-a="friends"><span class="ti">👥 <span class="badge accent" id="frBadge" ${app.social.reqIn.length ? '' : 'hidden'}>${app.social.reqIn.length || ''}</span></span><b>Amici</b><span id="frOn">${friendsLine()}</span></button>` : ''}
-      <button class="tile" data-a="saves"><span class="ti">🎞️</span><b>Replay e salvataggi</b><span>Rivedi le battaglie e riprendi le partite</span></button>
-      ${app.server ? '<button class="tile" data-a="rank"><span class="ti">🏆</span><b>Classifica</b><span>I migliori comandanti</span></button>' : ''}
-      <button class="tile" data-a="tut"><span class="ti">🎓</span><b>Tutorial</b><span>Partita guidata: le prime mosse passo per passo</span></button>
-      <button class="tile" data-a="help"><span class="ti">📖</span><b>Come si gioca</b><span>Comandi, economia, fazioni e unità</span></button>
-      <button class="tile" data-a="settings"><span class="ti">⚙️</span><b>Impostazioni</b><span>Audio, zoom, comandi</span></button>
-    </div>
-    ${app.user ? '<div class="center"><button class="btn flat" data-a="logout">Esci dall\'account</button></div>' : app.server ? '<div class="center"><button class="btn flat" data-a="toLogin">Accedi o registrati</button></div>' : ''}`,
+    title: 'Benvenuto',
+    html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art. Costruisci, raccogli, conquista.</p></div>
+    <div class="group"><div class="boxed-list">
+      ${row({ icon: ICON.login, accent: !off, title: 'Accedi', sub: off ? offSub : 'Per giocare online, sfidare gli amici e salire in classifica', act: 'login' })}
+      ${row({ icon: ICON.userplus, title: 'Registrati', sub: off ? offSub : closed ? 'Le registrazioni sono chiuse' : regMode() === 'invite' ? 'Su invito: serve il codice che hai ricevuto' : 'Bastano un nome e una password', act: 'register' })}
+      ${row({ icon: ICON.person, accent: off, title: 'Gioca come ospite', sub: 'Solo contro la CPU, su questo dispositivo', act: 'guest' })}
+    </div></div>
+    <p class="center small"><a href="#" id="privLink">Privacy e regole d’uso</a></p>`,
     bind(v) {
       drawTitle(v.querySelector('#logo'));
-      const on = (a, f) => { const b = v.querySelector(`[data-a=${a}]`); if (b) b.onclick = f; };
-      on('sk', () => go('skirmish'));
-      on('tut', startTutorial);
-      on('friends', () => go('friends'));
-      on('online', () => { if (!prefs.tutAsked && app.server && app.user) return askTutorial(() => go('online')); if (!app.server) return toast('Apri il gioco dal server (node server.js) per giocare online'); if (!app.user) return go('auth', 'login'); go('online'); });
-      on('saves', () => go('saves')); on('rank', () => go('rank')); on('help', () => go('help')); on('settings', () => go('settings'));
-      on('toLogin', () => go('welcome'));
-      on('logout', () => confirmBox('Uscire dall\'account?', 'Potrai rientrare quando vuoi.', 'Esci', async () => { await api('logout', {}).catch(() => {}); app.user = null; Net.close(); app.guest = false; home(); }));
+      v.querySelector('#privLink').onclick = e => { e.preventDefault(); go('privacy'); };
+      v.querySelectorAll('[data-act]').forEach(b => {
+        const a = b.dataset.act;
+        if (a !== 'guest' && (off || a === 'register' && closed)) { b.disabled = true; b.classList.add('disabled'); return; }
+        b.onclick = () => { if (a === 'guest') { app.guest = true; app.stack = [{ name: 'home' }]; render(); } else go('auth', a); };
+      });
+    },
+  };
+};
+screens.auth = mode => {
+  const reg = mode === 'register', needInvite = reg && regMode() === 'invite';
+  return {
+    title: reg ? 'Registrati' : 'Accedi', narrow: true,
+    html: `<div class="auth-head">${avImg(myAvatar(), 'av-lg')}<h2>${reg ? 'Crea il tuo account' : 'Bentornato!'}</h2>
+      <p class="dim">${needInvite ? 'Le iscrizioni sono su invito: inserisci il codice che hai ricevuto.' : reg ? 'Con un account giochi online, compari tra i giocatori e in classifica.' : 'Accedi per giocare online e ritrovare i tuoi amici.'}</p></div>
+    <form id="authForm" novalidate>
+      <div class="boxed-list">
+        ${needInvite ? `<label class="row entry-row"><span class="lbl">Codice di invito</span><input class="entry code-entry" name="invite" autocomplete="off" maxlength="9" placeholder="ABCD-EFGH" value="${esc(app.inviteCode || '')}"></label>` : ''}
+        <label class="row entry-row"><span class="lbl">Nome utente</span><input class="entry" name="username" autocomplete="username" maxlength="20" autocapitalize="off"></label>
+        <label class="row entry-row"><span class="lbl">Password${reg ? ' (almeno 8 caratteri)' : ''}</span><input class="entry" type="password" name="password" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="200"></label>
+        ${reg ? `<label class="row entry-row"><span class="lbl">Ripeti la password</span><input class="entry" type="password" name="password2" autocomplete="new-password" maxlength="200"></label>
+        <label class="row check-row"><input type="checkbox" name="privacy"><span class="row-text">Ho letto l’<a href="#" class="privacy-link">informativa privacy</a>, accetto le <a href="#" class="privacy-link">regole d’uso</a> e ho almeno 14 anni</span></label>` : ''}
+      </div>
+      <p class="form-error" id="authErr" role="alert"></p>
+      <div class="start-row"><button class="btn pill suggested" type="submit" id="authBtn">${reg ? 'Crea account' : 'Accedi'}</button></div>
+      <p class="center dim">${reg ? 'Hai già un account?' : 'Non hai un account?'} <a href="#" id="authSwitch">${reg ? 'Accedi' : 'Registrati'}</a></p>
+    </form>`,
+    bind(v) {
+      const f = v.querySelector('#authForm'), err = v.querySelector('#authErr'), btn = v.querySelector('#authBtn');
+      v.querySelectorAll('.privacy-link').forEach(a => a.onclick = e => { e.preventDefault(); go('privacy'); });
+      v.querySelector('#authSwitch').onclick = e => { e.preventDefault(); app.stack.pop(); go('auth', reg ? 'login' : 'register'); };
+      setTimeout(() => (needInvite && !f.invite.value ? f.invite : f.username).focus(), 50);
+      if (f.invite) f.invite.oninput = () => { let c = f.invite.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (c.length > 4) c = c.slice(0, 4) + '-' + c.slice(4); f.invite.value = c; };
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const username = f.username.value.trim(), password = f.password.value;
+        err.textContent = '';
+        if (!/^[A-Za-z0-9_.-]{3,20}$/.test(username)) return void (err.textContent = 'Il nome utente deve avere 3–20 caratteri: lettere, numeri, punto, trattino o trattino basso.');
+        if (reg && password.length < 8) return void (err.textContent = 'La password deve avere almeno 8 caratteri.');
+        if (reg && password !== f.password2.value) return void (err.textContent = 'Le due password non coincidono.');
+        if (reg && !f.privacy.checked) return void (err.textContent = 'Per registrarti devi accettare l’informativa privacy e le regole d’uso.');
+        if (!password) return void (err.textContent = 'Inserisci la password.');
+        btn.disabled = true;
+        try {
+          const r = await api(mode, { username, password, invite: needInvite ? f.invite.value : '', privacy: reg ? '1' : undefined, avatar: reg ? myAvatar() : undefined });
+          app.user = r.user; app.guest = false; Net.connect(); app.stack = [{ name: 'home' }]; render(); toast('Benvenuto, ' + r.user.username + '!');
+          if (reg) go('avatar', { first: true });
+          afterLogin();
+        } catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Server non raggiungibile.' : x.message; btn.disabled = false; }
+      };
+    },
+  };
+};
+screens.privacy = () => {
+  const P = (app.config && app.config.privacy) || {};
+  return {
+    title: 'Privacy e regole d’uso', narrow: true,
+    html: `<div class="group"><div class="group-title">Quali dati raccogliamo</div><div class="boxed-list"><div class="row"><div class="row-text">
+        Per giocare da ospite non serve nulla: preferenze, replay e salvataggi restano nel tuo browser.<br><br>
+        Con un account conserviamo il <b>nome utente</b>, la <b>password in forma cifrata</b>, l’<b>avatar</b> scelto, l’elenco dei tuoi <b>amici</b> (le stelle), i <b>punti in classifica</b> e l’ora dell’ultimo collegamento, che serve a mostrare agli altri se sei online. Durante una partita online il server riceve i comandi che dai alle tue unità e i messaggi della chat della stanza: non vengono conservati dopo la fine della partita.<br><br>
+        Usiamo un solo <b>cookie tecnico</b> per tenerti collegato; niente pubblicità, niente tracciamento, niente dati ceduti ad altri.</div></div></div></div>
+      <div class="group"><div class="group-title">I tuoi diritti</div><div class="boxed-list"><div class="row"><div class="row-text">
+        Puoi nascondere il tuo stato online e il tuo nome in classifica, e puoi <b>eliminare l’account</b> quando vuoi (menù Giocatori → Account): tutti i dati vengono cancellati subito.
+        ${P.owner || P.email ? `<br><br>Titolare del trattamento: <b>${esc(P.owner || '—')}</b>${P.email ? ` · contatto: <b>${esc(P.email)}</b>` : ''}.` : ''}</div></div></div></div>
+      <div class="group"><div class="group-title">Regole d’uso</div><div class="boxed-list"><div class="row"><div class="row-text">
+        Scegli un nome che non offenda nessuno, in chat comportati come vorresti che gli altri si comportassero con te, non usare trucchi o programmi che alterano le partite. Chi gestisce il sito può rimuovere gli account che non rispettano queste regole. Devi avere almeno 14 anni.</div></div></div></div>`,
+  };
+};
+
+/* ---------------- account ---------------- */
+function actionsDialog(html, list, opt) {
+  const d = dialog(`${html}<div class="actions">${list.map((a, i) => `<button class="btn pill ${a.cls || ''}" data-i="${i}">${a.label}</button>`).join('')}</div>`, opt);
+  d.el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => list[+b.dataset.i].fn(d));
+  return d;
+}
+async function doLogout() { await api('logout', {}).catch(() => {}); app.user = null; app.players = null; app.ranking = null; app.invites = []; Net.close(); app.guest = false; home(); }
+function accountDialog() {
+  const u = app.user;
+  if (!u) { app.stack = [{ name: 'welcome' }]; render(); return; }
+  actionsDialog(`<div class="av-dialog">${avImg(myAvatar(), 'av-xl')}</div><h2>${esc(u.username)}</h2><p>${u.stats && u.stats.games ? `${u.stats.pts} punti · ${u.stats.wins} vinte su ${u.stats.games} partite online` : 'Nessuna partita online giocata finora'}</p>`, [
+    { label: 'Chiudi', cls: 'suggested', fn: d => d.close() },
+    { label: 'Cambia avatar', fn: d => { d.close(); go('avatar'); } },
+    { label: 'Cambia password', fn: d => { d.close(); passwordDialog(); } },
+    { label: 'Esci dall’account', fn: d => { d.close(); doLogout(); } },
+    { label: 'Elimina account', cls: 'destructive-text', fn: d => { d.close(); deleteAccountDialog(); } },
+  ]);
+}
+function passwordDialog() {
+  const d = actionsDialog(`<h2>Cambia password</h2><p>Dopo il cambio gli altri dispositivi dovranno accedere di nuovo.</p>
+    <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Password attuale</span><input class="entry" type="password" id="pwOld" autocomplete="current-password"></label>
+    <label class="row entry-row"><span class="lbl">Nuova password (almeno 8 caratteri)</span><input class="entry" type="password" id="pwNew" autocomplete="new-password"></label></div><p class="form-error" id="pwErr"></p>`, [
+    { label: 'Cambia', cls: 'suggested', fn: async dd => {
+      try { await api('account/password', { old: $('#pwOld').value, password: $('#pwNew').value }); dd.close(); toast('Password cambiata'); }
+      catch (e) { $('#pwErr').textContent = e.message; }
+    } },
+    { label: 'Annulla', fn: dd => dd.close() },
+  ]);
+  setTimeout(() => d.el.querySelector('#pwOld').focus(), 50);
+}
+function deleteAccountDialog() {
+  actionsDialog(`<h2>Eliminare l’account?</h2><p>Nome, avatar, amici e punti in classifica vengono cancellati subito e non si possono recuperare. Replay e salvataggi restano su questo dispositivo.</p>
+    <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Scrivi la password per confermare</span><input class="entry" type="password" id="delPw" autocomplete="current-password"></label></div><p class="form-error" id="delErr"></p>`, [
+    { label: 'Elimina per sempre', cls: 'destructive', fn: async d => {
+      try { await api('account/delete', { password: $('#delPw').value }); d.close(); app.user = null; Net.close(); app.guest = false; home(); toast('Account eliminato'); }
+      catch (e) { $('#delErr').textContent = e.message; }
+    } },
+    { label: 'Annulla', fn: d => d.close() },
+  ]);
+}
+
+/* ---------------- menù principale ---------------- */
+const canSocial = () => app.server && !!app.user;
+function onlineChips(chev) {
+  const fr = app.players ? app.players.filter(p => !p.me && p.online && p.fav).length : 0;
+  return (app.online ? `<span class="badge"><span class="net-dot on"></span>${app.online} online${fr ? ` · ${fr} ${fr === 1 ? 'amico' : 'amici'}` : ''}</span>` : '') + (chev ? ICON.chev : '');
+}
+function newRoom(priv) { const sk = prefs.sk || defaultSk(); Net.send({ t: 'create', priv, name: 'Partita di ' + app.user.username, opts: Object.assign({}, sk.map, sk.opts, { speed: sk.speed, seed: sk.map.seed || 0 }), build: app.config && app.config.build }); }
+function needOnline(fn) {
+  if (!app.server) return toast('Apri il gioco dal server per giocare online');
+  if (!app.user) return go('auth', 'login');
+  if (!prefs.tutAsked) return askTutorial(fn);
+  fn();
+}
+screens.home = () => {
+  const nInv = app.invites.length;
+  const invBadge = nInv ? `<span class="badge accent">${nInv} ${nInv === 1 ? 'invito' : 'inviti'}</span>` : '';
+  const sub = t => `<div class="exp-sub">${t}</div>`;
+  const nSave = store.get('saves').length, nRep = store.get('replays').length;
+  const lv = (prefs.sk && prefs.sk.players.find(p => p.k === 'cpu') || { ai: 'normale' }).ai;
+  return {
+    title: 'WebConquest', sub: app.user ? 'Comandante ' + app.user.username : app.server ? 'Ospite su questo dispositivo' : 'Senza server: solo contro la CPU',
+    end: app.user ? `<button class="btn flat acc-btn" id="accBtn" title="Account">${avImg(myAvatar())}<span>${esc(app.user.username)}</span></button>`
+      : app.server ? `<button class="btn flat acc-btn" id="accBtn" title="Accedi o registrati">${ICON.login}<span>Accedi</span></button>` : '',
+    html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art</p></div>
+    <div class="group"><div class="boxed-list">
+      ${expander('play', { icon: ICON.swords, accent: true, title: 'Modalità di gioco', sub: 'Schermaglia contro la CPU, partite online e tutorial', suffix: invBadge }, `
+        ${sub('Contro la CPU')}
+        ${row({ icon: ICON.person, title: 'Schermaglia', sub: 'Tu contro la CPU: fino a 7 avversari o alleati', act: 'sk' })}
+        ${row({ icon: ICON.cap, title: 'Tutorial', sub: 'Partita guidata: le prime mosse passo per passo', act: 'tut' })}
+        ${sub('Online')}
+        ${row({ icon: ICON.globe, title: 'Partite online', sub: 'Entra in una partita aperta o creane una: umani e CPU, a squadre o tutti contro tutti', act: 'online', suffix: invBadge ? invBadge + ICON.chev : '' })}
+        ${row({ icon: ICON.lock, title: 'Partita privata', sub: 'Una stanza solo per chi inviti tu o per chi ha il codice', act: 'priv' })}`)}
+      ${expander('players', { icon: ICON.people, title: 'Giocatori', sub: 'Amici, sfide, classifica e il tuo profilo', suffix: onlineChips(false) }, `
+        ${row({ icon: ICON.people, title: 'Giocatori iscritti', sub: 'Chi è online, i tuoi amici e le sfide', act: 'players', suffix: onlineChips(true) })}
+        ${row({ icon: ICON.medal, title: 'Classifica', sub: 'Punti per le partite online vinte', act: 'ranking' })}
+        ${row({ icon: avImg(myAvatar(), 'av-row'), title: 'Il tuo avatar', sub: 'Il disegno che ti rappresenta nelle stanze e in classifica', act: 'avatar' })}
+        ${row({ icon: app.user ? ICON.person : ICON.login, title: app.user ? 'Account' : 'Accedi o registrati', sub: app.user ? `${esc(app.user.username)} · avatar, password, esci` : 'Serve un account per giocare online e comparire in classifica', act: 'account' })}`)}
+      ${expander('saves', { icon: ICON.edit, title: 'Salvataggi e replay', sub: 'Partite da riprendere e battaglie da rivedere', suffix: nSave + nRep ? `<span class="badge">${nSave + nRep}</span>` : '' }, `
+        ${row({ icon: ICON.edit, title: 'Salva e carica', sub: nSave ? `${nSave} ${nSave === 1 ? 'schermaglia salvata' : 'schermaglie salvate'}` : 'Le schermaglie si salvano dal menù di pausa', act: 'saves' })}
+        ${row({ icon: ICON.tv, title: 'Replay delle partite', sub: nRep ? `${nRep} ${nRep === 1 ? 'battaglia' : 'battaglie'} da rivedere` : 'Ogni partita finita viene registrata', act: 'saves' })}`)}
+      ${expander('settings', { icon: ICON.gear, title: 'Impostazioni', sub: `Difficoltà (${AI_NAMES[lv]}), preferenze e guida` }, `
+        <div class="row wrap"><span class="row-icon">${ICON.trophy}</span><span class="row-text"><span class="row-title">Difficoltà della CPU</span><div class="row-sub">Vale per le prossime schermaglie</div></span>
+          <div class="seg diff" id="homeDiff">${Object.entries(AI_NAMES).map(([k, n]) => `<button data-lv="${k}" class="${k === lv ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+        ${row({ icon: ICON.gear, title: 'Preferenze', sub: 'Audio e musica, zoom, barre dell’energia, scorrimento', act: 'settings' })}
+        ${row({ icon: ICON.book, title: 'Come si gioca', sub: 'Comandi, economia, fazioni e unità', act: 'help' })}`)}
+    </div></div>
+    <div class="group-desc" style="text-align:center">2 fazioni · ${Object.keys(UNITS).length} unità · ${Object.keys(BUILDINGS).length} edifici · fino a 8 giocatori tra persone e CPU</div>`,
+    bind(v) {
+      drawTitle(v.querySelector('#logo'));
+      bindExpanders(v);
+      const acc = $('#accBtn'); if (acc) acc.onclick = accountDialog;
+      v.querySelectorAll('#homeDiff button').forEach(b => b.onclick = () => {
+        const sk = prefs.sk || defaultSk(); for (const p of sk.players) if (p.k === 'cpu') p.ai = b.dataset.lv;
+        prefs.sk = sk; savePrefs(); rerender();
+      });
+      v.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+        const a = b.dataset.act;
+        if (a === 'sk') go('skirmish');
+        else if (a === 'tut') startTutorial();
+        else if (a === 'online') needOnline(() => go('online'));
+        else if (a === 'priv') needOnline(() => newRoom(true));
+        else if (a === 'account') accountDialog();
+        else go(a);
+      });
+      if (canSocial()) loadPlayers().then(ch => { if (ch && topScreen() === 'home' && !app.game) rerender(); });
     },
   };
 };
@@ -254,85 +459,101 @@ screens.skirmish = () => {
 };
 
 /* ---------------- online: lobby e stanze ---------------- */
-/* ---------------- amici ----------------
-   Lista, richieste, ricerca per nome, presenza (chi è collegato e cosa fa) e inviti: tutto via WebSocket. */
-app.social = { friends: [], reqIn: [], reqOut: [] };
-app.found = null;
-const ST_TXT = f => !f.on ? 'Non collegato' : f.st === 'play' ? 'In partita' : f.st === 'room' ? 'In una stanza' + (f.room ? ': ' + f.room : '') : 'Collegato';
-const dot = on => `<span class="on-dot ${on ? 'on' : ''}"></span>`;
-function inviteFriend(id) {
-  if (app.room) Net.send({ t: 'invite', id });
-  else { app.pendingInvite = id; const sk = prefs.sk || defaultSk(); Net.send({ t: 'create', priv: true, name: 'Partita di ' + app.user.username, opts: Object.assign({}, sk.map, sk.opts, { speed: sk.speed, seed: sk.map.seed || 0 }), build: app.config && app.config.build }); }
+/* ---------------- giocatori iscritti, amici (stelle), sfide ----------------
+   Come in WebSoccer: l'elenco di chi è iscritto con chi è online in cima, una stella per tenere gli amici in alto,
+   «Sfida» crea una stanza privata e manda l'invito (l'altro lo riceve al prossimo segnale del suo gioco). */
+async function loadPlayers() {
+  if (!canSocial()) return false;
+  const was = JSON.stringify(app.players);
+  try { const b = await api('players?t=' + Date.now()); app.players = b.players; app.playersErr = ''; app.online = b.players.filter(p => !p.me && p.online).length; }
+  catch (e) { app.playersErr = e.message; }
+  return JSON.stringify(app.players) !== was;
 }
-function friendsHTML() {
-  const s = app.social;
-  const reqs = s.reqIn.length ? `<div class="group"><div class="group-title">Richieste di amicizia <span class="badge accent">${s.reqIn.length}</span></div><div class="boxed-list">${s.reqIn.map(u =>
-    `<div class="row"><div class="row-text"><b>${esc(u.name)}</b><div class="row-sub">Vuole aggiungerti agli amici</div></div><button class="btn small suggested" data-acc="${u.id}">Accetta</button><button class="btn small" data-dec="${u.id}">Rifiuta</button></div>`).join('')}</div></div>` : '';
-  const list = s.friends.length ? s.friends.map(f => `<div class="row">${dot(f.on)}<div class="row-text"><b>${esc(f.name)}</b><div class="row-sub">${esc(ST_TXT(f))}</div></div>
-      ${f.on && f.st === 'room' && f.code && !(app.room && app.room.code === f.code) ? `<button class="btn small suggested" data-join="${esc(f.code)}">Unisciti</button>` : ''}
-      ${f.on && f.st !== 'play' && !(app.room && app.room.slots.some(x => x.uid === f.id)) ? `<button class="btn small" data-inv="${f.id}">Invita</button>` : ''}
-      <button class="btn flat small" data-del="${f.id}" data-name="${esc(f.name)}" title="Togli dagli amici">✕</button></div>`).join('')
-    : '<div class="row"><div class="row-text dim">Non hai ancora amici: cercali qui sotto per nome.</div></div>';
-  const out = s.reqOut.length ? `<div class="group"><div class="group-title">Richieste inviate</div><div class="boxed-list">${s.reqOut.map(u =>
-    `<div class="row"><div class="row-text">${esc(u.name)}<div class="row-sub">In attesa di risposta</div></div><button class="btn small" data-cancel="${u.id}">Annulla</button></div>`).join('')}</div></div>` : '';
-  return `${reqs}<div class="group"><div class="group-title">I tuoi amici <span class="badge">${s.friends.filter(f => f.on).length} collegati su ${s.friends.length}</span></div><div class="boxed-list">${list}</div></div>${out}`;
+const PST = { room: 'in una stanza', play: 'in partita' };
+const presenceTxt = p => (p.online == null ? '<span class="dim">Stato nascosto</span>' : p.online ? `<span class="net-dot on"></span>Online${PST[p.st] ? ' · ' + PST[p.st] : ''}` : '<span class="net-dot"></span>Non in linea');
+function needAccount(what) {
+  return { html: `<div class="status-page">${ICON.people}<h2>Serve un account</h2><p class="dim">${app.server ? `Accedi o registrati per ${what}.` : 'Apri il gioco dal server per usare questa parte.'}</p>
+    ${app.server ? '<button class="btn pill suggested" id="goLogin">Accedi o registrati</button>' : ''}</div>`,
+    bind(v) { const b = v.querySelector('#goLogin'); if (b) b.onclick = () => { app.stack = [{ name: 'welcome' }]; render(); }; } };
 }
-function foundHTML() {
-  const f = app.found;
-  if (!f) return '';
-  if (!f.list.length) return '<div class="row"><div class="row-text dim">Nessun giocatore trovato con questo nome.</div></div>';
-  const REL = { friend: '<span class="badge ok">amico</span>', out: '<span class="badge">richiesta inviata</span>' };
-  return f.list.map(u => `<div class="row">${dot(u.on)}<div class="row-text"><b>${esc(u.name)}</b></div>${REL[u.rel] || `<button class="btn small suggested" data-add="${u.id}">${u.rel === 'in' ? 'Accetta' : 'Aggiungi'}</button>`}</div>`).join('');
+function challenge(p) {
+  if (!p) return;
+  const r = app.room;
+  if (r && r.state === 'lobby') { Net.send({ t: 'invite', id: p.id }); if (topScreen() === 'players') back(); return; }
+  app.pendingInvite = p.id; newRoom(true);
 }
-function bindFriends(v) {
-  const on = (a, f) => v.querySelectorAll(`[data-${a}]`).forEach(b => b.onclick = () => f(b.dataset[a], b));
-  on('acc', id => Net.send({ t: 'facc', id })); on('dec', id => Net.send({ t: 'fdec', id }));
-  on('cancel', id => Net.send({ t: 'fdel', id }));
-  on('del', (id, b) => confirmBox('Togliere ' + b.dataset.name + ' dagli amici?', 'Potrete sempre aggiungervi di nuovo.', 'Togli', () => Net.send({ t: 'fdel', id }), true));
-  on('inv', id => inviteFriend(id));
-  on('join', code => Net.send({ t: 'join', code, build: app.config && app.config.build }));
-  on('add', id => { Net.send({ t: 'fadd', id }); const q = $('#fQ'); if (q && q.value.trim().length >= 2) setTimeout(() => Net.send({ t: 'find', q: q.value.trim() }), 250); });
-}
-screens.friends = () => ({
-  title: 'Amici',
-  html: `<div id="fLists">${friendsHTML()}</div>
-    <div class="group"><div class="group-title">Cerca un giocatore</div><div class="boxed-list">
-      <div class="row"><input class="entry" id="fQ" maxlength="20" placeholder="Nome del giocatore (almeno 2 lettere)" autocomplete="off" autocapitalize="off" value="${app.found ? esc(app.found.q) : ''}"><button class="btn small" id="fGo">Cerca</button></div>
-      <div id="fFound">${foundHTML()}</div></div>
-      <div class="group-desc" style="margin-top:8px">Quando l'altro accetta la richiesta diventate amici: vedi se è collegato e puoi invitarlo a giocare con un tocco.</div></div>`,
-  bind(v) {
-    bindFriends(v);
-    const q = v.querySelector('#fQ'); let t = null;
-    const find = () => { const s = q.value.trim(); if (s.length >= 2) Net.send({ t: 'find', q: s }); else { app.found = null; v.querySelector('#fFound').innerHTML = ''; } };
-    v.querySelector('#fGo').onclick = find; q.onkeydown = e => { if (e.key === 'Enter') find(); };
-    q.oninput = () => { clearTimeout(t); t = setTimeout(find, 350); };
-    Net.send({ t: 'social' });
-  },
-});
-// aggiorna le parti a schermo senza toccare la casella di ricerca
-function refreshSocial() {
-  const top = app.stack[app.stack.length - 1] || {}, v = $('#view');
-  if (top.name === 'friends') { const l = $('#fLists'); if (l) { l.innerHTML = friendsHTML(); bindFriends(l); } const f = $('#fFound'); if (f) { f.innerHTML = foundHTML(); bindFriends(f); } }
-  if (top.name === 'room') { const l = $('#rFriends'); if (l) { l.innerHTML = roomFriendsHTML(); bindFriends(l); } }
-  const b = $('#frBadge'); if (b) { b.textContent = app.social.reqIn.length || ''; b.hidden = !app.social.reqIn.length; }
-  const o = $('#frOn'); if (o) o.textContent = friendsLine();
-}
-const friendsLine = () => { const s = app.social, n = s.friends.filter(f => f.on).length; return s.reqIn.length ? s.reqIn.length + (s.reqIn.length === 1 ? ' richiesta di amicizia' : ' richieste di amicizia') : s.friends.length ? n + (n === 1 ? ' amico collegato' : ' amici collegati') + ' su ' + s.friends.length : 'Cerca gli amici per nome e invitali a giocare'; };
+screens.players = () => {
+  if (!canSocial()) return Object.assign({ title: 'Giocatori', narrow: true }, needAccount('vedere gli altri giocatori e sfidarli'));
+  const inRoom = app.room && app.room.state === 'lobby';
+  const list = (app.players || []).filter(p => !p.me);
+  const ord = (a, b) => (b.online === true) - (a.online === true) || a.username.localeCompare(b.username);
+  const fr = list.filter(p => p.fav).sort(ord), rest = list.filter(p => !p.fav).sort(ord);
+  const seated = p => inRoom && app.room.slots.some(s => s.uid === p.id);
+  const prow = p => `<div class="row pl-row" data-name="${esc(p.username.toLowerCase())}">
+      <span class="row-icon av-icon">${avImg(avatarOf(p.avatar, p.username), 'av-row')}</span>
+      <span class="row-text"><span class="row-title">${esc(p.username)}</span><div class="row-sub">${presenceTxt(p)}</div></span>
+      <span class="suffix pl-acts"><button class="btn flat circular fav${p.fav ? ' on' : ''}" data-fr="${esc(p.id)}" title="${p.fav ? 'Togli dagli amici' : 'Aggiungi agli amici'}">${ICON.star}</button>
+      ${p.code && !(inRoom && app.room.code === p.code) ? `<button class="btn pill small" data-join="${esc(p.code)}">Unisciti</button>` : ''}
+      ${seated(p) ? '<span class="badge ok">nella stanza</span>' : `<button class="btn pill small${p.online ? ' suggested' : ''}" data-ch="${esc(p.id)}">${ICON.play} ${inRoom ? 'Invita' : 'Sfida'}</button>`}</span></div>`;
+  const me = app.user;
+  return {
+    title: 'Giocatori', sub: inRoom ? 'Invita nella tua stanza' : 'Chi gioca a WebConquest', narrow: true,
+    html: `<div class="group"><div class="boxed-list">
+      <label class="row entry-row"><span class="lbl">Cerca</span><input class="entry" id="plQ" type="search" autocomplete="off" placeholder="Nome del giocatore" value="${esc(app.q || '')}"></label>
+    </div></div>
+    ${app.players === null ? `<div class="group"><div class="boxed-list"><div class="row"><span class="row-text dim">${app.playersErr ? esc(app.playersErr) : 'Caricamento…'}</span></div></div></div>` : `
+    <div class="group"><div class="group-title">Amici</div><div class="boxed-list">
+      ${fr.map(prow).join('') || '<div class="row"><span class="row-text dim">Tocca la stella accanto a un giocatore per averlo sempre qui in cima.</span></div>'}
+    </div></div>
+    <div class="group"><div class="group-title">Tutti i giocatori · ${list.length}</div><div class="boxed-list">
+      ${rest.map(prow).join('') || '<div class="row"><span class="row-text dim">Nessun altro giocatore.</span></div>'}
+    </div></div>`}
+    <div class="group"><div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Mostra quando sono online</span><div class="row-sub">Se lo spegni gli altri vedono «Stato nascosto»</div></span>
+      <button class="switch${me.online === false ? '' : ' on'}" id="plOn" aria-label="Mostra quando sono online"></button></div></div></div>
+    <div class="group-desc">«${inRoom ? 'Invita' : 'Sfida'}» ${inRoom ? 'manda l’invito a entrare nella tua stanza' : 'crea una stanza privata e manda l’invito'}: se il giocatore ha il gioco aperto lo vede entro pochi secondi, altrimenti l’invito vale due minuti.</div>`,
+    bind(v) {
+      const q = v.querySelector('#plQ');
+      const filter = () => { app.q = q.value; const t = q.value.trim().toLowerCase(); v.querySelectorAll('.pl-row').forEach(r => { r.hidden = !!t && !r.dataset.name.includes(t); }); };
+      q.oninput = filter; filter();
+      v.querySelectorAll('[data-fr]').forEach(b => b.onclick = async () => {
+        const p = app.players.find(x => x.id === b.dataset.fr); if (!p) return;
+        try { await api('friend', { id: p.id, on: !p.fav }); p.fav = !p.fav; toast(p.fav ? 'Aggiunto agli amici' : 'Tolto dagli amici'); rerender(); } catch (e) { toast(e.message); }
+      });
+      v.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => challenge(app.players.find(p => p.id === b.dataset.ch)));
+      v.querySelectorAll('[data-join]').forEach(b => b.onclick = () => Net.send({ t: 'join', code: b.dataset.join, build: app.config && app.config.build }));
+      v.querySelector('#plOn').onclick = async () => { try { const r = await api('profile', { online: me.online === false }); Object.assign(app.user, r.user); rerender(); } catch (e) { toast(e.message); } };
+      loadPlayers().then(ch => { if (ch && topScreen() === 'players' && !app.game && document.activeElement !== $('#plQ')) rerender(); });
+    },
+  };
+};
+// l'elenco si aggiorna da solo mentre è aperto
+setInterval(() => { if (topScreen() === 'players' && !app.game && !document.hidden && !document.querySelector('.scrim') && document.activeElement !== $('#plQ')) rerender(); }, 20e3);
+
 function roomFriendsHTML() {
-  const r = app.room, fs = app.social.friends.filter(f => f.on && f.st !== 'play' && !(r && r.slots.some(x => x.uid === f.id)));
-  if (!app.social.friends.length) return '<div class="row"><div class="row-text dim">Non hai ancora amici.</div><button class="btn small" data-goto>Cerca amici</button></div>';
-  if (!fs.length) return '<div class="row"><div class="row-text dim">Nessun amico collegato da invitare in questo momento.</div></div>';
-  return fs.map(f => `<div class="row">${dot(true)}<div class="row-text"><b>${esc(f.name)}</b><div class="row-sub">${esc(ST_TXT(f))}</div></div><button class="btn small suggested" data-inv="${f.id}">Invita</button></div>`).join('');
+  const r = app.room, fs = (app.players || []).filter(p => !p.me && p.fav && p.online && p.st !== 'play' && !(r && r.slots.some(x => x.uid === p.id)));
+  return fs.map(p => `<div class="row"><span class="row-icon av-icon">${avImg(avatarOf(p.avatar, p.username), 'av-row')}</span><div class="row-text"><span class="row-title">${esc(p.username)}</span><div class="row-sub">${presenceTxt(p)}</div></div><button class="btn pill small suggested" data-inv="${esc(p.id)}">Invita</button></div>`).join('')
+    + row({ icon: ICON.people, title: 'Scegli dai giocatori iscritti', sub: fs.length ? 'Tutti i giocatori, con chi è online in cima' : 'Nessun amico online in questo momento: invita chi vuoi dall’elenco', act: 'players' });
 }
-function onInvite(m) {
+function bindRoomFriends(el) {
+  el.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => Net.send({ t: 'invite', id: b.dataset.inv }));
+  const g = el.querySelector('[data-act=players]'); if (g) g.onclick = () => go('players');
+}
+// inviti ricevuti (arrivano a ogni segnale finché valgono): la finestra si mostra una volta sola per stanza
+function onInfo(m) {
+  const before = app.invites.length + ':' + app.online;
+  app.invites = m.invites || []; app.online = m.online | 0;
+  for (const d of m.declined || []) toast(d.name + ' ha rifiutato l’invito', 4);
+  if (topScreen() === 'home' && !app.game && before !== app.invites.length + ':' + app.online && !document.querySelector('.scrim')) rerender();
+  const inv = app.invites.find(x => !app.shown.has(x.code) && !(app.room && app.room.code === x.code));
+  if (!inv) return;
+  app.shown.add(inv.code);
   SFX.play('radio');
-  if (app.game) { logMsg(`<span class="who">${esc(m.from)}</span> ti invita a giocare (codice ${esc(m.code)}).`, true); return; }
-  document.querySelectorAll('.scrim[data-invite]').forEach(e => e.remove());
-  const d = dialog(`<h2>Invito a giocare</h2><p><b>${esc(m.from)}</b> ti invita nella stanza «${esc(m.room)}».</p>
-    <div class="actions"><button class="btn pill suggested" data-ok>Entra</button><button class="btn pill" data-no>No, grazie</button></div>`);
-  d.el.dataset.invite = '1';
-  d.el.querySelector('[data-ok]').onclick = () => { d.close(); Net.send({ t: 'join', code: m.code, build: app.config && app.config.build }); };
-  d.el.querySelector('[data-no]').onclick = d.close;
+  if (app.game) { logMsg(`<span class="who">${esc(inv.from)}</span> ti invita a giocare (codice ${esc(inv.code)}).`, true); return; }
+  if (document.querySelector('.scrim')) { toast(inv.from + ' ti invita a giocare: trovi l’invito in Partite online', 5); return; }
+  actionsDialog(`<div class="av-dialog">${avImg(avatarOf(inv.av, inv.from), 'av-lg')}</div><h2>Ti sfidano!</h2><p><b>${esc(inv.from)}</b> ti invita nella stanza «${esc(inv.room)}».</p>`, [
+    { label: 'Accetta', cls: 'suggested', fn: d => { d.close(); Net.send({ t: 'join', code: inv.code, build: app.config && app.config.build }); } },
+    { label: 'Rifiuta', fn: d => { d.close(); Net.send({ t: 'decline', code: inv.code }); } },
+  ]);
 }
 
 function afterLogin() {
@@ -344,17 +565,19 @@ function afterLogin() {
 }
 screens.online = () => ({
   title: 'Online',
-  html: `<div class="group"><div class="group-title">Partite aperte <span class="badge" id="wsState">${esc(Net.status)}</span></div>
+  html: `${app.invites.length ? `<div class="group"><div class="group-title">Inviti ricevuti</div><div class="boxed-list">${app.invites.map(x =>
+      `<div class="row"><span class="row-icon av-icon">${avImg(avatarOf(x.av, x.from), 'av-row')}</span><div class="row-text"><span class="row-title">${esc(x.from)}</span><div class="row-sub">Ti invita in «${esc(x.room)}»</div></div><button class="btn pill small suggested" data-invj="${esc(x.code)}">Entra</button></div>`).join('')}</div></div>` : ''}
+    <div class="group"><div class="group-title">Partite aperte <span class="badge" id="wsState">${esc(Net.status)}</span></div>
     <div class="boxed-list" id="roomList">${roomListHTML()}</div></div>
     <div class="group"><div class="boxed-list">
       <div class="row"><div class="row-text">Entra con un codice</div><input class="dropdown small" id="joinCode" maxlength="5" style="width:96px;text-transform:uppercase;padding-right:8px" placeholder="ABCDE"><button class="btn small" id="joinGo">Entra</button></div>
     </div></div>
-    <div class="start-row"><button class="btn pill suggested" id="mkRoom">Crea una partita</button><button class="btn pill" id="mkPriv">Crea una partita privata</button><button class="btn pill" id="toFriends">👥 Amici</button></div>
+    <div class="start-row"><button class="btn pill suggested" id="mkRoom">Crea una partita</button><button class="btn pill" id="mkPriv">Crea una partita privata</button><button class="btn pill" id="toFriends">Giocatori</button></div>
     <p class="dim center" style="font-size:13px">Nella stanza puoi aggiungere CPU, formare squadre (anche umani + CPU contro altri) e invitare gli amici. Una partita privata non compare in questo elenco: ci entra solo chi inviti o chi ha il codice.</p>`,
   bind(v) {
-    const mk = priv => () => { const sk = prefs.sk || defaultSk(); Net.send({ t: 'create', priv, name: 'Partita di ' + app.user.username, opts: Object.assign({}, sk.map, sk.opts, { speed: sk.speed, seed: sk.map.seed || 0 }), build: app.config && app.config.build }); };
-    v.querySelector('#mkRoom').onclick = mk(false); v.querySelector('#mkPriv').onclick = mk(true);
-    v.querySelector('#toFriends').onclick = () => go('friends');
+    v.querySelector('#mkRoom').onclick = () => newRoom(false); v.querySelector('#mkPriv').onclick = () => newRoom(true);
+    v.querySelector('#toFriends').onclick = () => go('players');
+    v.querySelectorAll('[data-invj]').forEach(b => b.onclick = () => Net.send({ t: 'join', code: b.dataset.invj, build: app.config && app.config.build }));
     const join = () => { const c = v.querySelector('#joinCode').value.trim().toUpperCase(); if (c.length === 5) Net.send({ t: 'join', code: c, build: app.config && app.config.build }); };
     v.querySelector('#joinGo').onclick = join; v.querySelector('#joinCode').onkeydown = e => { if (e.key === 'Enter') join(); };
     v.querySelectorAll('[data-room]').forEach(b => b.onclick = () => Net.send({ t: 'join', code: b.dataset.room, build: app.config && app.config.build }));
@@ -374,7 +597,7 @@ screens.room = () => {
     const mine = s.k === 'human' && s.uid === app.user.id, can = host || mine;
     const editable = (s.k === 'cpu' && host) || mine;
     let who;
-    if (s.k === 'human') who = `${esc(s.name)} ${s.uid === r.host ? '<small>(ospita)</small>' : ''} ${s.ready || s.uid === r.host ? '<span class="badge ok">pronto</span>' : '<span class="badge">non pronto</span>'}`;
+    if (s.k === 'human') who = `${avImg(avatarOf(s.av, s.name), 'av-xs')}${esc(s.name)} ${s.on === false ? '<span class="net-dot off" title="Non collegato"></span>' : ''}${s.uid === r.host ? '<small>(ospita)</small>' : ''} ${s.ready || s.uid === r.host ? '<span class="badge ok">pronto</span>' : '<span class="badge">non pronto</span>'}`;
     else if (s.k === 'cpu') who = 'CPU';
     else who = `<span class="dim">${s.k === 'open' ? 'Posto libero' : 'Chiuso'}</span>`;
     const kindSel = host && !mine ? sel('k', [['open', 'Aperto'], ['closed', 'Chiuso'], ['cpu', 'CPU'], ...(s.k === 'human' ? [['human', s.name]] : [])], s.k) : '';
@@ -421,8 +644,8 @@ screens.room = () => {
       }
       v.querySelector('#rLeave').onclick = () => { leaveRoom(); app.stack.pop(); render(); };
       if (host) v.querySelector('#rPriv').onclick = () => Net.send({ t: 'priv', v: !r.priv });
-      bindFriends(v.querySelector('#rFriends'));
-      const gf = v.querySelector('[data-goto]'); if (gf) gf.onclick = () => go('friends');
+      bindRoomFriends(v.querySelector('#rFriends'));
+      if (!app.players) loadPlayers().then(() => { const l = $('#rFriends'); if (l && topScreen() === 'room') { l.innerHTML = roomFriendsHTML(); bindRoomFriends(l); } });
     },
   };
 };
@@ -432,14 +655,14 @@ function leaveRoom() { if (app.room) Net.send({ t: 'leave' }); app.room = null; 
 Net.on(m => {
   const top = app.stack[app.stack.length - 1] || {};
   switch (m.t) {
-    case 'open': case 'close': { const b = $('#wsState'); if (b) b.textContent = Net.status; if (m.t === 'open' && app.lobbyOn) Net.send({ t: 'lobby', v: true }); if (m.t === 'open' && S && S.mode === 'online' && !S.g.over) Net.send({ t: 'resume', code: S.code }); break; }
+    case 'open': case 'close': { const b = $('#wsState'); if (b) b.textContent = Net.status; if (m.t === 'close' && Net.status === 'chiuso' && app.user) { app.user = null; toast('Sessione scaduta: accedi di nuovo'); if (!app.game) home(); } break; }
     case 'rooms': app.rooms = m.rooms; { const l = $('#roomList'); if (l && top.name === 'online') { l.innerHTML = roomListHTML(); l.querySelectorAll('[data-room]').forEach(b => b.onclick = () => Net.send({ t: 'join', code: b.dataset.room, build: app.config && app.config.build })); } } break;
     case 'room': {
       const first = !app.room;
       app.room = m.room;
       if (app.pendingInvite) { Net.send({ t: 'invite', id: app.pendingInvite }); app.pendingInvite = null; }
       if (app.game) break;
-      if (top.name !== 'room') { if (first || top.name === 'online' || top.name === 'home') go('room'); }
+      if (top.name !== 'room') { if (first || top.name === 'online' || top.name === 'home') { while (topScreen() === 'players' && app.stack.length > 1) app.stack.pop(); go('room'); } }
       else {
         // non ridisegnare mentre si scrive nella chat
         const focus = document.activeElement && document.activeElement.id;
@@ -453,21 +676,23 @@ Net.on(m => {
       if (app.room) { app.room.chat.push(m); const ch = $('#rChat'); if (ch) { ch.insertAdjacentHTML('beforeend', chatLine(m)); ch.scrollTop = ch.scrollHeight; } }
       if (app.game) logMsg(m.sys ? m.m : `<span class="who">${esc(m.from)}${m.team ? ' (squadra)' : ''}:</span> ${esc(m.m)}`, !m.sys);
       break;
-    case 'kicked': app.room = null; toast('Sei stato tolto dalla stanza'); if (top.name === 'room') { app.stack.pop(); render(); } break;
+    case 'gone':
+      app.room = null;
+      if (app.game && S && S.mode === 'online') { if (!S.g.over) logMsg('La partita non è più sul server: non puoi continuarla.'); break; }
+      toast(m.kicked ? 'Sei stato tolto dalla stanza' : 'La stanza non esiste più');
+      while (['room', 'players'].includes(topScreen()) && app.stack.length > 1) app.stack.pop();
+      render();
+      break;
+    case 'info': onInfo(m); break;
     case 'left': break;
     case 'err': toast(m.m, 3.5); if (m.resume) localStorage.removeItem('wf.resume'); break;
     case 'start': startOnline(m); break;
     case 'turn': if (S && S.mode === 'online') S.onTurn(m.n, m.c); break;
     case 'paused': if (S && S.mode === 'online') { S.paused = m.v; logMsg(m.v ? `Partita in pausa (${esc(m.by)}). Riprende da sola dopo 60 s.` : 'La partita riprende.'); } break;
     case 'presence': if (app.room) app.room.slots = m.slots; break;
-    case 'social': app.social = { friends: m.friends || [], reqIn: m.reqIn || [], reqOut: m.reqOut || [] }; refreshSocial(); break;
-    case 'found': { const q = $('#fQ'); if (!q || q.value.trim().toLowerCase() === m.q) { app.found = m; refreshSocial(); } break; }
-    case 'freq': toast(m.from + ' vuole aggiungerti agli amici', 4); SFX.play('radio'); break;
-    case 'fnew': toast(m.from + ' ha accettato: ora siete amici', 4); break;
-    case 'invite': onInvite(m); break;
-    case 'invited': toast('Invito mandato a ' + m.name); break;
+    case 'invited': toast(m.online === false ? `Invito mandato a ${m.name}: non è online, vale due minuti` : 'Invito mandato a ' + m.name); break;
     case 'desync': logMsg('⚠️ Le partite dei giocatori non coincidono più (turno ' + m.n + '). Controllate di avere la stessa versione.'); break;
-    case 'recorded': logMsg('Risultato registrato in classifica.'); break;
+    case 'recorded': logMsg('Risultato registrato in classifica.'); app.ranking = null; api('me').then(r => { if (r.user && app.user) app.user = r.user; }).catch(() => {}); break;
   }
 });
 
@@ -523,17 +748,47 @@ screens.saves = () => {
 };
 
 /* ---------------- classifica, impostazioni, aiuto ---------------- */
-screens.rank = () => ({
-  title: 'Classifica',
-  html: '<div class="group"><div class="boxed-list" id="rk"><div class="row"><div class="row-text dim">Caricamento…</div></div></div></div><p class="dim center" style="font-size:13px">Vittorie contro umani: +20 (e +5 per ogni avversario umano in più). Contro sole CPU conta il livello. Le sconfitte tolgono metà.</p>',
-  bind(v) {
-    api('ranking').then(r => {
-      v.querySelector('#rk').innerHTML = r.rows.length ? `<table class="tbl"><tr><th>#</th><th>Comandante</th><th>Punti</th><th>Vinte</th><th>Perse</th><th>Partite</th></tr>
-        ${r.rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.name)}${app.user && x.name === app.user.username ? ' <span class="badge accent">tu</span>' : ''}</td><td><b>${x.pts}</b></td><td>${x.wins}</td><td>${x.losses}</td><td>${x.games}</td></tr>`).join('')}</table>`
-        : '<div class="row"><div class="row-text dim">Nessuna partita registrata. Gioca online!</div></div>';
-    }).catch(e => { v.querySelector('#rk').innerHTML = `<div class="row"><div class="row-text err">${esc(e.message)}</div></div>`; });
-  },
-});
+function rankDetail(r) {
+  return `<div class="rk-detail"><div class="rk-cells"><div class="rk-cell"><b>${r.games}</b><span>Partite online</span></div><div class="rk-cell"><b>${r.wins}</b><span>Vinte</span></div><div class="rk-cell"><b>${r.losses}</b><span>Perse</span></div>
+    <div class="rk-cell"><b>${r.games ? Math.round(100 * r.wins / r.games) + '%' : '—'}</b><span>Vittorie</span></div></div></div>`;
+}
+screens.ranking = () => {
+  if (!canSocial()) return Object.assign({ title: 'Classifica', narrow: true }, needAccount('entrare in classifica'));
+  const R = app.ranking;
+  if (!R) return {
+    title: 'Classifica', sub: 'Comandanti di WebConquest', narrow: true,
+    html: `<div class="status-page">${ICON.medal}<p class="dim">${app.rankErr ? esc(app.rankErr) : 'Caricamento…'}</p></div>`,
+    bind() { if (app.rankErr) return void (app.rankErr = ''); api('ranking?t=' + Date.now()).then(b => { app.ranking = b; }).catch(e => { app.rankErr = e.message; }).then(() => { if (topScreen() === 'ranking' && !app.game) render(); }); },
+  };
+  const me = R.me, pos = R.rows.findIndex(r => r.id === me.id) + 1;
+  const line = (r, i) => `<button class="row activatable rk-row${r.id === me.id ? ' me' : ''}" data-rk="${esc(r.id)}">
+      <span class="rk-pos">${i + 1}</span><span class="row-icon av-icon">${avImg(avatarOf(r.avatar, r.username), 'av-row')}</span>
+      <span class="row-text"><span class="row-title">${esc(r.username)}</span><div class="row-sub">${r.wins} vinte · ${r.losses} perse · ${r.games} partite</div></span>
+      <span class="suffix"><b class="rk-pts">${r.pts}</b></span></button>${app.rankOpen === r.id ? rankDetail(r) : ''}`;
+  return {
+    title: 'Classifica', sub: 'Comandanti di WebConquest', narrow: true,
+    html: `<div class="group"><div class="rk-me">${avImg(myAvatar(), 'av-lg')}
+      <div class="rk-me-text"><div class="rk-me-name">${esc(app.user.username)}</div>
+        <div class="dim">${me.hidden ? 'Non compari in classifica' : pos ? `${pos}º posto` : 'Gioca una partita online per entrare in classifica'}</div></div>
+      <div class="rk-me-pts"><b>${me.pts}</b><span>punti</span></div></div>
+      ${rankDetail(me)}
+      <div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Mostrami in classifica</span><div class="row-sub">Se lo spegni continui a guadagnare punti, ma gli altri non ti vedono</div></span>
+        <button class="switch${me.hidden ? '' : ' on'}" id="rkShow" aria-label="Mostrami in classifica"></button></div></div></div>
+    <div class="group"><div class="group-title">Classifica · ${R.rows.length} ${R.rows.length === 1 ? 'giocatore' : 'giocatori'}</div><div class="boxed-list">
+      ${R.rows.map(line).join('') || '<div class="row"><span class="row-text dim">Ancora nessuno in classifica: gioca una partita online!</span></div>'}
+    </div></div>
+    <div class="group"><div class="group-title">Come si guadagnano i punti</div><div class="boxed-list rk-rules">
+      <div class="row"><span class="row-text"><span class="row-title">Contro altri giocatori</span><div class="row-sub">Vittoria 20 punti, più 5 per ogni avversario umano oltre il primo</div></span></div>
+      <div class="row"><span class="row-text"><span class="row-title">Online contro sole CPU</span><div class="row-sub">Conta il livello più alto fra le CPU avversarie: facile 5, normale 8, difficile 11, brutale 14</div></span></div>
+      <div class="row"><span class="row-text"><span class="row-title">Sconfitte</span><div class="row-sub">Tolgono la metà dei punti che avresti vinto</div></span></div>
+    </div></div>
+    <div class="group-desc">Valgono solo le partite online durate almeno due minuti; le schermaglie sul proprio dispositivo non danno punti.</div>`,
+    bind(v) {
+      v.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { app.rankOpen = app.rankOpen === b.dataset.rk ? null : b.dataset.rk; rerender(); });
+      v.querySelector('#rkShow').onclick = async () => { try { const r = await api('profile', { rank: !!me.hidden }); Object.assign(app.user, r.user); app.ranking = null; rerender(); } catch (e) { toast(e.message); } };
+    },
+  };
+};
 screens.settings = () => ({
   title: 'Impostazioni',
   html: `<div class="group"><div class="group-title">Audio</div><div class="boxed-list">
@@ -1429,10 +1684,14 @@ async function boot() {
   startDemo();
   requestAnimationFrame(frame);
   if (!IS_FILE) {
-    try { app.config = await api('config'); app.server = true; const me = await api('me'); app.user = me.user; } catch (e) { app.server = false; }
+    try { app.config = await api('config'); app.server = true; Net.fast = app.config.rt; const me = await api('me'); app.user = me.user; } catch (e) { app.server = false; }
+    // link d'invito alla registrazione: ?invito=ABCD-EFGH
+    const inv = new URLSearchParams(location.search).get('invito');
+    if (inv) { app.inviteCode = inv.toUpperCase().slice(0, 9); history.replaceState(null, '', location.pathname); }
   }
   if (app.user) Net.connect();
   home();
+  if (app.inviteCode && !app.user && app.server) go('auth', 'register');
   if (app.user) afterLogin();
   else if (new URLSearchParams(location.search).get('partita') && app.server) { toast('Accedi per entrare nella partita a cui sei stato invitato', 4); go('auth', 'login'); }
   if ('serviceWorker' in navigator && !IS_FILE && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') navigator.serviceWorker.register('sw.js').catch(() => {});

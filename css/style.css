@@ -445,3 +445,85 @@ body.touch .dialog .actions .btn { min-height: 44px; }
 .tile .ti .badge { font-size: 12px; vertical-align: middle; }
 .row .entry { flex: 1; min-width: 0; }
 .switch:disabled { opacity: .5; cursor: default; }
+
+/* ---------- menù principale a voci che si aprono, giocatori, classifica, avatar (come in WebSoccer) ---------- */
+.row-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.row-title { font-weight: 400; }
+.chev { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--dim); }
+.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.btn.pill.small { min-height: 30px; padding: 0 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
+.btn.pill.small svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+.exp { border-bottom: 1px solid var(--border); }
+.exp:last-child { border-bottom: 0; }
+.exp > .exp-head { border-bottom: 0; }
+.exp-chev { transition: transform .2s ease; }
+.exp.open .exp-chev { transform: rotate(90deg); }
+.exp.open > .exp-head .row-title { font-weight: 700; }
+.exp-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+.exp.open > .exp-body { grid-template-rows: 1fr; }
+.exp-inner { overflow: hidden; min-height: 0; background: rgba(0, 0, 0, .1); }
+.exp.open .exp-inner { border-top: 1px solid var(--border); }
+.exp-inner > .row { padding-left: 28px; }
+.exp:not(.open) .exp-inner { visibility: hidden; transition: visibility 0s .22s; }
+.exp-sub { font-size: 12px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; padding: 12px 16px 6px 28px; border-bottom: 1px solid var(--border); }
+.row.disabled, .row[disabled] { opacity: .5; cursor: not-allowed; }
+.clamp.narrow { max-width: 520px; }
+.clamp a { color: var(--accent); font-weight: 700; }
+.center.small, .small { font-size: 13px; }
+.notice { text-align: center; background: color-mix(in srgb, #e5a50a 22%, transparent); border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+.form-error { color: #ff6b6b; font-weight: 600; text-align: center; min-height: 20px; margin: 10px 0 0; }
+.auth-head { text-align: center; margin: 0 0 18px; }
+.auth-head h2 { margin: 10px 0 4px; font-size: 22px; font-weight: 800; }
+.auth-head p { margin: 0; }
+.row.check-row { gap: 12px; cursor: pointer; align-items: flex-start; }
+.row.check-row input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent-bg); flex: none; }
+.row.check-row .row-text { font-size: 14px; }
+.status-page { text-align: center; padding: 40px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.status-page > svg { width: 56px; height: 56px; stroke: var(--dim); fill: none; stroke-width: 1.2; }
+.status-page h2 { margin: 4px 0 0; }
+.net-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: #9a9996; }
+.net-dot.on { background: #2ec27e; }
+.net-dot.off { background: #e01b24; margin-left: 4px; }
+.badge .net-dot { width: 7px; height: 7px; margin-right: 4px; vertical-align: 0; }
+.avatar { display: inline-block; flex: none; vertical-align: middle; image-rendering: pixelated; border-radius: 22%; }
+.av-xs { width: 18px; height: 18px; margin-right: 6px; }
+.av-sm { width: 26px; height: 26px; }
+.av-row { width: 32px; height: 32px; }
+.av-lg { width: 64px; height: 64px; }
+.av-xl { width: 96px; height: 96px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.acc-btn { gap: 8px; padding-left: 6px; display: inline-flex; align-items: center; }
+.row-icon.av-icon, .row-icon:has(> .av-row) { background: transparent; padding: 0; }
+.av-hero { display: flex; align-items: center; gap: 18px; margin: 4px 0 20px; }
+.av-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.av-tile { border: 1px solid var(--border); background: var(--card-bg); border-radius: var(--r-card); padding: 10px 6px 8px; cursor: pointer; color: inherit; font: inherit; font-size: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: background .12s, transform .12s; }
+.av-tile:hover { background: var(--row-hover); transform: translateY(-2px); }
+.av-tile.on { box-shadow: inset 0 0 0 3px var(--accent-bg); background: color-mix(in srgb, var(--accent-bg) 12%, var(--card-bg)); }
+.av-dialog { display: flex; justify-content: center; margin-bottom: 10px; }
+.pl-row { min-height: 52px; }
+.pl-row[hidden] { display: none; }
+.pl-acts { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap !important; }
+.fav svg { width: 18px; height: 18px; }
+.fav.on { color: #e5a50a; }
+.fav.on svg { fill: currentColor; }
+.rk-me { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.rk-me-text { flex: 1; min-width: 0; }
+.rk-me-name { font-size: 20px; font-weight: 800; }
+.rk-me-pts { text-align: center; line-height: 1.1; }
+.rk-me-pts b { display: block; font-size: 30px; font-weight: 900; color: var(--accent); }
+.rk-me-pts span { font-size: 12px; color: var(--dim); }
+.rk-pos { width: 26px; flex: none; text-align: center; font-weight: 900; color: var(--dim); font-variant-numeric: tabular-nums; }
+.rk-row:nth-child(1) .rk-pos { color: #e5a50a; }
+.rk-row.me { background: color-mix(in srgb, var(--accent-bg) 10%, transparent); }
+.rk-pts { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rk-detail { padding: 6px 0 12px; }
+.boxed-list .rk-detail { padding: 6px 14px 12px; border-bottom: 1px solid var(--border); }
+.rk-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.rk-cell { background: var(--btn-bg); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; line-height: 1.2; }
+.rk-cell b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rk-cell span { font-size: 11px; color: var(--dim); }
+.dialog .boxed-list { margin-top: 4px; }
+.btn.destructive-text { color: #ff6b6b; }
+#homeDiff { flex-wrap: wrap; }
+svg.avatar, svg.avatar * { stroke: none !important; }

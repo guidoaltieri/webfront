@@ -88,20 +88,24 @@ minuti nel browser senza errori, telefono in orizzontale.
   mondo, e la visuale saltava in un angolo inesplorato della mappa (buio). Ora rimette il centro direttamente in
   coordinate dello schermo. Era questa la causa principale del «nero» toccando la mappa (pizzico = zoom).
 
-- **Amici** (richiesta: «fai tutto quello che manca» per giocare online con gli amici). Sul server, in `users[id]`:
-  `friends` (reciproco) e `reqIn` (richieste ricevute). Messaggi WebSocket: `social` (stato: amici con presenza
-  `on`/`st` menu|room|play, richieste ricevute e inviate), `find {q}` → `found` (ricerca per nome, almeno 2 lettere,
-  20 risultati), `fadd`/`facc`/`fdec`/`fdel`, `invite {id}` → all'amico `invite {from, code, room}`, `priv {v}`.
-  Presenza spinta agli amici al massimo una volta al secondo (`presenceSoon`). Stanze private (`room.priv`): fuori
-  dall'elenco pubblico, niente «Unisciti» per gli amici non invitati; ci si entra con invito, codice o link.
-  Nel gioco: voce «Amici» nel menù (con numero di richieste), schermata `friends` (lista, richieste, ricerca), nella
-  stanza interruttore «Stanza privata» e «Invita gli amici»; «Invita» fuori da una stanza ne crea una privata e manda
-  l'invito; l'invitato vede una finestra «Entra / No, grazie» (in partita solo un messaggio).
-  Limiti: 200 amici, 50 richieste in sospeso, un invito ogni 10 s per amico. Gli inviti arrivano solo a chi ha il gioco
-  aperto (niente notifiche push).
+- **Giocatori come in WebSoccer, menù ordinato, plugin WordPress.** Tolto il sistema di amicizie con richieste:
+  ora c'è l'elenco di tutti gli iscritti con presenza, stella per gli amici (salvata sul server), «Sfida» (stanza
+  privata + invito con finestra Accetta/Rifiuta), classifica con «Mostrami in classifica», «Mostra quando sono
+  online», avatar (`js/avatars.js`), finestra account (avatar, cambio password, esci, elimina), registrazioni
+  aperte / su invito / chiuse, informativa privacy con casella, password di almeno 8 caratteri.
+  Menù principale a sezioni che si aprono (Modalità di gioco, Giocatori, Salvataggi e replay, Impostazioni).
+  **Tolto il WebSocket**: l'online usa `POST api/sync` a intervalli (vedi CLAUDE.md), così la stessa API gira in Node
+  e in PHP. Plugin in `wordpress/`, pacchetto con `node tools/build-wp.mjs`.
+  Provato su Node e su WordPress 6.4 + MariaDB: partita a tre con invito, chat, impronte uguali, ricarica e rientro,
+  pausa; elenco stanze, espulsione, rifiuto invito, cambio di chi ospita, stato nascosto, stella, cambio password,
+  eliminazione account; su WordPress anche pagina impostazioni, inviti (codice valido una volta) e utenti.
+  Misure: ritardo dei comandi circa 0,35–0,5 s; risposta di `sync` 2 ms su Node, 8–11 ms su WordPress in locale.
+  Non provato: hosting vero e molti giocatori insieme, disinstallazione del plugin, gioco su indirizzo diverso dalla
+  pagina iniziale, classifica con punti veri (le partite sotto i 2 minuti non contano).
+  Limiti: niente recupero password via email (su WordPress la reimposta l'amministratore da Utenti); massimo 8
+  registrazioni ogni 10 minuti dallo stesso indirizzo.
 
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
-- Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.
 - Campagna a missioni, editor di mappe, comandi da gamepad.
 - Spettatori nelle stanze online.

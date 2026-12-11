@@ -31,15 +31,29 @@ serve `tools/`: per queste pagine usare un server statico qualsiasi sulla cartel
 | `js/sprites.js` | sprite in **3D isometrico**: piccolo motore a raggi (`render3`, `shadow3`) che disegna modelli fatti di scatole con tagli, cilindri/coni ed ellissoidi (`VM` mezzi, `TM` torrette, `BM` edifici) in proiezione isometrica 2:1 (`ISO`: sx = x − y, sy = (x + y)/2 − z; si vedono tetto, lato sud e lato est), sole da sud-ovest, ombre proprie e a terra (verso destra), contorno. Ogni sprite ha il punto d'appoggio `ax`/`ay` (mezzi: centro a terra; edifici: angolo nord dell'impronta, `HT` = 58 px sopra); edifici con `top` (prima riga piena) e `A` (opacità dei pixel, per i clic); `SMOKE` = camini. Fanteria e cane anch'essi in 3D (`infModel`, `dogModel`, `inf(t, ci, dir, posa)` con la direzione del mondo a 32 passi disegnata in 16; pose `stand`, `walk0`…`walk3`, `fire`, `die0`…`die2`); icone della barra |
 | `js/render.js` | `Renderer`: **vista isometrica** (`toS` mondo→schermo, `toW` schermo→mondo a terra, `cam` in coordinate dello schermo). Le cose a terra (terreno, acqua, macerie, crateri, tracce, mine, nebbia, impronta di posa) si disegnano con la trasformazione affine `GT()`, quelle in piedi (edifici, mezzi, fanti, alberi `treeList`, minerale, casse, effetti) dritte con `UT()` nel punto proiettato, ordinate con `depthSort` (impronte rettangolari + ordinamento topologico); barre e riquadri di selezione in una passata finale (`late`). Particelle in coordinate dello schermo (`addPart` proietta, `h` = altezza). `pick(wx, wy)` = oggetto sotto il puntatore (edifici guardando i pixel dello sprite). Minimappa a rombo. Interpolazione con `alpha` |
 | `js/sound.js` | `SFX`: effetti sintetizzati, annunci con `speechSynthesis`, due brani FM originali (menù e battaglia) |
-| `js/net.js` | `Net`: WebSocket, `Session` (local/online/replay, turni, avanzamento veloce per caricamenti e rientri), `zip`/`unzip` |
+| `js/avatars.js` | `Avatars`: 24 avatar 16×16 disegnati dal codice (SVG) |
+| `js/net.js` | `Net`: trasporto a richieste HTTP (`POST api/sync`, vedi «Online»), `Session` (local/online/replay, turni, avanzamento veloce per caricamenti e rientri), `zip`/`unzip` |
 | `js/ui.js` | menù (`screens`), schermaglia, lobby e stanze, replay/salvataggi (localStorage `wf.*`), classifica, impostazioni, aiuto; in partita barra laterale, comandi da mouse/tastiera/tocco (a tocco: `body.touch`, barra contestuale `updateTouchBar`, riquadro tenendo premuto), tutorial (`TUT`, `startTutorial`), chat, pausa, fine |
-| `server.js` | file statici con `?v=BUILD`, API account (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `ranking`), WebSocket `/ws` scritto a mano (stanze anche private, turni, chat, pausa, rientro, risultati; amici: ricerca, richieste, presenza, inviti) |
+| `server.js` | file statici con `?v=BUILD`, API account e giocatori (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `account/password`, `profile`, `players`, `friend`, `ranking`) e `api/sync` (stanze, turni, chat, pausa, rientro, risultati, inviti, presenza). **Niente WebSocket.** |
+| `wordpress/` | plugin: `webconquest.php` (impostazioni, inviti, instradamento, API account), `sync.php` (**copia in PHP della parte in tempo reale di `server.js`: se si cambia uno, cambiare l'altro**), `rt.php` (risposta veloce: carica WordPress con SHORTINIT), `uninstall.php` |
+| `tools/build-wp.mjs` | crea `dist/webconquest/` e `dist/webconquest-wordpress.zip` (`dist/` non va nel repository) |
 
 ## Online
-Lockstep: il server raccoglie i comandi (`cmd`) e ogni 133 ms manda `turn {n, c}` a tutti; i client eseguono il turno
-quando lo ricevono. Impronta `hash` ogni 30 turni (avviso `desync`). Chi ricarica la pagina riceve setup + registro dei
-turni e recupera ad alta velocità. Dopo 2 minuti di assenza il posto passa alla CPU. Classifica: risultato accettato se lo
-dichiara la maggioranza dei giocatori umani. Si gioca solo con la stessa versione (`build`).
+Lockstep senza connessione permanente. Il client chiama `POST api/sync {cur, out}`: `out` sono i suoi messaggi
+(create, join, resume, leave, priv, slot, opts, chat, start, cmd, hash, pause, result, invite, decline), `cur` è un
+cursore opaco che rimanda indietro; la risposta è `{msgs, cur, invites?, declined?, online?}` con gli stessi tipi di
+messaggio di sempre (room, rooms, start, turn, chat, presence, paused, desync, recorded, err, left, invited, gone).
+I turni non hanno un orologio sul server: l'ultimo turno chiuso è `floor(((pauseAt||ora) − t0)/133 ms)` e un comando
+finisce nel turno successivo. Ritmo delle richieste: 200 ms in partita, 1 s in stanza, 2,5 s nell'elenco, 20 s
+altrove. Il client tiene 2 turni di scorta (`s.starved`) per non scattare. Impronta `hash` ogni 30 turni (avviso
+`desync`). Chi ricarica la pagina riceve setup + registro dei turni e si rimette in pari; dopo 2 minuti di assenza il
+posto passa alla CPU. Giocatori: elenco con presenza (`online` true/false/null se nascosta, `st` menu|room|play),
+preferiti con la stella (`api/friend`), «Sfida» = stanza privata + `invite` (vale 2 minuti).
+Nel plugin: stanza = opzione `webconquest_room_<CODICE>` letta e scritta sotto `GET_LOCK` (mai due lucchetti insieme),
+comandi nella tabella `<prefisso>webconquest_turns`, sessione nel cookie `wcq_session`.
+
+Prova con WordPress vero: MariaDB + WordPress in una cartella di prova, `php -S` con `PHP_CLI_SERVER_WORKERS=8`, plugin
+copiato da `dist/webconquest` in `wp-content/plugins/`; le stesse prove da browser valgono per Node e per WordPress.
 
 ## Come verificare
 - **Motore**: `node tools/sim.js 30 4 lago 777` e `DET=1 …` (due partite identiche devono dare la stessa impronta).

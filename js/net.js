@@ -2,30 +2,65 @@
 /* WebConquest – sessioni di gioco "lockstep".
    Una sessione fa avanzare la simulazione a turni (2 passi = 133 ms a velocità normale):
    - locale (contro la CPU): i turni li crea il dispositivo stesso
-   - online: i turni arrivano dal server via WebSocket, uguali per tutti
+   - online: i turni arrivano dal server (api/sync), uguali per tutti
    - replay: i turni vengono dalla registrazione
    Ogni sessione registra impostazione e comandi: servono per i replay e per i salvataggi. */
 
 const Net = (() => {
-  /* ---------- WebSocket ---------- */
-  let ws = null, handlers = new Set(), wantOpen = false, retry = 0, queue = [], status = 'chiuso';
-  function wsURL() { return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'ws'; }
-  function connect() {
-    wantOpen = true;
-    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
-    status = 'connessione';
-    try { ws = new WebSocket(wsURL()); } catch (e) { status = 'errore'; return; }
-    ws.onopen = () => { status = 'aperto'; retry = 0; for (const m of queue) ws.send(m); queue = []; emit({ t: 'open' }); };
-    ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } emit(m); };
-    ws.onclose = () => {
-      status = 'chiuso'; emit({ t: 'close' });
-      if (wantOpen) setTimeout(connect, Math.min(8000, 500 * Math.pow(2, retry++)));
-    };
-    ws.onerror = () => {};
+  /* ---------- collegamento al server ----------
+     Niente connessione permanente (così il gioco funziona anche dentro WordPress): il gioco chiama `api/sync`
+     a intervalli regolari, mandando i messaggi in coda e ricevendo quello che è cambiato. In partita 5 volte al
+     secondo, in una stanza una volta al secondo, nell'elenco delle partite ogni 2,5 s, altrimenti ogni 20 s
+     (presenza e sfide). `cur` è il segnalibro che il server rimanda e che gli si restituisce tale e quale. */
+  let handlers = new Set(), on = false, timer = null, busy = false, again = false, queue = [], status = 'chiuso';
+  let cur = {}, code = '', lobby = false, inGame = false, fails = 0;
+  let fastUrl = '';   // sotto WordPress: indirizzo della risposta veloce (rt.php); se non funziona si torna ad api/sync
+  const info = { invites: [], declined: [], online: 0 };
+  const pace = () => inGame ? 200 : code ? 1000 : lobby ? 2500 : 20000;
+  function plan(ms) { clearTimeout(timer); if (on) timer = setTimeout(poll, ms); }
+  async function poll() {
+    if (!on) return;
+    if (busy) { again = true; return; }
+    busy = true; again = false;
+    const out = queue, t0 = performance.now(); queue = [];
+    let j = null;
+    try {
+      const r = await fetch(fastUrl || 'api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, cur, lobby, out }) });
+      if (r.status === 401 && !fastUrl) { busy = false; close(); emit({ t: 'close' }); return; }
+      if (r.ok) j = await r.json();
+    } catch (e) { /* senza rete: si riprova */ }
+    busy = false;
+    if (fastUrl && (!j || !Array.isArray(j.msgs))) { fastUrl = ''; queue = out.concat(queue); return plan(0); }
+    if (!on) return;
+    if (!j || !Array.isArray(j.msgs)) {
+      queue = out.concat(queue).slice(-200);
+      if (++fails === 3) { status = 'senza linea'; emit({ t: 'close' }); }
+      return plan(Math.min(8000, 400 * fails));
+    }
+    if (status !== 'aperto') { status = 'aperto'; emit({ t: 'open' }); }
+    fails = 0;
+    cur = j.cur || {};
+    for (const m of j.msgs) {
+      if (m.t === 'room') { code = m.room.code; inGame = false; }
+      else if (m.t === 'start') { code = m.code; inGame = true; }
+      else if (m.t === 'left' || m.t === 'gone') { code = ''; inGame = false; cur = {}; }
+      emit(m);
+    }
+    if (j.invites) info.invites = j.invites;
+    info.declined = j.declined || [];
+    if (j.online != null) info.online = j.online | 0;
+    emit({ t: 'info', invites: info.invites, declined: info.declined, online: info.online });
+    plan(again || queue.length ? 0 : Math.max(0, pace() - (performance.now() - t0)));   // cadenza fissa: il tempo della richiesta non si somma
   }
-  function close() { wantOpen = false; if (ws) try { ws.close(); } catch (e) { /* ignora */ } ws = null; status = 'chiuso'; }
-  function send(m) { const s = JSON.stringify(m); if (ws && ws.readyState === 1) ws.send(s); else { queue.push(s); if (queue.length > 50) queue.shift(); connect(); } }
-  function on(fn) { handlers.add(fn); return () => handlers.delete(fn); }
+  function connect() { if (on) return; on = true; status = 'connessione'; fails = 0; plan(0); }
+  function close() { on = false; clearTimeout(timer); queue = []; cur = {}; code = ''; lobby = false; inGame = false; status = 'chiuso'; }
+  function send(m) {
+    if (m.t === 'lobby') { lobby = !!m.v; if (on && lobby) plan(0); return; }
+    queue.push(m); if (queue.length > 200) queue.shift();
+    if (!on) return;
+    if (busy) again = true; else plan(0);
+  }
+  function on_(fn) { handlers.add(fn); return () => handlers.delete(fn); }
   function emit(m) { for (const h of [...handlers]) try { h(m); } catch (e) { console.error(e); } }
 
   /* ---------- sessione ---------- */
@@ -73,10 +108,14 @@ const Net = (() => {
       if (s.mode === 'online') {
         // turni disponibili: se si è indietro si accelera
         const have = s.lastTurn - s.nextTurn + 1;
-        if (have <= 0) { s.waiting = s.acc > tickMs * TURN_TICKS * 3; s.alpha = 1; s.acc = Math.min(s.acc, tickMs * TURN_TICKS); return; }
-        s.waiting = false;
+        // rimasti senza turni si aspetta di averne due di scorta prima di ripartire: così il movimento non va a scatti
+        if (have <= 0) s.starved = true;
+        if (s.starved && have < 2) { s.waiting = s.acc > tickMs * TURN_TICKS * 4; s.alpha = 1; s.acc = Math.min(s.acc, tickMs * TURN_TICKS); return; }
+        s.starved = false; s.waiting = false;
         let budget = Math.floor(s.acc / (tickMs * TURN_TICKS));
-        if (have > 3) budget = Math.max(budget, Math.min(have - 1, have > 40 ? 40 : 3));
+        // i turni arrivano a gruppetti: con qualcuno di scorta si accelera un poco (senza scatti), con molti si recupera in fretta
+        if (have > 12) budget = Math.max(budget, Math.min(have - 2, have > 40 ? 40 : 4));
+        else if (have > 3) s.acc += Math.min(dtMs, 250) * 0.2 * (have - 3);
         let ran = 0;
         while (ran < budget && s.nextTurn <= s.lastTurn) { const n = s.nextTurn; runTurn(n, s.turnsIn.get(n) || null); s.turnsIn.delete(n); ran++; s.acc -= tickMs * TURN_TICKS; }
         if (s.acc < 0) s.acc = 0;
@@ -116,5 +155,5 @@ const Net = (() => {
     return JSON.parse(await new Response(ds).text());
   }
 
-  return { connect, close, send, on, Session, zip, unzip, get status() { return status; } };
+  return { connect, close, send, on: on_, Session, zip, unzip, info, sync: () => { if (on && !busy) plan(0); }, set fast(u) { fastUrl = u || ''; }, get status() { return status; }, get code() { return code; } };
 })();
