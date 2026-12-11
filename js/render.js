@@ -1082,6 +1082,8 @@ const Renderer = (() => {
   return {
     setLow(v) { if (lowQ !== !!v) { lowQ = !!v; accT = accN = 0; resize(); } },
     init, resize, setGame, setReveal, setPlayer, frame, consume, centerOn, pan, screenToWorld, minimap, miniToWorld, setZoom, toS, toW, onScreen, pick, depthSort,
+    track() { if (g && visTick !== g.tick) { visTick = g.tick; computeVis(); visDirty = true; } },   // tiene aggiornata la zona esplorata senza disegnare
+    setSeen(a) { if (seen && a && a.length === seen.length) { seen.set(a); visDirty = true; } },
     cam, ui, settings, canSee, visibleCell, get vis() { return vis; }, get seen() { return seen; }, get me() { return me; },
   };
 })();

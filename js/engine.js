@@ -1379,7 +1379,49 @@ const Game = (() => {
     return h >>> 0;
   }
 
+  /* ---------- fotografia della partita ----------
+     Tutta la situazione sta in g: la si scrive come grafo (i riferimenti condivisi restano tali) e la si rilegge
+     identica. Così un salvataggio non dipende più dal rigiocare i comandi con le stesse regole. */
+  const TA = { Uint8Array, Int8Array, Int32Array };
+  function save(g) {
+    const ids = new Map(), out = [];
+    const ref = o => {
+      if (o === null || typeof o !== 'object') return typeof o === 'function' ? undefined : o === undefined ? { u: 1 } : typeof o === 'number' && !isFinite(o) ? { n: String(o) } : o;
+      let i = ids.get(o);
+      if (i === undefined) { i = out.length; ids.set(o, i); out.push(null); out[i] = node(o); }
+      return { r: i };
+    };
+    const node = o => {
+      const tn = Object.prototype.toString.call(o).slice(8, -1);
+      if (TA[tn]) return { t: tn, d: Array.from(o) };
+      if (tn === 'Map') return { t: 'M', d: Array.from(o, ([k, v]) => [ref(k), ref(v)]) };
+      if (tn === 'Set') return { t: 'S', d: Array.from(o, ref) };
+      if (Array.isArray(o)) return { t: 'A', d: o.map(ref) };
+      const d = {};
+      for (const k in o) { if (o === g && (k === 'pf' || k === 'zn' || k === 'sh')) continue; const v = ref(o[k]); if (v !== undefined) d[k] = v; }
+      return { t: 'O', d };
+    };
+    ref(g);
+    return out;
+  }
+  function load(inp) {
+    const objs = inp.map(n => n.t === 'A' ? [] : n.t === 'O' ? {} : n.t === 'M' ? new Map() : n.t === 'S' ? new Set() : new TA[n.t](n.d));
+    const val = v => v !== null && typeof v === 'object' ? ('r' in v ? objs[v.r] : 'n' in v ? Number(v.n) : undefined) : v;
+    inp.forEach((n, i) => {
+      const o = objs[i];
+      if (n.t === 'A') for (const v of n.d) o.push(val(v));
+      else if (n.t === 'O') for (const k in n.d) o[k] = val(n.d[k]);
+      else if (n.t === 'M') for (const [k, v] of n.d) o.set(val(k), val(v));
+      else if (n.t === 'S') for (const v of n.d) o.add(val(v));
+    });
+    const g = objs[0];
+    if (!g || !g.W || !g.ents || !g.players) throw new Error('salvataggio non valido');
+    g.pf = PathFinder(g.W, g.H); g.sh = null;
+    return g;
+  }
+
   return {
+    save, load,
     V: 2,   // versione delle regole di movimento e combattimento: salvataggi e replay di un'altra versione non tornano uguali
     create, step, exec, hash, canBuild, canPlace, buildTime, isEnemy, isAlly, rectDist, cellOf, flying, maxRange, canHitAny,
     freeCellNear, passFor, countUnits, isSubHidden, factoryFor, rnd, _pathTo: pathTo,

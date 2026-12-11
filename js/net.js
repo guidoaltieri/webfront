@@ -68,7 +68,7 @@ const Net = (() => {
   /* ---------- sessione ---------- */
   // opt: { mode: 'local'|'online'|'replay', setup, me, speed, rec (per replay/caricamento), until (tick a cui arrivare subito) }
   function Session(opt) {
-    const g = Game.create(opt.setup);
+    const g = opt.state ? Game.load(opt.state) : Game.create(opt.setup);   // opt.state: fotografia di un salvataggio
     const s = {
       mode: opt.mode, g, me: opt.me, setup: opt.setup, speed: opt.speed || 1, paused: false, code: opt.code || null,
       rec: { v: 1, setup: opt.setup, turns: [], me: opt.me, date: Date.now(), mode: opt.mode },
@@ -77,7 +77,8 @@ const Net = (() => {
     if (opt.rec && opt.rec.turns) for (const [n, c] of opt.rec.turns) s.turnsIn.set(n, c);
     if (opt.rec && opt.mode !== 'replay') { s.rec.turns = opt.rec.turns.slice(); s.lastTurn = opt.rec.turns.length ? opt.rec.turns[opt.rec.turns.length - 1][0] : 0; }
     if (opt.mode === 'replay') s.lastTurn = opt.rec.turns.length ? opt.rec.turns[opt.rec.turns.length - 1][0] : 0, s.end = opt.rec.end || 0;
-    s.ffTo = opt.until || 0;
+    s.ffTo = opt.state ? 0 : opt.until || 0;
+    if (opt.state) { s.nextTurn = Math.floor(g.tick / TURN_TICKS) + 1; s.turnsIn.clear(); s.lastTurn = Math.max(s.lastTurn, s.nextTurn - 1); }
     s.send = cmd => {
       if (s.mode === 'replay' || s.g.players[s.me] === undefined) return;
       if (s.mode === 'online') { send({ t: 'cmd', c: cmd }); return; }

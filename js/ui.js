@@ -787,6 +787,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('wf.' + k, JSON.stringify(v)); return true; } catch (e) { toast('Spazio pieno: elimina qualche replay'); return false; } },
 };
 async function saveReplay(s, auto) {
+  if (s.noReplay) return;
   const g = s.g, list = store.get('replays');
   const rec = Object.assign({}, s.rec, { end: g.tick, names: g.players.map(p => p.name), winners: g.over ? g.over.winners : null });
   const item = { id: Date.now().toString(36), date: Date.now(), ev: Game.V, name: g.players.map(p => p.name).join(' · '), len: g.tick, map: g.map.type, data: await Net.zip(rec), pin: !auto };
@@ -851,10 +852,13 @@ function slotsGet() {
 const saveDate = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const playing = () => !!(S && app.game && S.mode === 'local' && !app.game.opt.tutorial && !S.g.over);
 async function snap(s) {
-  const g = s.g, rec = Object.assign({}, s.rec, { tick: g.tick, speed: s.speed });
+  // oltre ai comandi (servono al replay) si salva la fotografia esatta della partita: al caricamento si riparte
+  // da lì, senza rigiocare niente, e un aggiornamento delle regole non rovina più i salvataggi
+  const g = s.g, c = Renderer.cam, mid = Renderer.screenToWorld(c.w * c.zoom / 2, c.h * c.zoom / 2);
+  const rec = Object.assign({}, s.rec, { tick: g.tick, speed: s.speed, st: Game.save(g), seen: Array.from(Renderer.seen), cx: Math.round(mid.x), cy: Math.round(mid.y), nr: s.noReplay ? 1 : 0 });
   const cpu = g.players.filter(p => p.i !== s.me).map(p => p.name);
   return { title: 'Schermaglia contro ' + (cpu.length === 1 ? cpu[0] : cpu.length + ' avversari'),
-    sub: `${(MAP_TYPES[g.map.type] || {}).name || 'Mappa'} · ${fmtTime(g.tick)} di gioco`, at: Date.now(), tick: g.tick, ev: Game.V, data: await Net.zip(rec) };
+    sub: `${(MAP_TYPES[g.map.type] || {}).name || 'Mappa'} · ${fmtTime(g.tick)} di gioco`, at: Date.now(), tick: g.tick, ev: Game.V, st: 1, data: await Net.zip(rec) };
 }
 let autoBusy = false;
 async function autoSave() {
@@ -868,12 +872,11 @@ addEventListener('pagehide', autoSave);
 const curSub = c => `${esc(c.title)} · ${esc(c.sub)} · salvata il ${saveDate(c.at)}`;
 async function loadEntry(e, n, sure) {
   // salvataggio fatto con regole di gioco precedenti: ricostruendolo la battaglia va in modo diverso
-  if (!sure && (e.ev || 1) !== Game.V) {
-    const d = dialog(`<h2>Salvataggio di una versione precedente</h2><p>«${esc(e.title)}» è stato fatto prima dell'ultimo aggiornamento del gioco. Le unità ora si muovono in modo diverso, quindi la partita non si può ricostruire com'era: caricandola potresti trovare una situazione diversa o senza senso.</p>
-      <div class="actions"><button class="btn pill suggested" data-k="new">Inizia una nuova battaglia</button><button class="btn pill" data-k="try">Carica lo stesso</button><button class="btn pill destructive-text" data-k="del">Elimina questo salvataggio</button><button class="btn pill" data-k="no">Annulla</button></div>`);
+  if (!sure && !e.st && (e.ev || 1) !== Game.V) {
+    const d = dialog(`<h2>Salvataggio di una versione precedente</h2><p>«${esc(e.title)}» è stato fatto con una versione precedente del gioco, che salvava solo le mosse. Le unità ora si muovono in modo diverso, quindi questa partita non si può più ricostruire. I salvataggi fatti da adesso in poi non hanno questo problema.</p>
+      <div class="actions"><button class="btn pill suggested" data-k="new">Inizia una nuova battaglia</button><button class="btn pill destructive-text" data-k="del">Elimina questo salvataggio</button><button class="btn pill" data-k="no">Annulla</button></div>`);
     const k = x => d.el.querySelector(`[data-k=${x}]`);
     k('no').onclick = d.close;
-    k('try').onclick = () => { d.close(); loadEntry(e, n, true); };
     k('new').onclick = () => { d.close(); if (app.game) endGame(); go('skirmish'); };
     k('del').onclick = () => { d.close(); const c = savesGet('current'); if (c && c.at === e.at && c.tick === e.tick) savesSet('current', null); const l = slotsGet(), i = l.findIndex(x => x && x.at === e.at && x.tick === e.tick); if (i >= 0) { l[i] = null; savesSet('slots', l); } if (!app.game) render(); toast('Salvataggio eliminato'); };
     return;
@@ -881,7 +884,14 @@ async function loadEntry(e, n, sure) {
   let rec; try { rec = await Net.unzip(e.data); if (!rec || !rec.setup) throw 0; } catch (x) { const d = dialog('<h2>Slot danneggiato</h2><p>Questo salvataggio non si può leggere.</p><div class="actions"><button class="btn pill">Chiudi</button></div>'); d.el.querySelector('button').onclick = d.close; return; }
   if (app.game) endGame();
   savesSet('current', e);
-  startGame({ mode: 'local', setup: rec.setup, me: rec.me, speed: rec.speed || 1, rec, until: rec.tick });
+  if (!rec.st) { startGame({ mode: 'local', setup: rec.setup, me: rec.me, speed: rec.speed || 1, rec, until: rec.tick }); if (n) toast('Caricato lo slot ' + n); return; }
+  const st = rec.st, seen = rec.seen, old = (e.ev || 1) !== Game.V || rec.nr;
+  delete rec.st; delete rec.seen;
+  try { startGame({ mode: 'local', setup: rec.setup, me: rec.me, speed: rec.speed || 1, rec, state: st }); }
+  catch (x) { console.error(x); if (app.game) endGame(); const d = dialog('<h2>Slot danneggiato</h2><p>Questo salvataggio non si può leggere.</p><div class="actions"><button class="btn pill">Chiudi</button></div>'); d.el.querySelector('button').onclick = d.close; return; }
+  S.noReplay = !!old;   // i comandi registrati con altre regole non danno un replay fedele
+  if (seen) Renderer.setSeen(seen);
+  if (rec.cx != null) Renderer.centerOn(rec.cx, rec.cy);
   if (n) toast('Caricato lo slot ' + n);
 }
 function continueGame() { const c = savesGet('current'); if (c) loadEntry(c); }
@@ -1764,6 +1774,7 @@ function frame(now) {
         const pc = Math.max(0, Math.min(100, Math.floor((S.g.tick - loadFrom) / Math.max(1, S.ffTo - loadFrom) * 100)));
         $('#loadFill').style.width = pc + '%'; $('#loadPct').textContent = pc + '%';
         $('#loadTitle').textContent = S.mode === 'online' ? 'Rientro nella partita…' : 'Carico la partita…';
+        Renderer.track();
       } else if (app.game) { gameFrame(dt); Renderer.frame(S.alpha, dt); }
       else { demoFrame(dt); demoSkip = !demoSkip; demoAcc += dt; if (!demoSkip) { Renderer.frame(S.alpha, demoAcc); demoAcc = 0; } }
     }

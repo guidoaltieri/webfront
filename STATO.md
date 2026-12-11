@@ -170,6 +170,8 @@ minuti nel browser senza errori, telefono in orizzontale.
 - **Versione delle regole** (`Game.V`): salvataggi e replay la ricordano; se è diversa da quella attuale il gioco avvisa prima di caricare.
 - **Disegni dal processo separato**: arrivano come pixel, vengono controllati (se vuoti si scartano) e dopo 2 risultati vuoti il gioco torna a prepararli da solo.
 
+- **Salvataggi a fotografia**: `Game.save(g)` / `Game.load()` scrivono e rileggono l'intera situazione (grafo di `g`, senza `pf`, `zn`, `sh`). Lo slot contiene fotografia, zona esplorata, visuale e l'elenco dei comandi (per il replay). Il caricamento è immediato e non dipende più dalle regole: un aggiornamento non rovina i salvataggi. I salvataggi vecchi (solo comandi, regole diverse) non si possono ricostruire: il gioco lo dice e propone di eliminarli. La barra di caricamento resta per il rientro online.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.
