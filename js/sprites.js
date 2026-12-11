@@ -788,12 +788,33 @@ const Sprites = (() => {
       for (let i = 0; i < n; i++) {
         const w = new Worker(me.replace(/sprites\.js.*$/, 'sprw.js') + '?real=1&q=' + Q + (v ? '&' + v : ''));
         w.busy = false;
-        w.onmessage = e => { w.busy = false; const m = e.data; if (m.bmp) hi.set(m.k, Object.assign(m.bmp, m.props)); pump(); };
-        w.onerror = () => { workers = workers.filter(x => x !== w); try { w.terminate(); } catch (e) { /* niente */ } };
+        w.onmessage = e => { w.busy = false; accept(e.data); pump(); };
+        w.onerror = () => { workers = workers.filter(x => x !== w); try { w.terminate(); } catch (e) { /* niente */ } if (!workers.length) { queue.length = 0; asked.clear(); } };
         workers.push(w);
       }
     } catch (e) { workers = []; }
   }
+  // Il processo manda i pixel, non un'immagine già pronta: su alcuni browser le immagini passate tra processi
+  // arrivavano vuote e gli oggetti sparivano. Qui si controlla anche che il disegno non sia vuoto: se lo è, si
+  // tiene la versione veloce e, al secondo caso, si spegne il processo e si prepara tutto qui (come senza Worker).
+  let bad = 0;
+  function accept(m) {
+    let good = false;
+    try {
+      if (m.buf && m.w > 0 && m.h > 0) {
+        const px = new Uint8ClampedArray(m.buf);
+        if (px.length === m.w * m.h * 4) {
+          let n = 0; for (let i = 3; i < px.length && n < 8; i += 4) if (px[i] > 8) n++;
+          if (n >= 8) {
+            const c = mk(m.w, m.h); c.getContext('2d').putImageData(new ImageData(px, m.w, m.h), 0, 0);
+            hi.set(m.k, Object.assign(c, m.props)); good = true;
+          }
+        }
+      }
+    } catch (e) { good = false; }
+    if (!good) { asked.delete(m.k); if (++bad >= 2) stopWorkers(); }
+  }
+  function stopWorkers() { for (const w of workers || []) { try { w.terminate(); } catch (e) { /* niente */ } } workers = []; queue.length = 0; asked.clear(); }
   function pump() { for (const w of workers) { if (w.busy) continue; const j = queue.pop(); if (!j) return; w.busy = true; w.postMessage(j); } }   // le richieste più recenti per prime
   function lazy(name) {
     const raw = RAW[name];

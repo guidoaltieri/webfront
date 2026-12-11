@@ -99,7 +99,7 @@ const Net = (() => {
       if (s.ffTo && s.g.tick < s.ffTo) {
         s.ff = 1;
         const t0 = performance.now();
-        while (s.g.tick < s.ffTo && performance.now() - t0 < 30) { const n = s.nextTurn; runTurn(n, s.turnsIn.get(n) || null); }
+        while (s.g.tick < s.ffTo && performance.now() - t0 < 40) { const n = s.nextTurn; runTurn(n, s.turnsIn.get(n) || null); }
         if (s.g.tick >= s.ffTo) { s.ffTo = 0; s.ff = 0; }
         return;
       }

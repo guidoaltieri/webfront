@@ -789,7 +789,7 @@ const store = {
 async function saveReplay(s, auto) {
   const g = s.g, list = store.get('replays');
   const rec = Object.assign({}, s.rec, { end: g.tick, names: g.players.map(p => p.name), winners: g.over ? g.over.winners : null });
-  const item = { id: Date.now().toString(36), date: Date.now(), name: g.players.map(p => p.name).join(' · '), len: g.tick, map: g.map.type, data: await Net.zip(rec), pin: !auto };
+  const item = { id: Date.now().toString(36), date: Date.now(), ev: Game.V, name: g.players.map(p => p.name).join(' · '), len: g.tick, map: g.map.type, data: await Net.zip(rec), pin: !auto };
   list.unshift(item);
   // tieni i fissati e gli ultimi 10
   let n = 0; const keep = list.filter(r => r.pin || n++ < 10);
@@ -854,7 +854,7 @@ async function snap(s) {
   const g = s.g, rec = Object.assign({}, s.rec, { tick: g.tick, speed: s.speed });
   const cpu = g.players.filter(p => p.i !== s.me).map(p => p.name);
   return { title: 'Schermaglia contro ' + (cpu.length === 1 ? cpu[0] : cpu.length + ' avversari'),
-    sub: `${(MAP_TYPES[g.map.type] || {}).name || 'Mappa'} · ${fmtTime(g.tick)} di gioco`, at: Date.now(), tick: g.tick, data: await Net.zip(rec) };
+    sub: `${(MAP_TYPES[g.map.type] || {}).name || 'Mappa'} · ${fmtTime(g.tick)} di gioco`, at: Date.now(), tick: g.tick, ev: Game.V, data: await Net.zip(rec) };
 }
 let autoBusy = false;
 async function autoSave() {
@@ -866,7 +866,18 @@ async function autoSave() {
 setInterval(() => { if (playing() && !S.paused) autoSave(); }, 30000);
 addEventListener('pagehide', autoSave);
 const curSub = c => `${esc(c.title)} · ${esc(c.sub)} · salvata il ${saveDate(c.at)}`;
-async function loadEntry(e, n) {
+async function loadEntry(e, n, sure) {
+  // salvataggio fatto con regole di gioco precedenti: ricostruendolo la battaglia va in modo diverso
+  if (!sure && (e.ev || 1) !== Game.V) {
+    const d = dialog(`<h2>Salvataggio di una versione precedente</h2><p>«${esc(e.title)}» è stato fatto prima dell'ultimo aggiornamento del gioco. Le unità ora si muovono in modo diverso, quindi la partita non si può ricostruire com'era: caricandola potresti trovare una situazione diversa o senza senso.</p>
+      <div class="actions"><button class="btn pill suggested" data-k="new">Inizia una nuova battaglia</button><button class="btn pill" data-k="try">Carica lo stesso</button><button class="btn pill destructive-text" data-k="del">Elimina questo salvataggio</button><button class="btn pill" data-k="no">Annulla</button></div>`);
+    const k = x => d.el.querySelector(`[data-k=${x}]`);
+    k('no').onclick = d.close;
+    k('try').onclick = () => { d.close(); loadEntry(e, n, true); };
+    k('new').onclick = () => { d.close(); if (app.game) endGame(); go('skirmish'); };
+    k('del').onclick = () => { d.close(); const c = savesGet('current'); if (c && c.at === e.at && c.tick === e.tick) savesSet('current', null); const l = slotsGet(), i = l.findIndex(x => x && x.at === e.at && x.tick === e.tick); if (i >= 0) { l[i] = null; savesSet('slots', l); } if (!app.game) render(); toast('Salvataggio eliminato'); };
+    return;
+  }
   let rec; try { rec = await Net.unzip(e.data); if (!rec || !rec.setup) throw 0; } catch (x) { const d = dialog('<h2>Slot danneggiato</h2><p>Questo salvataggio non si può leggere.</p><div class="actions"><button class="btn pill">Chiudi</button></div>'); d.el.querySelector('button').onclick = d.close; return; }
   if (app.game) endGame();
   savesSet('current', e);
@@ -944,6 +955,7 @@ screens.replays = () => {
       v.querySelectorAll('[data-play]').forEach(b => b.onclick = async () => {
         const it = store.get('replays').find(s => s.id === b.dataset.play); if (!it) return;
         const rec = await Net.unzip(it.data);
+        if ((it.ev || 1) !== Game.V) toast('Replay di una versione precedente: la battaglia può andare in modo diverso da com’era', 5);
         startGame({ mode: 'replay', setup: rec.setup, me: rec.me, speed: 1, rec });
       });
     },
@@ -1068,6 +1080,8 @@ function startGame(opt) {
   applyPrefs();
   document.body.classList.add('in-game');
   $('#hud').hidden = false; $('#menu').hidden = true;
+  // se c'è da ricostruire la partita la schermata di caricamento compare subito, prima del primo fotogramma
+  wasLoading = !!S.ffTo; loadFrom = 0; $('#loadScreen').hidden = !S.ffTo; $('#loadFill').style.width = '0%'; $('#loadPct').textContent = '0%';
   $('#speedBox').hidden = opt.mode === 'online';
   $('#spdVal').textContent = S.speed + '×';
   $('#chatBox').hidden = true;
@@ -1733,7 +1747,7 @@ $('#chatIn').addEventListener('keydown', e => {
 });
 
 /* ---------- ciclo principale ---------- */
-let lastT = performance.now(), demoSkip = false, demoAcc = 0;
+let lastT = performance.now(), demoSkip = false, demoAcc = 0, wasLoading = false, loadFrom = 0;
 function frame(now) {
   requestAnimationFrame(frame);   // prima di tutto: un errore in un fotogramma non deve fermare il gioco
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
@@ -1742,7 +1756,15 @@ function frame(now) {
       S.update(dt * 1000);
       // dietro ai menù la battaglia è sfocata dal vetro: basta mezza risoluzione e un fotogramma su due
       Renderer.setLow(!app.game);
-      if (app.game) { gameFrame(dt); Renderer.frame(S.alpha, dt); }
+      // caricamento di un salvataggio o rientro online: la partita viene ricostruita dietro una schermata con
+      // la barra, senza mostrare la battaglia che scorre veloce; il campo compare quando è tutto pronto
+      const loading = !!(app.game && S.ffTo);
+      if (loading !== wasLoading) { wasLoading = loading; $('#loadScreen').hidden = !loading; if (loading) loadFrom = S.g.tick; else { sideCache = ''; infoCache = ''; } }
+      if (loading) {
+        const pc = Math.max(0, Math.min(100, Math.floor((S.g.tick - loadFrom) / Math.max(1, S.ffTo - loadFrom) * 100)));
+        $('#loadFill').style.width = pc + '%'; $('#loadPct').textContent = pc + '%';
+        $('#loadTitle').textContent = S.mode === 'online' ? 'Rientro nella partita…' : 'Carico la partita…';
+      } else if (app.game) { gameFrame(dt); Renderer.frame(S.alpha, dt); }
       else { demoFrame(dt); demoSkip = !demoSkip; demoAcc += dt; if (!demoSkip) { Renderer.frame(S.alpha, demoAcc); demoAcc = 0; } }
     }
     SFX.music(app.game ? 'battle' : 'menu');
@@ -1778,8 +1800,8 @@ function gameFrame(dt) {
   if (S.mode === 'online') { $('#netInfo').textContent = S.paused ? 'In pausa' : S.waiting ? 'Attendo la rete…' : ''; }
   else if (S.mode === 'replay') $('#netInfo').textContent = 'Replay';
   else $('#netInfo').textContent = S.paused ? 'In pausa' : '';
-  $('#waitBox').hidden = !(S.ffTo || (S.mode === 'online' && S.waiting && g.tick > 0));
-  $('#waitText').textContent = S.ffTo ? 'Recupero della partita… ' + Math.floor(g.tick / S.ffTo * 100) + '%' : 'In attesa degli altri giocatori…';
+  $('#waitBox').hidden = !(S.mode === 'online' && S.waiting && g.tick > 0);
+  $('#waitText').textContent = 'In attesa degli altri giocatori…';
   updateSide();
   updateInfo();
   const now = performance.now();

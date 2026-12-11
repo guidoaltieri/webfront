@@ -1,6 +1,6 @@
 'use strict';
 /* WebFrontline – service worker: prima la rete, la copia salvata solo se si è senza connessione (le API mai). */
-const CACHE = 'webfrontline-v6';
+const CACHE = 'webfrontline-v7';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

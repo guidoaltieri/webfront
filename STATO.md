@@ -166,6 +166,10 @@ minuti nel browser senza errori, telefono in orizzontale.
   `node tools/movetest.js` (ordini veri su tutte le mappe: prima 156/160 mezzi e 69/80 gruppi, ora 160/160 e 80/80).
   ATTENZIONE: cambia la simulazione, quindi replay e salvataggi fatti con le versioni precedenti non tornano uguali.
 
+- **Schermata di caricamento**: caricando un salvataggio (o rientrando in una partita online) si vede solo una barra con la percentuale; il campo compare quando la partita è ricostruita fino al punto salvato.
+- **Versione delle regole** (`Game.V`): salvataggi e replay la ricordano; se è diversa da quella attuale il gioco avvisa prima di caricare.
+- **Disegni dal processo separato**: arrivano come pixel, vengono controllati (se vuoti si scartano) e dopo 2 risultati vuoti il gioco torna a prepararli da solo.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.
