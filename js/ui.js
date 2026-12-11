@@ -45,6 +45,10 @@ async function api(path, body) {
 const colorCss = i => { const c = PLAYER_COLORS[i % 8].c; return `rgb(${c[0]},${c[1]},${c[2]})`; };
 const fmtTime = ticks => { const s = Math.floor(ticks / TICKS); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const AI_NAMES = { facile: 'Facile', normale: 'Normale', difficile: 'Difficile', brutale: 'Brutale' };
+const AI_DESC = { facile: 'Per imparare: la CPU costruisce piano, attacca tardi e con pochi soldati, non usa le superarmi.',
+  normale: 'Una partita equilibrata: primo attacco dopo circa 5 minuti, ondate medie.',
+  difficile: 'La CPU costruisce in fretta, difende bene la base e attacca presto con ondate grandi.',
+  brutale: 'Per esperti: attacchi dopo 3 minuti, ondate enormi e la CPU ricava il 25% in più dal minerale.' };
 const sel = (name, opts, val, attrs = '') => `<select class="dropdown small" data-f="${name}" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 
 /* ---------------- titolo in pixel art ---------------- */
@@ -211,7 +215,11 @@ screens.skirmish = () => {
     </span></div>`).join('');
   return {
     title: 'Schermaglia',
-    html: `<div class="group"><div class="group-title">Giocatori <button class="btn small" id="addCpu" ${sk.players.length >= 8 ? 'disabled' : ''}>＋ Aggiungi CPU</button></div>
+    html: `${(() => { const lv = [...new Set(sk.players.filter(p => p.k === 'cpu').map(p => p.ai))], cur = lv.length === 1 ? lv[0] : null;
+        return `<div class="group"><div class="group-title">Difficoltà della CPU</div>
+        <div class="seg diff">${Object.entries(AI_NAMES).map(([k, n]) => `<button data-lv="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="group-desc" style="margin-top:8px">${cur ? AI_DESC[cur] : 'Livelli diversi per ogni CPU: li scegli qui sotto, accanto a ciascuna.'}</div></div>`; })()}
+      <div class="group"><div class="group-title">Giocatori <button class="btn small" id="addCpu" ${sk.players.length >= 8 ? 'disabled' : ''}>＋ Aggiungi CPU</button></div>
       <div class="boxed-list">${rows}</div>
       <div class="group-desc" style="margin-top:8px">Stessa squadra = alleati. Le CPU giocano tra loro come giocatori veri.</div></div>
       ${mapOptsHTML(sk.map, sk.opts, sk.speed)}
@@ -222,9 +230,11 @@ screens.skirmish = () => {
         r.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { const f = el.dataset.f; p[f] = f === 'color' || f === 'team' ? +el.value : el.value; savePrefs(); render(); });
         const del = r.querySelector('[data-del]'); if (del) del.onclick = () => { sk.players.splice(+r.dataset.i, 1); savePrefs(); render(); };
       });
+      v.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { for (const p of sk.players) if (p.k === 'cpu') p.ai = b.dataset.lv; savePrefs(); render(); });
       v.querySelector('#addCpu').onclick = () => {
         const used = new Set(sk.players.map(p => p.color)); let c = 0; while (used.has(c)) c++;
-        sk.players.push({ k: 'cpu', fac: sk.players.length % 2 ? 'D' : 'C', color: c, team: 0, ai: 'normale' }); savePrefs(); render();
+        const last = sk.players.filter(p => p.k === 'cpu').pop();   // la nuova CPU prende il livello già scelto
+        sk.players.push({ k: 'cpu', fac: sk.players.length % 2 ? 'D' : 'C', color: c, team: 0, ai: last ? last.ai : 'normale' }); savePrefs(); render();
       };
       bindMapOpts(v, sk.map, sk.opts, s => { sk.speed = s; }, savePrefs);
       v.querySelector('#skGo').onclick = () => {

@@ -432,3 +432,9 @@ body.touch .touchbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: non
 }
 body.touch .dialog .actions .btn { min-height: 44px; }
 @media (max-height: 520px) { body.touch .dialog .actions .btn { min-height: 40px; } }
+
+/* scelta della difficoltà: quattro pulsanti larghi */
+.seg.diff { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+.seg.diff button { min-height: 44px; font: inherit; font-weight: 700; color: inherit; padding: 0 4px; }
+.seg.diff button.on { background: var(--accent-bg); color: #fff; }
+.seg.diff button[data-lv=brutale].on { background: var(--destructive-bg); }

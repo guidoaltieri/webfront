@@ -79,6 +79,11 @@ minuti nel browser senza errori, telefono in orizzontale.
   cache del service worker, commenti e documenti. Il repository resta `guidoaltieri/webfront`; le chiavi di
   localStorage restano `wf.*` così impostazioni, salvataggi e replay non si perdono.
 
+- **Difficoltà della CPU in evidenza** (richiesta: «dai la possibilità di scegliere la difficoltà contro la CPU»): il
+  livello c'era già ma era un menù senza etichetta accanto a ogni CPU. In cima alla schermaglia ora c'è il selettore
+  «Difficoltà della CPU» (Facile, Normale, Difficile, Brutale) con la spiegazione del livello (`AI_DESC`): imposta
+  tutte le CPU; resta il menù per singola CPU per livelli misti; le CPU aggiunte prendono il livello scelto.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.
