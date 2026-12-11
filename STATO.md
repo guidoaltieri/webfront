@@ -150,6 +150,11 @@ minuti nel browser senza errori, telefono in orizzontale.
   tablet (blocco in fondo a `css/style.css`). Sostituisce i pannelli pieni messi per le prestazioni: la sfocatura costa
   qualcosa a ogni fotogramma.
 
+- **Annullare una costruzione** (anche l'edificio già pronto che non si riesce a posare, es. cantiere navale senza
+  acqua): `cancelBuild(t)` in `ui.js` manda `cancel` con `all: true` e restituisce tutto il pagato. Computer: ✕ rossa
+  sull'icona, tasto Canc durante la posa, tasto destro come prima. Tocco: pressione lunga sull'icona, oppure
+  «↩ Rimborsa» nella barra durante la posa (la ✕ a tocco non c'è: si premeva per sbaglio).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

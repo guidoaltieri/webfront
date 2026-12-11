@@ -1031,6 +1031,7 @@ screens.help = () => {
       Apri il <b>mezzo da cantiere</b> (selezionalo e premi <span class="keycap">D</span> o cliccaci sopra) per avere il cantiere. Costruisci una <b>centrale</b>, poi una <b>raffineria</b>:
       arriva un raccoglitore che porta il minerale (giallo) e i cristalli (azzurri, valgono il doppio). Con <b>caserma</b> e <b>officina</b> crei l'esercito.
       Tieni d'occhio l'<b>energia</b>: se ne consumi più di quanta ne produci tutto rallenta, il radar si spegne e alcune difese smettono di sparare.
+      <b>Hai sbagliato costruzione?</b> ${TOUCH() ? 'Tieni premuta la sua icona, oppure toccala quando è pronta e premi <b>↩ Rimborsa</b>' : 'Clicca la <b>✕</b> rossa sulla sua icona (o premi <span class="keycap">Canc</span> mentre la stai posando)'}: riprendi tutti i soldi e puoi costruire altro.<br>
       Vince chi distrugge tutte le unità e gli edifici nemici.</div></div>
       <div class="group"><div class="group-title">Comandi</div><div class="card" style="line-height:1.9">
       <b>Clic sinistro</b> seleziona · <b>trascina</b> per un riquadro · <b>doppio clic</b> = tutte le unità uguali sullo schermo · <span class="keycap">Shift</span> aggiunge<br>
@@ -1233,10 +1234,17 @@ function updateSide() {
     $('#tabs').innerHTML = avail.map(([id, l]) => `<button data-tab="${id}" class="${id === curTab ? 'on' : ''}" ${l.length ? '' : 'disabled'}>${TABS.find(t => t.id === id).name}${busyTabs.has(id) && id !== curTab ? '<span class="dot"></span>' : ''}</button>`).join('');
     $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { curTab = b.dataset.tab; SFX.play('tab'); sideCache = ''; });
     const list = avail.find(([id]) => id === curTab)[1];
-    $('#grid').innerHTML = list.map(t => { const d = UNITS[t] || BUILDINGS[t]; return `<button class="bb" data-t="${t}" title="${esc(d.name)} – ${d.cost} $\n${esc(d.desc)}"><img src="${Sprites.iconSrc(t, p.color)}" alt=""><span class="ov"></span><span class="cost">${d.cost}</span><span class="cnt"></span><span class="st"></span><span class="nm">${esc(d.name)}</span></button>`; }).join('');
+    $('#grid').innerHTML = list.map(t => { const d = UNITS[t] || BUILDINGS[t]; return `<button class="bb" data-t="${t}" title="${esc(d.name)} – ${d.cost} $\n${esc(d.desc)}"><img src="${Sprites.iconSrc(t, p.color)}" alt=""><span class="ov"></span><span class="cx" role="button" title="Annulla e recupera i soldi">✕</span><span class="cost">${d.cost}</span><span class="cnt"></span><span class="st"></span><span class="nm">${esc(d.name)}</span></button>`; }).join('');
     $('#grid').querySelectorAll('.bb').forEach(b => {
-      b.onclick = e => buildClick(b.dataset.t, e.shiftKey ? 5 : 1);
-      b.oncontextmenu = e => { e.preventDefault(); S.send({ c: 'cancel', t: b.dataset.t }); SFX.play('click'); };
+      let hold = 0, held = false;
+      b.onclick = e => performance.now() < noBuildUntil ? null : buildClick(b.dataset.t, e.shiftKey ? 5 : 1);
+      b.oncontextmenu = e => { e.preventDefault(); if (app.touch) { if (!held) { held = true; noBuildUntil = performance.now() + 900; clearTimeout(hold); cancelBuild(b.dataset.t); } return; } S.send({ c: 'cancel', t: b.dataset.t }); SFX.play('click'); };
+      // la ✕ nell'angolo annulla subito l'ultimo in coda (anche l'edificio già pronto) e restituisce i soldi
+      b.querySelector('.cx').onclick = e => { e.stopPropagation(); cancelBuild(b.dataset.t); };
+      // a tocco la ✕ non c'è (si sbaglierebbe dito): tenendo premuta l'icona si annulla
+      b.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; held = false; clearTimeout(hold); hold = setTimeout(() => { if (!held) { held = true; noBuildUntil = performance.now() + 900; cancelBuild(b.dataset.t); } }, 450); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => clearTimeout(hold));
+      b.addEventListener('click', e => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     });
   }
   // avanzamento
@@ -1249,6 +1257,7 @@ function updateSide() {
     b.querySelector('.cnt').textContent = items.length > 1 ? items.length : '';
     const ready = first && first.done && BUILDINGS[t];
     b.classList.toggle('ready', !!ready);
+    b.classList.toggle('queued', items.length > 0);
     b.querySelector('.st').textContent = ready ? 'PRONTO' : first && first.hold ? 'PAUSA' : '';
     b.classList.toggle('na', !Game.canBuild(S.g, p, t) && !items.length);
   });
@@ -1290,6 +1299,17 @@ function armSuper(k) {
 }
 $('#sellBtn').onclick = () => setMode(ui.mode === 'sell' ? null : 'sell');
 $('#repBtn').onclick = () => setMode(ui.mode === 'repair' ? null : 'repair');
+// annulla una costruzione (in corso, in coda o già pronta da posare) e recupera quanto pagato finora
+let noBuildUntil = 0;   // dopo una pressione lunga il dito che si alza non deve rimettere in coda la stessa cosa
+function cancelBuild(t) {
+  const p = myPlayer(); if (!p || !S || S.mode === 'replay') return;
+  const q = p.q[BUILDINGS[t] ? 'struct' : UNITS[t].cat], it = [...q].reverse().find(x => x.t === t);
+  if (!it) return;
+  S.send({ c: 'cancel', t, all: true });
+  if (ui.place && ui.place.t === t) { ui.mode = null; ui.place = null; }
+  SFX.play('click');
+  toast(`${(BUILDINGS[t] || UNITS[t]).name} annullato` + (it.paid > 0 ? `: recuperati ${Math.round(it.paid)} $` : ''));
+}
 function setMode(m) { ui.mode = m; ui.place = null; $('#sellBtn').classList.toggle('on', m === 'sell'); $('#repBtn').classList.toggle('on', m === 'repair'); }
 
 // pannello della selezione
@@ -1587,7 +1607,7 @@ function updateTouchBar() {
   const M = { place: 'Tocca dove posare l\'edificio', sell: 'Tocca un tuo edificio da vendere', repair: 'Tocca un tuo edificio da riparare', sw: 'Tocca il bersaglio', amove: 'Tocca dove avanzare attaccando' };
   if (ui.mode && M[ui.mode]) {
     label = M[ui.mode];
-    btns = ui.mode === 'place' ? [['ok', '✓ Posa', ui.place && ui.place.ok ? 'go' : 'off'], ['esc', '✕ Annulla']] : [['esc', '✕ Annulla']];
+    btns = ui.mode === 'place' ? [['ok', '✓ Posa', ui.place && ui.place.ok ? 'go' : 'off'], ['refund', '↩ Rimborsa'], ['esc', '✕ Chiudi']] : [['esc', '✕ Annulla']];
   } else if (us.length) {
     const cnt = {}; for (const u of us) cnt[u.t] = (cnt[u.t] || 0) + 1;
     label = us.length === 1 ? UNITS[us[0].t].name : us.length + ' unità';
@@ -1613,6 +1633,7 @@ function touchCmd(k) {
   else if (k === 'base') { const e = myBase(); if (e) Renderer.centerOn(e.x, e.y); }
   else if (k === 'esc') { if (ui.mode === 'sell' || ui.mode === 'repair') setMode(null); else { ui.mode = null; ui.place = null; ui.sw = null; } }
   else if (k === 'ok') { if (ui.place && ui.place.ok) { const d = BUILDINGS[ui.place.t]; leftAction((ui.place.x + d.w / 2) * CELL, (ui.place.y + d.h / 2) * CELL); } else { SFX.play('deny'); toast('Lì non si può costruire: tocca un punto vicino alla base'); } }
+  else if (k === 'refund') { if (ui.place) cancelBuild(ui.place.t); }
   else if (k === 'amove') ui.mode = ui.mode === 'amove' ? null : 'amove';
   else if (k === 'sell1' || k === 'repair1') command(k === 'sell1' ? 'sell' : 'repair');
   else command(k);
@@ -1666,6 +1687,7 @@ window.addEventListener('keydown', e => {
   input.keys.add(e.key);
   input.ctrl = e.ctrlKey || e.metaKey; input.shift = e.shiftKey;
   const k = e.key.toLowerCase();
+  if ((e.key === 'Delete' || e.key === 'Backspace') && ui.mode === 'place' && ui.place) { e.preventDefault(); cancelBuild(ui.place.t); return; }
   if (e.key === 'Escape') { if (ui.mode) { setMode(null); ui.place = null; ui.sw = null; } else pauseMenu(); return; }
   if (e.key === 'Enter') { if (S.mode === 'online') { $('#chatBox').hidden = false; $('#chatIn').focus(); } e.preventDefault(); return; }
   if (/^[1-9]$/.test(e.key)) {

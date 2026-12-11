@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebFrontline
  * Description: Il gioco WebFrontline a pagina intera: strategia in tempo reale, con account dei giocatori, amici, sfide, classifica e partite online. La pagina del gioco non usa il tema né mostra elementi di WordPress.
- * Version: 1.1.2
+ * Version: 1.1.3
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: WebFrontline
@@ -13,7 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('WEBFRONTLINE_DIR', __DIR__ . '/game');
-define('WEBFRONTLINE_VERSION', '1.1.2'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
+define('WEBFRONTLINE_VERSION', '1.1.3'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
 const WEBFRONTLINE_ROLE = 'webfrontline_player';
 const WEBFRONTLINE_DB = 1;
 
