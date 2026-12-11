@@ -75,3 +75,4 @@ copiato da `dist/webfrontline` in `wp-content/plugins/`; le stesse prove da brow
 - Salvataggi: `savesGet/savesSet/savesPull`, `snap`, `autoSave`, `slotsHTML/slotsBind`, `screens.saves`, `slotsDialog` in `js/ui.js`.
 - Grafica: `Sprites.REAL` e `Sprites.Q` in `js/sprites.js`; le tele degli sprite hanno `q`, `lw`, `lh` (misure logiche) e
   `render.js` avvolge `ctx.drawImage`/`setTransform` per disegnarle alla misura giusta. Provare sempre anche `?real=0`.
+- `js/sprw.js` gira in un Worker e importa `util.js`, `data.js`, `sprites.js`: questi tre file non devono toccare `document`/`window` al caricamento.

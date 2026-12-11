@@ -538,3 +538,8 @@ svg.avatar, svg.avatar * { stroke: none !important; }
 .row-icon.tint svg { fill: currentColor; stroke: none; }
 .btn-ico { display: inline-block; vertical-align: -3px; margin-right: 4px; }
 .btn-ico svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* ---------- prestazioni: in partita niente vetro sfocato ----------
+   La sfocatura dietro ai pannelli va ricalcolata a ogni fotogramma perché sotto c'è il campo che si muove:
+   in partita i pannelli sono scuri e quasi pieni, senza sfocatura. Nei menù resta. */
+#hud .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(22, 24, 30, .92); }

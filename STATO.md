@@ -137,6 +137,14 @@ minuti nel browser senza errori, telefono in orizzontale.
   `webfrontline_save_*`); all'uscita dall'account il dispositivo si pulisce. I replay hanno una schermata a parte e
   restano sul dispositivo. La vecchia lista `wf.saves` viene travasata nei primi slot.
 
+- **Prestazioni** (dicembre 2026): gli sprite definitivi della grafica realistica si preparano in un processo a parte
+  (`js/sprw.js`, uno o due Worker che ricaricano `sprites.js`); il gioco disegna subito una versione veloce a densità 1
+  e la sostituisce quando arriva quella buona (`lazy()` in fondo a `sprites.js`). Senza Worker (pagina da file) si
+  generano qui entro 5 ms per fotogramma (`Sprites.tick`). Inoltre: tetto ai pixel della tela (`MAXPIX`), nitidezza
+  automatica sulla media di 1,5 s (sotto 42 fps), grana del terreno senza fusione «overlay», niente vetro sfocato
+  nei pannelli in partita, battaglia dietro ai menù a mezza risoluzione e un fotogramma su due, densità 2 sugli
+  schermi normali (3 solo sui retina). Misura (senza scheda grafica, 4 giocatori al minuto 6): da 32 a 50 fps.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

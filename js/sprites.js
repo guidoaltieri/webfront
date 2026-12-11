@@ -5,7 +5,10 @@
    Edifici in vista 3/4 con tetto, facciata, dettagli e colori della squadra. Cache per tipo/colore/direzione. */
 
 const Sprites = (() => {
-  const cache = new Map();
+  // la chiave comprende la densità con cui lo sprite è stato disegnato (QC): la versione veloce e quella definitiva
+  // dello stesso sprite convivono
+  const store = new Map();
+  const cache = { get: k => store.get(QC + ':' + k), set: (k, v) => store.set(QC + ':' + k, v) };
   // PROVA «grafica realistica» (?real=1): gli stessi modelli 3D disegnati a tripla definizione, con ombreggiatura
   // continua, riflessi, ombre morbide e senza contorni da pixel art. Le tele restano «logiche»: c.q dice di quanto
   // sono più fitte, c.lw/c.lh sono le misure in pixel di gioco.
@@ -16,8 +19,14 @@ const Sprites = (() => {
     try { return (JSON.parse(localStorage.getItem('wf.prefs') || '{}').gfx || 'real') !== 'pixel'; } catch (e) { return true; }
   })();
   // sui dispositivi a tocco gli sprite si generano a densità 2 (più svelti da preparare), altrove a 3
-  const Q = !REAL ? 1 : (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2 : 3);
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // (nel processo a parte la densità arriva dall'indirizzo: ?q=)
+  const Q = !REAL ? 1 : (() => {
+    const m = /[?&]q=([123])/.exec(location.search); if (m) return +m[1];
+    const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+    return touch || (self.devicePixelRatio || 1) < 1.5 ? 2 : 3;
+  })();
+  let QC = Q;   // densità con cui si sta disegnando adesso
+  const mk = (w, h) => { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const mix = (a, b, t) => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
   const css = (c, a = 1) => a === 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const W = [255, 255, 255], K = [0, 0, 0];
@@ -163,7 +172,7 @@ const Sprites = (() => {
   }
   // disegna i solidi su una tela W×H; il punto a terra (0,0) del modello cade nel pixel (ax, ay); ang = rotazione
   function render3(prims, LW, LH, ax, ay, ang, pal, fr = 0, out) {
-    const W = LW * Q, H = LH * Q;
+    const W = LW * QC, H = LH * QC;
     const cv = out || mk(W, H), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), D = img.data;
     const ca = Math.cos(ang), sa = Math.sin(ang);
     const toM = (x, y) => [ca * x + sa * y, -sa * x + ca * y];
@@ -175,7 +184,7 @@ const Sprites = (() => {
     const VW = norm3([1, 1, 1]), HV = norm3([LV[0] + VW[0], LV[1] + VW[1], LV[2] + VW[2]]);
     const grain = (x, y, z) => { let n = (Math.floor(x * 2.3) * 374761393 + Math.floor(y * 2.3) * 668265263 + Math.floor(z * 2.3) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const sx = (px + 0.5) / Q - ax, sy = (py + 0.5) / Q - ay, gx = sy + sx / 2, gy = sy - sx / 2;
+      const sx = (px + 0.5) / QC - ax, sy = (py + 0.5) / QC - ay, gx = sy + sx / 2, gy = sy - sx / 2;
       const m = toM(gx + T0, gy + T0), o = [m[0], m[1], T0];
       const h = trace(prims, o, dir);
       if (!h) continue;
@@ -221,7 +230,7 @@ const Sprites = (() => {
       if (REAL) {
         // ombra d'angolo: dove un pezzo più vicino copre questo, nei dintorni, il fondo si scurisce (senza linee nette)
         let occ = 0;
-        for (const q of [k - Q, k + Q, k - W * Q, k + W * Q, k - Q * 2, k - W * Q * 2]) if (q >= 0 && q < N && id[q] >= 0 && dep[q] < dep[k] - 1.2) occ++;
+        for (const q of [k - QC, k + QC, k - W * QC, k + W * QC, k - QC * 2, k - W * QC * 2]) if (q >= 0 && q < N && id[q] >= 0 && dep[q] < dep[k] - 1.2) occ++;
         f = 1 - occ * 0.07;
         // bordo dello sprite: un filo più scuro e sfumato, per staccarlo dal terreno senza contorno
         const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1 || id[k - 1] < 0 || id[k + 1] < 0 || id[k - W] < 0 || id[k + W] < 0;
@@ -235,23 +244,23 @@ const Sprites = (() => {
       D[o] = rgb[k * 3] * f; D[o + 1] = rgb[k * 3 + 1] * f; D[o + 2] = rgb[k * 3 + 2] * f; D[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    cv.ax = ax; cv.ay = ay; cv.q = Q; cv.lw = LW; cv.lh = LH;
+    cv.ax = ax; cv.ay = ay; cv.q = QC; cv.lw = LW; cv.lh = LH;
     return cv;
   }
   // ombra sul terreno: dal punto a terra verso il sole, se si incontra un solido
   function shadow3(prims, LW, LH, ax, ay, ang) {
-    const W = LW * Q, H = LH * Q;
+    const W = LW * QC, H = LH * QC;
     let cv = mk(W, H), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), D = img.data;
     const ca = Math.cos(ang), sa = Math.sin(ang), toM = (x, y) => [ca * x + sa * y, -sa * x + ca * y];
     const lm = toM(LV[0], LV[1]), Lm = [lm[0], lm[1], LV[2]];
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const sx = (px + 0.5) / Q - ax, sy = (py + 0.5) / Q - ay, m = toM(sy + sx / 2, sy - sx / 2);
+      const sx = (px + 0.5) / QC - ax, sy = (py + 0.5) / QC - ay, m = toM(sy + sx / 2, sy - sx / 2);
       if (!trace(prims, [m[0], m[1], 0.05], Lm, true)) continue;
       const o = (py * W + px) * 4; D[o] = 8; D[o + 1] = 10; D[o + 2] = 28; D[o + 3] = REAL ? 120 : 96;
     }
     ctx.putImageData(img, 0, 0);
-    if (REAL) { const c2 = mk(W, H), x2 = c2.getContext('2d'); x2.filter = 'blur(' + (Q * 0.8) + 'px)'; x2.drawImage(cv, 0, 0); cv = c2; }   // ombra morbida
-    cv.ax = ax; cv.ay = ay; cv.q = Q; cv.lw = LW; cv.lh = LH;
+    if (REAL) { const c2 = mk(W, H), x2 = c2.getContext('2d'); x2.filter = 'blur(' + (QC * 0.8) + 'px)'; x2.drawImage(cv, 0, 0); cv = c2; }   // ombra morbida
+    cv.ax = ax; cv.ay = ay; cv.q = QC; cv.lw = LW; cv.lh = LH;
     return cv;
   }
 
@@ -636,7 +645,7 @@ const Sprites = (() => {
     c = render3(prims, W, H, D.ax, D.ay, 0, palOf(ci), fr);
     if (dmg) {
       const x = c.getContext('2d');
-      x.save(); x.scale(Q, Q);
+      x.save(); x.scale(QC, QC);
       x.globalCompositeOperation = 'source-atop';
       x.fillStyle = 'rgba(30,20,10,.25)'; x.fillRect(0, 0, W, H);
       const r = mulberry32(hashStr(t));
@@ -644,7 +653,7 @@ const Sprites = (() => {
       x.globalCompositeOperation = 'source-over';
       x.restore();
     }
-    let ac = c; if (Q > 1) { ac = mk(W, H); ac.getContext('2d').drawImage(c, 0, 0, W, H); }
+    let ac = c; if (QC > 1) { ac = mk(W, H); ac.getContext('2d').drawImage(c, 0, 0, W, H); }
     const A = ac.getContext('2d').getImageData(0, 0, W, H).data;
     c.A = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) c.A[i] = A[i * 4 + 3];
     c.top = 0; while (c.top < H - 1) { let f = false; for (let i = 0; i < W; i++) if (A[(c.top * W + i) * 4 + 3] > 60) { f = true; break; } if (f) break; c.top++; }
@@ -719,7 +728,7 @@ const Sprites = (() => {
     return c;
   }
   const iconURL = new Map();
-  function iconSrc(t, ci) { const k = t + '|' + ci; if (!iconURL.has(k)) iconURL.set(k, icon(t, ci).toDataURL()); return iconURL.get(k); }
+  function iconSrc(t, ci) { const k = t + '|' + ci; if (!iconURL.has(k)) { const q0 = QC; QC = Math.min(Q, 2); try { iconURL.set(k, icon(t, ci).toDataURL()); } finally { QC = q0; } } return iconURL.get(k); }
 
   /* ---------- casse, mine ---------- */
   function crate() {
@@ -761,5 +770,47 @@ const Sprites = (() => {
     cache.set(key, c); return c;
   }
 
-  return { REAL, Q, tree, body, shadow, bshadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, ISO, SMOKE, SIZE };
+  /* ---------- sprite definitivi fuori dal filo del gioco ----------
+     Nella grafica realistica uno sprite costa da 20 a 90 ms: prepararlo mentre si gioca fa scattare l'immagine.
+     Quindi il gioco disegna subito una versione veloce (densità 1) e chiede quella definitiva a un processo a parte
+     (js/sprw.js, che ricarica questo stesso file); quando arriva la sostituisce. Senza processo (pagina aperta da
+     file, browser vecchio) si prepara qui, ma solo entro un tempo massimo per fotogramma (tick). */
+  const RAW = { body, shadow, bshadow, turret, inf, building, tree };
+  const hi = new Map(), asked = new Set(), queue = [];
+  let workers = null, budget = 0;
+  function startWorkers() {
+    workers = [];
+    if (Q < 2 || typeof Worker === 'undefined' || typeof document === 'undefined' || typeof OffscreenCanvas === 'undefined' || location.protocol === 'file:') return;
+    try {
+      const me = [...document.scripts].map(x => x.src).find(u => /\/sprites\.js(\?|$)/.test(u)); if (!me) return;
+      const v = (me.split('?')[1] || '');
+      const n = (navigator.hardwareConcurrency || 2) > 4 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(me.replace(/sprites\.js.*$/, 'sprw.js') + '?real=1&q=' + Q + (v ? '&' + v : ''));
+        w.busy = false;
+        w.onmessage = e => { w.busy = false; const m = e.data; if (m.bmp) hi.set(m.k, Object.assign(m.bmp, m.props)); pump(); };
+        w.onerror = () => { workers = workers.filter(x => x !== w); try { w.terminate(); } catch (e) { /* niente */ } };
+        workers.push(w);
+      }
+    } catch (e) { workers = []; }
+  }
+  function pump() { for (const w of workers) { if (w.busy) continue; const j = queue.pop(); if (!j) return; w.busy = true; w.postMessage(j); } }   // le richieste più recenti per prime
+  function lazy(name) {
+    const raw = RAW[name];
+    if (Q < 2 || typeof document === 'undefined') return raw;
+    return function (a0, a1, a2, a3, a4) {
+      const k = name + '|' + a0 + '|' + a1 + '|' + (name === 'tree' ? a2 : a2 + '|' + a3 + '|' + a4);
+      const h = hi.get(k); if (h) return h;
+      if (!workers) startWorkers();
+      if (workers.length) {
+        if (!asked.has(k)) { asked.add(k); queue.push({ k, name, a: [a0, a1, a2, a3, a4] }); pump(); }
+      } else if (budget > 0) {
+        const t = performance.now(), c = raw(a0, a1, a2, a3, a4); budget -= performance.now() - t; hi.set(k, c); return c;
+      }
+      QC = 1; try { return raw(a0, a1, a2, a3, a4); } finally { QC = Q; }
+    };
+  }
+  const L = {}; for (const n in RAW) L[n] = lazy(n);
+  function tick(ms) { budget = ms; }
+  return { REAL, Q, RAW, tick, clear: () => store.clear(), tree: L.tree, body: L.body, shadow: L.shadow, bshadow: L.bshadow, turret: L.turret, inf: L.inf, building: L.building, hasTurret, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, ISO, SMOKE, SIZE };
 })();

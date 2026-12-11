@@ -41,19 +41,19 @@ const Renderer = (() => {
   const REAL = Sprites.REAL;
   let RS = 1, grainPat = null;
   // nitidezza automatica (solo grafica realistica): se i fotogrammi sono lenti la tela si disegna a risoluzione più bassa
-  let rq = 1, slowT = 0, fastT = 0;
+  let rq = 1, accT = 0, accN = 0, lowQ = false;
+  const MAXPIX = 2600000;   // oltre, la tela costa troppo anche a una buona scheda grafica (schermi 4K, retina grandi)
   function init(canvas) {
     cv = canvas; ctx = cv.getContext('2d');
     if (REAL) {
       cv.style.imageRendering = 'auto';
       const st = ctx.setTransform.bind(ctx), di = ctx.drawImage.bind(ctx);
       ctx.setTransform = (a, b, c, d, e, f) => st(a * RS, b * RS, c * RS, d * RS, e * RS, f * RS);
-      ctx.drawImage = (im, ...r) => {
-        const q = im.q || 1;
-        if (q === 1) return di(im, ...r);
-        if (r.length === 2) return di(im, r[0], r[1], im.width / q, im.height / q);
-        if (r.length === 4) return di(im, ...r);
-        return di(im, r[0] * q, r[1] * q, r[2] * q, r[3] * q, r[4], r[5], r[6], r[7]);
+      ctx.drawImage = function (im, a, b, c, d, e, f, g2, h) {
+        const q = im.q || 1, n = arguments.length;
+        if (n === 3) return q === 1 ? di(im, a, b) : di(im, a, b, im.width / q, im.height / q);
+        if (n === 5) return di(im, a, b, c, d);
+        return q === 1 ? di(im, a, b, c, d, e, f, g2, h) : di(im, a * q, b * q, c * q, d * q, e, f, g2, h);
       };
     }
     resize();
@@ -63,10 +63,10 @@ const Renderer = (() => {
     const dpr = 1;
     const W = Math.max(320, window.innerWidth), H = Math.max(240, window.innerHeight);
     cam.w = Math.ceil(W / cam.zoom * dpr); cam.h = Math.ceil(H / cam.zoom * dpr);
-    RS = REAL ? Math.max(1, cam.zoom * Math.min(2, window.devicePixelRatio || 1) * rq) : 1;
+    RS = REAL ? Math.max(1, Math.min(cam.zoom * Math.min(2, window.devicePixelRatio || 1) * rq * (lowQ ? 0.5 : 1), Math.sqrt(MAXPIX / (cam.w * cam.h)))) : 1;
     cv.width = Math.ceil(cam.w * RS); cv.height = Math.ceil(cam.h * RS);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    ctx.imageSmoothingEnabled = REAL; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = REAL; ctx.imageSmoothingQuality = 'medium';
     clampCam();
   }
   // il centro della visuale è in coordinate dello schermo: si rimette lì dopo il cambio (centerOn vuole coordinate
@@ -552,9 +552,11 @@ const Renderer = (() => {
   const dir8 = f => ((f + 2) >> 2) & 7;
   const lerp = (a, b, t) => a + (b - a) * t;
   function frame(alpha, dt) {
+    Sprites.tick(5);
     if (REAL && dt > 0 && dt < 0.5) {
-      if (dt > 1 / 28) { slowT += dt; fastT = 0; } else { fastT += dt; if (fastT > 1) slowT = 0; }
-      if (slowT > 1.5 && rq > 0.34) { rq = rq > 0.7 ? 0.67 : rq > 0.5 ? 0.5 : 0.33; slowT = 0; resize(); }
+      // media su un secondo e mezzo: sotto i 42 fotogrammi al secondo la tela scende di un gradino
+      accT += dt; accN++;
+      if (accT > 1.5) { if (!lowQ && accN / accT < 42 && rq > 0.34) { rq = rq > 0.7 ? 0.67 : rq > 0.5 ? 0.5 : 0.33; resize(); } accT = 0; accN = 0; }
     }
     if (!g) return;
     time += dt;
@@ -577,12 +579,12 @@ const Renderer = (() => {
       // il terreno ingrandito è morbido: sopra va una grana fitta (erba, sabbia, ghiaia) ancorata al suolo
       if (!grainPat) {
         const gc = document.createElement('canvas'); gc.width = gc.height = 256; const gx = gc.getContext('2d'), im = gx.createImageData(256, 256), r = mulberry32(77);
-        for (let i = 0; i < 256 * 256; i++) { const v = 128 + (r() - 0.5) * 120 + (r() < 0.04 ? (r() - 0.5) * 160 : 0); im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+        for (let i = 0; i < 256 * 256; i++) { const v = (r() - 0.5) * 120 + (r() < 0.04 ? (r() - 0.5) * 160 : 0), c = v > 0 ? 255 : 0; im.data[i * 4] = c; im.data[i * 4 + 1] = c; im.data[i * 4 + 2] = c; im.data[i * 4 + 3] = Math.min(255, Math.abs(v) * 0.75); }   // chiaro o scuro semitrasparente: niente fusioni costose
         gx.putImageData(im, 0, 0); grainPat = ctx.createPattern(gc, 'repeat');
       }
       const w0 = toW(ox, oy), w1 = toW(ox + cam.w, oy), w2 = toW(ox, oy + cam.h), w3 = toW(ox + cam.w, oy + cam.h);
       const ax0 = Math.max(0, Math.min(w0.x, w1.x, w2.x, w3.x)), ay0 = Math.max(0, Math.min(w0.y, w1.y, w2.y, w3.y)), ax1 = Math.min(g.W * CELL, Math.max(w0.x, w1.x, w2.x, w3.x)), ay1 = Math.min(g.H * CELL, Math.max(w0.y, w1.y, w2.y, w3.y));
-      ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.5;
+      ctx.save(); ctx.globalAlpha = 0.5;
       ctx.scale(1 / 3, 1 / 3); ctx.fillStyle = grainPat; ctx.fillRect(ax0 * 3, ay0 * 3, (ax1 - ax0) * 3, (ay1 - ay0) * 3);
       ctx.restore();
     }
@@ -662,7 +664,7 @@ const Renderer = (() => {
     drawFx(dt);
     // nebbia (a terra)
     GT();
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(fogBig, 0, 0, fogBig.width, fogBig.height, -CELL, -CELL, (g.W + 2) * CELL, (g.H + 2) * CELL);
     ctx.imageSmoothingEnabled = REAL;
     // bordo mappa
@@ -1078,6 +1080,7 @@ const Renderer = (() => {
   function miniToWorld(mx, my) { const k = minimap.k || 1; return toW((mx - (minimap.x0 || 0)) / k * CELL, (my - (minimap.y0 || 0)) / k * CELL); }
 
   return {
+    setLow(v) { if (lowQ !== !!v) { lowQ = !!v; accT = accN = 0; resize(); } },
     init, resize, setGame, setReveal, setPlayer, frame, consume, centerOn, pan, screenToWorld, minimap, miniToWorld, setZoom, toS, toW, onScreen, pick, depthSort,
     cam, ui, settings, canSee, visibleCell, get vis() { return vis; }, get seen() { return seen; }, get me() { return me; },
   };

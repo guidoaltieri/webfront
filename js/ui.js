@@ -1711,16 +1711,17 @@ $('#chatIn').addEventListener('keydown', e => {
 });
 
 /* ---------- ciclo principale ---------- */
-let lastT = performance.now();
+let lastT = performance.now(), demoSkip = false, demoAcc = 0;
 function frame(now) {
   requestAnimationFrame(frame);   // prima di tutto: un errore in un fotogramma non deve fermare il gioco
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   try {
     if (S) {
       S.update(dt * 1000);
-      if (app.game) gameFrame(dt);
-      else demoFrame(dt);
-      Renderer.frame(S.alpha, dt);
+      // dietro ai menù la battaglia è sfocata dal vetro: basta mezza risoluzione e un fotogramma su due
+      Renderer.setLow(!app.game);
+      if (app.game) { gameFrame(dt); Renderer.frame(S.alpha, dt); }
+      else { demoFrame(dt); demoSkip = !demoSkip; demoAcc += dt; if (!demoSkip) { Renderer.frame(S.alpha, demoAcc); demoAcc = 0; } }
     }
     SFX.music(app.game ? 'battle' : 'menu');
   } catch (e) { if (!frame.err) { frame.err = 1; console.error(e); setTimeout(() => { frame.err = 0; }, 5000); } }
