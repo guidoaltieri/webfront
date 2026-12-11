@@ -109,6 +109,21 @@ minuti nel browser senza errori, telefono in orizzontale.
   (`donateDialog`: testo «gratis e resta gratis», «Dona con PayPal» apre il link in un'altra scheda, «Non ora»).
   Un solo campo «Donazioni» nelle impostazioni del plugin (opzione `donate`); in Node `DONATE_URL`. Paragrafo
   nell'informativa privacy.
+- **Email come in WebSoccer.** Email facoltativa sull'account (`email` in registrazione, `api/account/email` con la
+  password; solo `me` la restituisce), preferenza `mail` in `api/profile`. `invite`: se l'invitato ha un'email, non ha
+  spento gli avvisi e non è online parte l'email (`inviteMail` in server.js = `wcq_invite_mail` in sync.php: **stesso
+  HTML, cambiare entrambi**), link `?partita=CODICE`; limiti: 1/ora dalla stessa persona, 6/giorno a testa, 30/ora per
+  chi invita; la risposta `invited` porta `mail: true`. `api/password/forgot` e `password/reset` (link `?reset=`, 1 ora,
+  usa e getta, chiude tutte le sessioni). `config.mail` dice se il sito manda email.
+  Plugin: `webfrontline_mail` (mittente «WebFrontline», campo «Mittente delle email»); con la risposta veloce
+  (`rt.php`, niente `wp_mail`) l'invito va nella coda `webfrontline_mailq`, svuotata alla prima richiesta normale e dal
+  cron; il gioco manda comunque gli inviti dalla strada normale (`net.js`). Node: client SMTP in server.js, `MAIL_LOG=1`
+  per le prove. Nel gioco: campo email in registrazione, «Password dimenticata?», Account → «Email e avvisi».
+  Provato su Node e WordPress (22–24 controlli: invio, limiti, avvisi spenti, online, cambio email, recupero password,
+  coda). Non provato: invio vero con un server di posta.
+- **Icona nuova** (carro giallo sulla linea del fronte blu/rossa): `tools/icon.html` la disegna su griglia 32×32,
+  `tools/make-icons.mjs` (Playwright) salva `img/favicon.ico`, `favicon-32.png`, `icon-180.png` (iPhone), `icon-192.png`,
+  `icon-512.png`. Usata anche nell'intestazione dell'email.
 
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).

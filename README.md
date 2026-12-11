@@ -77,5 +77,15 @@ il plugin si cancellano stanze, tabella dei turni e impostazioni.
 del gioco compare la voce «Sostieni WebFrontline», che spiega che il gioco è gratuito e apre PayPal in un'altra
 scheda. Senza link la voce non c'è.
 
+**Email**: chi vuole può collegare un'email all'account (alla registrazione o da Account → «Email e avvisi»). Serve
+per ricevere l'**invito a una partita** quando non si ha il gioco aperto (email con grafica, pulsante «Entra in
+battaglia» e codice della partita) e per la **password dimenticata** (link valido un'ora). Pochi messaggi: uno all'ora
+dalla stessa persona, al massimo 6 al giorno; si spengono da «Email per gli inviti». In WordPress partono con la posta
+del sito, dal mittente scelto in Impostazioni → WebFrontline; con Node serve un server SMTP (`SMTP_HOST`, `SMTP_PORT`,
+`SMTP_SECURE=1`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) e `PUBLIC_URL` con l'indirizzo del sito.
+
+**Icone**: `img/` contiene favicon e icone per telefoni (192, 512 e 180 per iPhone); si rifanno con
+`node tools/make-icons.mjs` dal disegno in `tools/icon.html`.
+
 Opzioni del server Node: `REGISTRATION=open|invite|closed`, `INVITE_CODES=AAAA-BBBB,…`, `PRIVACY_OWNER`,
 `PRIVACY_EMAIL`, `DONATE_URL`.

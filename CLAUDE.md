@@ -34,8 +34,9 @@ serve `tools/`: per queste pagine usare un server statico qualsiasi sulla cartel
 | `js/avatars.js` | `Avatars`: 24 avatar 16×16 disegnati dal codice (SVG) |
 | `js/net.js` | `Net`: trasporto a richieste HTTP (`POST api/sync`, vedi «Online»), `Session` (local/online/replay, turni, avanzamento veloce per caricamenti e rientri), `zip`/`unzip` |
 | `js/ui.js` | menù (`screens`), schermaglia, lobby e stanze, replay/salvataggi (localStorage `wf.*`), classifica, impostazioni, aiuto; in partita barra laterale, comandi da mouse/tastiera/tocco (a tocco: `body.touch`, barra contestuale `updateTouchBar`, riquadro tenendo premuto), tutorial (`TUT`, `startTutorial`), chat, pausa, fine |
-| `server.js` | file statici con `?v=BUILD`, API account e giocatori (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `account/password`, `profile`, `players`, `friend`, `ranking`) e `api/sync` (stanze, turni, chat, pausa, rientro, risultati, inviti, presenza). **Niente WebSocket.** |
+| `server.js` | file statici con `?v=BUILD`, API account e giocatori (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `account/password`, `account/email`, `password/forgot`, `password/reset`, `profile`, `players`, `friend`, `ranking`) e `api/sync` (stanze, turni, chat, pausa, rientro, risultati, inviti, presenza). **Niente WebSocket.** |
 | `wordpress/` | plugin: `webfrontline.php` (impostazioni, inviti, instradamento, API account), `sync.php` (**copia in PHP della parte in tempo reale di `server.js`: se si cambia uno, cambiare l'altro**), `rt.php` (risposta veloce: carica WordPress con SHORTINIT), `uninstall.php` |
+| `tools/icon.html`, `tools/make-icons.mjs` | disegno dell'icona e creazione dei PNG/ICO in `img/` (serve Playwright; i file prodotti stanno nel repository) |
 | `tools/build-wp.mjs` | crea `dist/webfrontline/` e `dist/webfrontline-wordpress.zip` (`dist/` non va nel repository) |
 
 ## Online

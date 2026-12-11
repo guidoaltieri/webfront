@@ -40,6 +40,58 @@ function wcq_umeta_set($id, $k, $v) {
     else $wpdb->insert($wpdb->usermeta, ['user_id' => $id, 'meta_key' => $k, 'meta_value' => maybe_serialize($v)]);
     wp_cache_delete($id, 'user_meta');
 }
+/* ---------- email degli inviti: stesso testo e stessa grafica del server Node (inviteMail) ---------- */
+function wcq_invite_mail($from, $room, $code, $base) {
+    $link = $base . (strpos($base, '?') === false ? '?' : '&') . 'partita=' . $code;
+    $icon = rtrim($base, '/') . '/img/icon-192.png';
+    $title = "$from ti ha invitato a una partita";
+    $line = "ti aspetta nella partita «{$room}» su WebFrontline.";
+    $how = 'Entra nel gioco con il tuo account: se la partita è ancora aperta ci entri subito, altrimenti lo trovi tra i giocatori e puoi sfidarlo tu.';
+    $btn = 'Entra in battaglia';
+    $why = 'Ricevi questa email perché hai collegato questo indirizzo al tuo account WebFrontline. Per non ricevere più gli avvisi degli inviti: nel gioco, Account → «Email per gli inviti».';
+    $text = "$title\n\n$from $line\n$how\n\n$link\n\n--\n$why\n";
+    $e = function ($x) { return htmlspecialchars((string) $x, ENT_QUOTES, 'UTF-8'); };
+    $font = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+    $html = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $e($title) . '</title></head>
+<body style="margin:0;padding:0;background:#e6e9ee">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6e9ee"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.12)">
+<tr><td align="center" bgcolor="#1f2a3a" style="padding:34px 20px 28px;background:#1f2a3a;background-image:repeating-linear-gradient(135deg,#223046 0,#223046 26px,#1c2636 26px,#1c2636 52px);border-bottom:4px solid #e84a32">
+<img src="' . $e($icon) . '" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px;margin:0 auto 14px;image-rendering:pixelated">
+<div style="font-family:\'Courier New\',Courier,monospace;font-size:30px;line-height:34px;font-weight:bold;letter-spacing:4px;text-shadow:3px 3px 0 #0d131c"><span style="color:#5b8fe8">WEB</span><span style="color:#e84a32">FRONTLINE</span></div>
+<div style="' . $font . ';font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale in pixel art</div></td></tr>
+<tr><td align="center" style="padding:30px 28px 8px;' . $font . ';color:#1e1e22">
+<div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; Invito</div>
+<h1 style="margin:10px 0 12px;font-size:23px;line-height:30px;font-weight:800;color:#1e1e22">' . $e($title) . '</h1>
+<p style="margin:0 0 6px;font-size:16px;line-height:24px;color:#3d3d44"><b>' . $e($from) . '</b> ' . $e($line) . '</p>
+<p style="margin:0;font-size:15px;line-height:23px;color:#6b6b73">' . $e($how) . '</p></td></tr>
+<tr><td align="center" style="padding:22px 28px 8px"><a href="' . $e($link) . '" style="display:inline-block;background:#3a6ac0;color:#ffffff;' . $font . ';font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;padding:14px 34px;border-radius:999px">' . $e($btn) . ' &rarr;</a></td></tr>
+<tr><td align="center" style="padding:6px 28px 28px;' . $font . ';font-size:13px;line-height:20px;color:#6b6b73">Codice della partita: <b style="font-family:\'Courier New\',Courier,monospace;font-size:15px;letter-spacing:2px;color:#1e1e22">' . $e($code) . '</b></td></tr>
+<tr><td align="center" style="padding:16px 28px 22px;background:#f5f6f8;border-top:1px solid #e1e4e9;' . $font . ';font-size:12px;line-height:18px;color:#8a8a92">' . $e($why) . '</td></tr>
+</table></td></tr></table></body></html>';
+    return ['subject' => 'WebFrontline: ' . $title, 'text' => $text, 'html' => $html];
+}
+// contatori a tempo per non mandare troppe email (transient: funzionano anche con il caricamento minimo di WordPress)
+function wcq_mail_count($k) { return (int) get_transient('webfrontline_mc_' . md5($k)); }
+function wcq_mail_mark($k, $ttl) { set_transient('webfrontline_mc_' . md5($k), wcq_mail_count($k) + 1, $ttl); }
+// avviso per email a chi è stato invitato: solo se ha collegato un'email, non l'ha spento e non ha il gioco aperto; pochi
+// messaggi: uno all'ora dalla stessa persona, 6 al giorno a testa, 30 l'ora per chi invita.
+// Con la risposta veloce (rt.php) WordPress non ha caricato la posta: l'email va in coda e parte alla prima richiesta normale.
+function wcq_notify_invite($fromId, $toId, $room, $code) {
+    $toId = (int) $toId; $email = (string) wcq_umeta($toId, 'webfrontline_email');
+    if ($email === '' || wcq_umeta($toId, 'webfrontline_mail_off') || wcq_is_online($toId)) return false;
+    $k = 'ch:' . (int) $fromId . '>' . $toId;
+    if (wcq_mail_count($k) || wcq_mail_count('to:' . $toId) >= 6 || wcq_mail_count('from:' . (int) $fromId) >= 30) return false;
+    wcq_mail_mark($k, 3600); wcq_mail_mark('to:' . $toId, 86400); wcq_mail_mark('from:' . (int) $fromId, 3600);
+    $job = ['to' => $toId, 'from' => wcq_login($fromId), 'room' => (string) $room, 'code' => (string) $code, 'at' => time()];
+    if (function_exists('webfrontline_send_invite_mail')) { webfrontline_send_invite_mail($job); return true; }
+    if (!wcq_lock('mailq')) return false;
+    wp_cache_delete('webfrontline_mailq', 'options');
+    $q = get_option('webfrontline_mailq'); $q = is_array($q) ? $q : [];
+    $q[] = $job; update_option('webfrontline_mailq', array_slice($q, -50), false);
+    wcq_unlock('mailq');
+    return true;
+}
 function wcq_avatar_of($id) { $a = wcq_umeta($id, 'webfrontline_avatar'); return $a ? (string) $a : null; }
 function wcq_table() { global $wpdb; return $wpdb->prefix . 'webfrontline_turns'; }
 // nome utente dall'id (senza le funzioni "pluggable" di WordPress, che con SHORTINIT non ci sono)
@@ -438,7 +490,9 @@ function wcq_message(&$ctx, $m, $raw) {
             $list = array_values(array_filter($list, function ($x) use ($code, $now) { return $x['code'] !== $code && $now - $x['at'] < WCQ_INVITE_MS; }));
             $list[] = ['code' => $code, 'from' => $uid, 'name' => $ctx['name'], 'av' => wcq_avatar_of($ctx['id']), 'room' => $r['name'], 'at' => $now];
             set_transient('webfrontline_inv_' . $other, array_slice($list, -5), 300);
-            $say(['t' => 'invited', 'name' => wcq_login($other), 'online' => wcq_umeta($other, 'webfrontline_online_hidden') ? null : wcq_is_online($other)]);
+            $hid = (bool) wcq_umeta($other, 'webfrontline_online_hidden');
+            $mailed = wcq_notify_invite($ctx['id'], $other, $r['name'], $code);   // non ha il gioco aperto: lo avvisa l'email (se l'ha collegata)
+            $say(['t' => 'invited', 'name' => wcq_login($other), 'online' => $hid ? null : wcq_is_online($other), 'mail' => !$hid && $mailed]);
             break;
         }
     }

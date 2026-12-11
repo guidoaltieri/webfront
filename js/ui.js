@@ -227,15 +227,18 @@ screens.auth = mode => {
         <label class="row entry-row"><span class="lbl">Nome utente</span><input class="entry" name="username" autocomplete="username" maxlength="20" autocapitalize="off"></label>
         <label class="row entry-row"><span class="lbl">Password${reg ? ' (almeno 8 caratteri)' : ''}</span><input class="entry" type="password" name="password" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="200"></label>
         ${reg ? `<label class="row entry-row"><span class="lbl">Ripeti la password</span><input class="entry" type="password" name="password2" autocomplete="new-password" maxlength="200"></label>
+        ${mailOn() ? `<label class="row entry-row"><span class="lbl">Email (facoltativa)</span><input class="entry" type="email" name="email" autocomplete="email" maxlength="254" placeholder="per gli inviti e per recuperare la password"></label>` : ''}
         <label class="row check-row"><input type="checkbox" name="privacy"><span class="row-text">Ho letto l’<a href="#" class="privacy-link">informativa privacy</a>, accetto le <a href="#" class="privacy-link">regole d’uso</a> e ho almeno 14 anni</span></label>` : ''}
       </div>
       <p class="form-error" id="authErr" role="alert"></p>
       <div class="start-row"><button class="btn pill suggested" type="submit" id="authBtn">${reg ? 'Crea account' : 'Accedi'}</button></div>
       <p class="center dim">${reg ? 'Hai già un account?' : 'Non hai un account?'} <a href="#" id="authSwitch">${reg ? 'Accedi' : 'Registrati'}</a></p>
+      ${!reg && mailOn() ? '<p class="center dim"><a href="#" id="authForgot">Password dimenticata?</a></p>' : ''}
     </form>`,
     bind(v) {
       const f = v.querySelector('#authForm'), err = v.querySelector('#authErr'), btn = v.querySelector('#authBtn');
       v.querySelectorAll('.privacy-link').forEach(a => a.onclick = e => { e.preventDefault(); go('privacy'); });
+      const fg = v.querySelector('#authForgot'); if (fg) fg.onclick = e => { e.preventDefault(); forgotDialog(f.username.value.trim()); };
       v.querySelector('#authSwitch').onclick = e => { e.preventDefault(); app.stack.pop(); go('auth', reg ? 'login' : 'register'); };
       setTimeout(() => (needInvite && !f.invite.value ? f.invite : f.username).focus(), 50);
       if (f.invite) f.invite.oninput = () => { let c = f.invite.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (c.length > 4) c = c.slice(0, 4) + '-' + c.slice(4); f.invite.value = c; };
@@ -247,10 +250,12 @@ screens.auth = mode => {
         if (reg && password.length < 8) return void (err.textContent = 'La password deve avere almeno 8 caratteri.');
         if (reg && password !== f.password2.value) return void (err.textContent = 'Le due password non coincidono.');
         if (reg && !f.privacy.checked) return void (err.textContent = 'Per registrarti devi accettare l’informativa privacy e le regole d’uso.');
+        const email = reg && f.email ? f.email.value.trim() : '';
+        if (email && !EMAIL_RE.test(email)) return void (err.textContent = 'Indirizzo email non valido (puoi anche lasciarlo vuoto).');
         if (!password) return void (err.textContent = 'Inserisci la password.');
         btn.disabled = true;
         try {
-          const r = await api(mode, { username, password, invite: needInvite ? f.invite.value : '', privacy: reg ? '1' : undefined, avatar: reg ? myAvatar() : undefined });
+          const r = await api(mode, { username, password, invite: needInvite ? f.invite.value : '', privacy: reg ? '1' : undefined, avatar: reg ? myAvatar() : undefined, email: reg ? email : undefined });
           app.user = r.user; app.guest = false; Net.connect(); app.stack = [{ name: 'home' }]; render(); toast('Benvenuto, ' + r.user.username + '!');
           if (reg) go('avatar', { first: true });
           afterLogin();
@@ -265,7 +270,7 @@ screens.privacy = () => {
     title: 'Privacy e regole d’uso', narrow: true,
     html: `<div class="group"><div class="group-title">Quali dati raccogliamo</div><div class="boxed-list"><div class="row"><div class="row-text">
         Per giocare da ospite non serve nulla: preferenze, replay e salvataggi restano nel tuo browser.<br><br>
-        Con un account conserviamo il <b>nome utente</b>, la <b>password in forma cifrata</b>, l’<b>avatar</b> scelto, l’elenco dei tuoi <b>amici</b> (le stelle), i <b>punti in classifica</b> e l’ora dell’ultimo collegamento, che serve a mostrare agli altri se sei online. Durante una partita online il server riceve i comandi che dai alle tue unità e i messaggi della chat della stanza: non vengono conservati dopo la fine della partita.<br><br>
+        Con un account conserviamo il <b>nome utente</b>, la <b>password in forma cifrata</b>, l’<b>avatar</b> scelto, l’elenco dei tuoi <b>amici</b> (le stelle), l’<b>email</b> se scegli di collegarla (solo per gli inviti alle partite e per recuperare la password: si toglie quando vuoi da Account), i <b>punti in classifica</b> e l’ora dell’ultimo collegamento, che serve a mostrare agli altri se sei online. Durante una partita online il server riceve i comandi che dai alle tue unità e i messaggi della chat della stanza: non vengono conservati dopo la fine della partita.<br><br>
         Usiamo un solo <b>cookie tecnico</b> per tenerti collegato; niente pubblicità, niente tracciamento, niente dati ceduti ad altri.</div></div></div></div>
       <div class="group"><div class="group-title">Donazioni (facoltative)</div><div class="boxed-list"><div class="row"><div class="row-text">
         Se c’è la voce «Sostieni WebFrontline» e scegli di donare, si apre il sito di PayPal in un’altra scheda. Il pagamento avviene lì, secondo l’informativa di PayPal: il gioco non riceve i dati della tua carta. Il titolare riceve da PayPal i dati della donazione (nome, email, importo), usati solo per la contabilità e non collegati al tuo account di gioco.</div></div></div></div>
@@ -291,9 +296,63 @@ function accountDialog() {
     { label: 'Chiudi', cls: 'suggested', fn: d => d.close() },
     { label: 'Cambia avatar', fn: d => { d.close(); go('avatar'); } },
     { label: 'Cambia password', fn: d => { d.close(); passwordDialog(); } },
+    ...(mailOn() ? [{ label: u.email ? 'Email e avvisi' : 'Collega un’email', fn: d => { d.close(); emailDialog(); } }] : []),
     { label: 'Esci dall’account', fn: d => { d.close(); doLogout(); } },
     { label: 'Elimina account', cls: 'destructive-text', fn: d => { d.close(); deleteAccountDialog(); } },
   ]);
+}
+// email: serve per gli inviti alle partite (quando non hai il gioco aperto) e per recuperare la password
+const EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[A-Za-z]{2,24}$/;
+const mailOn = () => !!(app.config && app.config.mail);
+function emailDialog() {
+  const u = app.user;
+  const d = actionsDialog(`<h2>Email e avvisi</h2><p>L’email è facoltativa: serve per <b>recuperare la password</b> e per avvisarti quando un giocatore ti <b>invita a una partita</b> mentre non hai il gioco aperto. Non la vede nessun altro.</p>
+    <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Email (vuota = nessuna)</span><input class="entry" type="email" id="emNew" autocomplete="email" maxlength="254" value="${esc(u.email || '')}"></label>
+    <label class="row entry-row"><span class="lbl">Password, per conferma</span><input class="entry" type="password" id="emPw" autocomplete="current-password"></label>
+    <div class="row"><span class="row-text"><span class="row-title">Email per gli inviti</span><div class="row-sub">Un messaggio quando ti invitano e non sei nel gioco: al massimo 6 al giorno</div></span>
+      <button class="switch${u.mail === false ? '' : ' on'}" id="emOn" type="button" aria-label="Email per gli inviti"></button></div></div><p class="form-error" id="emErr"></p>`, [
+    { label: 'Salva', cls: 'suggested', fn: async dd => {
+      const email = $('#emNew').value.trim(), err = $('#emErr');
+      if (email && !EMAIL_RE.test(email)) return void (err.textContent = 'Indirizzo email non valido.');
+      try {
+        if (email !== (u.email || '')) { const r = await api('account/email', { email, password: $('#emPw').value }); app.user = r.user; }
+        dd.close(); toast(email ? 'Email salvata' : 'Email tolta'); rerender();
+      } catch (e) { err.textContent = e.message; }
+    } },
+    { label: 'Chiudi', fn: dd => dd.close() },
+  ]);
+  d.el.querySelector('#emOn').onclick = async e => {
+    const b = e.currentTarget, on = !b.classList.contains('on');
+    try { const r = await api('profile', { mail: on }); app.user = r.user; b.classList.toggle('on', on); toast(on ? 'Riceverai gli inviti per email' : 'Niente più email per gli inviti'); } catch (x) { toast(x.message); }
+  };
+}
+function forgotDialog(name) {
+  const d = actionsDialog(`<h2>Password dimenticata</h2><p>Scrivi il tuo nome utente: se all’account è collegata un’email, ti mandiamo un link per scegliere una nuova password (vale un’ora).</p>
+    <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Nome utente</span><input class="entry" id="fgName" autocomplete="username" maxlength="20" autocapitalize="off" value="${esc(name || '')}"></label></div><p class="form-error" id="fgErr"></p>`, [
+    { label: 'Mandami il link', cls: 'suggested', fn: async dd => {
+      const n = $('#fgName').value.trim(); if (!n) return void ($('#fgErr').textContent = 'Scrivi il nome utente.');
+      try { await api('password/forgot', { username: n }); dd.close(); actionsDialog('<h2>Controlla la posta</h2><p>Se l’account esiste e ha un’email collegata, il link è in arrivo: guarda anche nella cartella dello spam.</p><p class="dim small">Se non avevi collegato un’email, la password può reimpostarla solo chi gestisce il sito.</p>', [{ label: 'Ho capito', cls: 'suggested', fn: x => x.close() }]); }
+      catch (e) { $('#fgErr').textContent = e.message; }
+    } },
+    { label: 'Annulla', fn: dd => dd.close() },
+  ]);
+  setTimeout(() => d.el.querySelector('#fgName').focus(), 50);
+}
+// arrivo dal link dell'email: ?reset=…
+function resetDialog(token) {
+  const d = actionsDialog(`<h2>Scegli una nuova password</h2><p>Dopo il cambio tutti i dispositivi dovranno accedere di nuovo.</p>
+    <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Nuova password (almeno 8 caratteri)</span><input class="entry" type="password" id="rsNew" autocomplete="new-password" maxlength="200"></label>
+    <label class="row entry-row"><span class="lbl">Ripeti la password</span><input class="entry" type="password" id="rsNew2" autocomplete="new-password" maxlength="200"></label></div><p class="form-error" id="rsErr"></p>`, [
+    { label: 'Salva la password', cls: 'suggested', fn: async dd => {
+      const pw = $('#rsNew').value, err = $('#rsErr');
+      if (pw.length < 8) return void (err.textContent = 'La password deve avere almeno 8 caratteri.');
+      if (pw !== $('#rsNew2').value) return void (err.textContent = 'Le due password non coincidono.');
+      try { await api('password/reset', { token, password: pw }); dd.close(); toast('Password cambiata: ora puoi accedere', 4); app.user = null; Net.close(); app.stack = [{ name: 'welcome' }]; render(); go('auth', 'login'); }
+      catch (e) { err.textContent = e.message; }
+    } },
+    { label: 'Annulla', fn: dd => dd.close() },
+  ], { modal: true });
+  setTimeout(() => d.el.querySelector('#rsNew').focus(), 50);
 }
 function passwordDialog() {
   const d = actionsDialog(`<h2>Cambia password</h2><p>Dopo il cambio gli altri dispositivi dovranno accedere di nuovo.</p>
@@ -710,7 +769,7 @@ Net.on(m => {
     case 'turn': if (S && S.mode === 'online') S.onTurn(m.n, m.c); break;
     case 'paused': if (S && S.mode === 'online') { S.paused = m.v; logMsg(m.v ? `Partita in pausa (${esc(m.by)}). Riprende da sola dopo 60 s.` : 'La partita riprende.'); } break;
     case 'presence': if (app.room) app.room.slots = m.slots; break;
-    case 'invited': toast(m.online === false ? `Invito mandato a ${m.name}: non è online, vale due minuti` : 'Invito mandato a ' + m.name); break;
+    case 'invited': toast(m.mail ? `${m.name} non è online: gli è arrivato l’invito per email` : m.online === false ? `Invito mandato a ${m.name}: non è online, vale due minuti` : 'Invito mandato a ' + m.name, m.mail ? 4 : undefined); break;
     case 'desync': logMsg('⚠️ Le partite dei giocatori non coincidono più (turno ' + m.n + '). Controllate di avere la stessa versione.'); break;
     case 'recorded': logMsg('Risultato registrato in classifica.'); app.ranking = null; api('me').then(r => { if (r.user && app.user) app.user = r.user; }).catch(() => {}); break;
   }
@@ -1708,10 +1767,14 @@ async function boot() {
     // link d'invito alla registrazione: ?invito=ABCD-EFGH
     const inv = new URLSearchParams(location.search).get('invito');
     if (inv) { app.inviteCode = inv.toUpperCase().slice(0, 9); history.replaceState(null, '', location.pathname); }
+    // link dell'email per la password dimenticata: ?reset=…
+    const rs = new URLSearchParams(location.search).get('reset');
+    if (rs) { app.resetToken = rs.slice(0, 200); history.replaceState(null, '', location.pathname); }
   }
   if (app.user) Net.connect();
   home();
   if (app.inviteCode && !app.user && app.server) go('auth', 'register');
+  if (app.resetToken && app.server) resetDialog(app.resetToken);
   if (app.user) afterLogin();
   else if (new URLSearchParams(location.search).get('partita') && app.server) { toast('Accedi per entrare nella partita a cui sei stato invitato', 4); go('auth', 'login'); }
   if ('serviceWorker' in navigator && !IS_FILE && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') navigator.serviceWorker.register('sw.js').catch(() => {});

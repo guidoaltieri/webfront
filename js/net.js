@@ -23,14 +23,16 @@ const Net = (() => {
     if (busy) { again = true; return; }
     busy = true; again = false;
     const out = queue, t0 = performance.now(); queue = [];
-    let j = null;
+    let j = null, slow = false;
     try {
-      const r = await fetch(fastUrl || 'api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, cur, lobby, out }) });
+      // un invito può far partire un'email: passa dalla strada normale, dove WordPress è caricato per intero
+      slow = out.some(m => m.t === 'invite');
+      const r = await fetch((!slow && fastUrl) || 'api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, cur, lobby, out }) });
       if (r.status === 401 && !fastUrl) { busy = false; close(); emit({ t: 'close' }); return; }
       if (r.ok) j = await r.json();
     } catch (e) { /* senza rete: si riprova */ }
     busy = false;
-    if (fastUrl && (!j || !Array.isArray(j.msgs))) { fastUrl = ''; queue = out.concat(queue); return plan(0); }
+    if (fastUrl && !slow && (!j || !Array.isArray(j.msgs))) { fastUrl = ''; queue = out.concat(queue); return plan(0); }
     if (!on) return;
     if (!j || !Array.isArray(j.msgs)) {
       queue = out.concat(queue).slice(-200);

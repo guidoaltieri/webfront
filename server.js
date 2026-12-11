@@ -9,6 +9,7 @@
      Le CPU girano dentro la simulazione di ogni dispositivo, quindi si mescolano liberamente con gli umani.
    Avvio:  node server.js            (porta 8090, oppure PORT=3000 node server.js; HOST=0.0.0.0 per la rete)
    Registrazioni: REGISTRATION=open (predefinito) | invite (con INVITE_CODES=ABCD-EFGH,…) | closed
+   Email (inviti e recupero password): PUBLIC_URL, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM
    Donazioni: DONATE_URL (link PayPal, https)
    Informativa privacy: PRIVACY_OWNER e PRIVACY_EMAIL (titolare e contatto)
    Dati:   cartella ./data (utenti, sessioni) – WF_DATA per cambiarla */
@@ -29,6 +30,12 @@ const SESSION_DAYS = 30;
 const REG = ['closed', 'invite'].includes(process.env.REGISTRATION) ? process.env.REGISTRATION : 'open';
 const normInvite = c => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : ''; };
 const INVITE_CODES = new Set(String(process.env.INVITE_CODES || '').split(',').map(normInvite).filter(Boolean));
+// email: SMTP_HOST, SMTP_PORT, SMTP_SECURE=1, SMTP_USER, SMTP_PASS, SMTP_FROM; MAIL_LOG=1 le scrive solo nel registro (prove)
+const PUBLIC_URL = process.env.PUBLIC_URL || `http://localhost:${PORT}/`;
+const SMTP = { host: process.env.SMTP_HOST || '', port: +process.env.SMTP_PORT || (process.env.SMTP_SECURE === '1' ? 465 : 587), secure: process.env.SMTP_SECURE === '1',
+  user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '', from: process.env.SMTP_FROM || process.env.SMTP_USER || '' };
+const MAIL_ON = !!SMTP.host || process.env.MAIL_LOG === '1';
+const EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[A-Za-z]{2,24}$/;
 // link per le donazioni (es. https://paypal.me/nome): vuoto = la voce «Sostieni WebFrontline» non compare
 const DONATE = /^https:\/\/[^\s"'<>\\]{4,300}$/.test(process.env.DONATE_URL || '') ? process.env.DONATE_URL : '';
 const PRIVACY = { owner: String(process.env.PRIVACY_OWNER || ''), email: String(process.env.PRIVACY_EMAIL || '') };
@@ -96,7 +103,101 @@ function readBody(req) {
 }
 const USER_RE = /^[A-Za-z0-9_.-]{3,20}$/;
 const AV_RE = /^[a-z0-9_-]{1,20}$/;
-const userOut = u => ({ id: u.id, username: u.username, avatar: u.avatar || null, rank: !u.rankHidden, online: !u.hideOnline, stats: u.stats || null });
+const userOut = u => ({ id: u.id, username: u.username, avatar: u.avatar || null, rank: !u.rankHidden, online: !u.hideOnline, mail: !u.mailOff, stats: u.stats || null });
+// solo per il proprio profilo: anche l'email (inviti e recupero della password)
+const meOut = u => ({ ...userOut(u), email: u.email || '' });
+
+/* ---------- email (inviti e recupero della password): client SMTP minimo con i soli moduli standard ---------- */
+function sendMail(to, subject, text, html) {
+  if (!SMTP.host) { console.log(`[email per ${to}] ${subject}\n${text}${html ? `\n[html ${html.length} caratteri]` : ''}`); return Promise.resolve(); }
+  const net = require('node:net'), tls = require('node:tls');
+  const b64 = x => Buffer.from(x, 'utf8').toString('base64');
+  const part = x => b64(x).replace(/.{1,76}/g, '$&\r\n');
+  const bound = 'wf' + crypto.randomBytes(12).toString('hex');
+  // con l'HTML: due versioni dello stesso messaggio (testo semplice e grafica), il programma di posta sceglie
+  const content = !html ? ['Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', part(text)]
+    : [`Content-Type: multipart/alternative; boundary="${bound}"`, '', `--${bound}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', part(text),
+      `--${bound}`, 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', part(html), `--${bound}--`, ''];
+  const msg = [`From: WebFrontline <${SMTP.from}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomBytes(12).toString('hex')}@${SMTP.from.split('@')[1] || 'webfrontline'}>`, 'MIME-Version: 1.0',
+    ...content].join('\r\n');
+  return new Promise((resolve, reject) => {
+    let sock = SMTP.secure ? tls.connect(SMTP.port, SMTP.host, { servername: SMTP.host }) : net.connect(SMTP.port, SMTP.host);
+    let buf = '', waiting = null;
+    const timer = setTimeout(() => { sock.destroy(); reject(new Error('SMTP: tempo scaduto')); }, 20000);
+    const onData = d => { buf += d.toString(); const lines = buf.split('\r\n'); const last = lines[lines.length - 2]; if (last && /^\d{3} /.test(last) && waiting) { const w = waiting; waiting = null; const all = buf; buf = ''; w(all); } };
+    const read = () => new Promise(r => { waiting = r; });
+    const cmd = async (line, ok) => { if (line != null) sock.write(line + '\r\n'); const r = await read(); if (!ok.test(r.slice(-200).split('\r\n').filter(Boolean).pop() || '')) throw new Error('SMTP: ' + r.trim().split('\r\n').pop()); return r; };
+    sock.on('data', onData);
+    sock.on('error', e => { clearTimeout(timer); reject(e); });
+    (async () => {
+      await cmd(null, /^220/);
+      let ehlo = await cmd('EHLO webfrontline', /^250/);
+      if (!SMTP.secure && /STARTTLS/i.test(ehlo)) {
+        await cmd('STARTTLS', /^220/);
+        sock.removeListener('data', onData);
+        sock = tls.connect({ socket: sock, servername: SMTP.host });
+        sock.on('data', onData); sock.on('error', e => { clearTimeout(timer); reject(e); });
+        await new Promise(r => sock.once('secureConnect', r));
+        ehlo = await cmd('EHLO webfrontline', /^250/);
+      }
+      if (SMTP.user) { await cmd('AUTH LOGIN', /^334/); await cmd(b64(SMTP.user), /^334/); await cmd(b64(SMTP.pass), /^235/); }
+      await cmd(`MAIL FROM:<${SMTP.from}>`, /^250/);
+      await cmd(`RCPT TO:<${to}>`, /^25[01]/);
+      await cmd('DATA', /^354/);
+      await cmd(msg.replace(/\r\n\./g, '\r\n..') + '\r\n.', /^250/);
+      sock.write('QUIT\r\n'); sock.end();
+      clearTimeout(timer); resolve();
+    })().catch(e => { clearTimeout(timer); sock.destroy(); reject(e); });
+  });
+}
+
+/* ---------- email degli inviti: stesso testo e stessa grafica nel plugin (wcq_invite_mail) ---------- */
+const escH = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function inviteMail(from, room, code) {
+  const base = PUBLIC_URL.replace(/\/?$/, '/');
+  const link = base + '?partita=' + code;
+  const title = `${from} ti ha invitato a una partita`;
+  const line = `ti aspetta nella partita «${room}» su WebFrontline.`;
+  const how = 'Entra nel gioco con il tuo account: se la partita è ancora aperta ci entri subito, altrimenti lo trovi tra i giocatori e puoi sfidarlo tu.';
+  const btn = 'Entra in battaglia';
+  const why = 'Ricevi questa email perché hai collegato questo indirizzo al tuo account WebFrontline. Per non ricevere più gli avvisi degli inviti: nel gioco, Account → «Email per gli inviti».';
+  const text = `${title}\n\n${from} ${line}\n${how}\n\n${link}\n\n--\n${why}\n`;
+  const font = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escH(title)}</title></head>
+<body style="margin:0;padding:0;background:#e6e9ee">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6e9ee"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.12)">
+<tr><td align="center" bgcolor="#1f2a3a" style="padding:34px 20px 28px;background:#1f2a3a;background-image:repeating-linear-gradient(135deg,#223046 0,#223046 26px,#1c2636 26px,#1c2636 52px);border-bottom:4px solid #e84a32">
+<img src="${escH(base)}img/icon-192.png" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px;margin:0 auto 14px;image-rendering:pixelated">
+<div style="font-family:'Courier New',Courier,monospace;font-size:30px;line-height:34px;font-weight:bold;letter-spacing:4px;text-shadow:3px 3px 0 #0d131c"><span style="color:#5b8fe8">WEB</span><span style="color:#e84a32">FRONTLINE</span></div>
+<div style="${font};font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale in pixel art</div></td></tr>
+<tr><td align="center" style="padding:30px 28px 8px;${font};color:#1e1e22">
+<div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; Invito</div>
+<h1 style="margin:10px 0 12px;font-size:23px;line-height:30px;font-weight:800;color:#1e1e22">${escH(title)}</h1>
+<p style="margin:0 0 6px;font-size:16px;line-height:24px;color:#3d3d44"><b>${escH(from)}</b> ${escH(line)}</p>
+<p style="margin:0;font-size:15px;line-height:23px;color:#6b6b73">${escH(how)}</p></td></tr>
+<tr><td align="center" style="padding:22px 28px 8px"><a href="${escH(link)}" style="display:inline-block;background:#3a6ac0;color:#ffffff;${font};font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;padding:14px 34px;border-radius:999px">${escH(btn)} &rarr;</a></td></tr>
+<tr><td align="center" style="padding:6px 28px 28px;${font};font-size:13px;line-height:20px;color:#6b6b73">Codice della partita: <b style="font-family:'Courier New',Courier,monospace;font-size:15px;letter-spacing:2px;color:#1e1e22">${escH(code)}</b></td></tr>
+<tr><td align="center" style="padding:16px 28px 22px;background:#f5f6f8;border-top:1px solid #e1e4e9;${font};font-size:12px;line-height:18px;color:#8a8a92">${escH(why)}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject: 'WebFrontline: ' + title, text, html };
+}
+// manda l'avviso se chi riceve ha un'email, non l'ha spento e non ha il gioco aperto; pochi messaggi: uno all'ora dalla
+// stessa persona, 6 al giorno a testa, 30 l'ora per chi invita
+const mailLog = new Map();   // chiave -> orari degli invii
+const mailCount = (k, ms) => { const now = Date.now(), l = (mailLog.get(k) || []).filter(t => now - t < ms); mailLog.set(k, l); return l.length; };
+const mailMark = k => { const l = mailLog.get(k) || []; l.push(Date.now()); mailLog.set(k, l); };
+function notifyInvite(from, to, room, code) {
+  if (!MAIL_ON || !to || !to.email || to.mailOff) return false;
+  if (Date.now() - (seen.get(to.id) || 0) < ONLINE_MS) return false;
+  const k = 'ch:' + from.id + '>' + to.id;
+  if (mailCount(k, 3600e3) || mailCount('to:' + to.id, 86400e3) >= 6 || mailCount('from:' + from.id, 3600e3) >= 30) return false;
+  mailMark(k); mailMark('to:' + to.id); mailMark('from:' + from.id);
+  const m = inviteMail(from.username, room, code);
+  sendMail(to.email, m.subject, m.text, m.html).catch(e => console.error('Email non inviata:', e.message));
+  return true;
+}
 const STATS0 = () => ({ games: 0, wins: 0, losses: 0, pts: 0 });
 const rankRow = u => Object.assign({ id: u.id, username: u.username, avatar: u.avatar || null }, STATS0(), u.stats || {});
 const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch (e) { return false; } };
@@ -118,6 +219,7 @@ async function serveStatic(req, res, url) {
     res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
     return res.end(html);
   }
+  if (p === '/favicon.ico') p = '/img/favicon.ico';
   if (!/^\/(js|css|img)\/[A-Za-z0-9_.-]+$/.test(p) && !['/manifest.webmanifest', '/sw.js'].includes(p)) { res.writeHead(404); return res.end('non trovato'); }
   const file = path.join(ROOT, p);
   try {
@@ -132,8 +234,8 @@ async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method !== 'GET' && !sameOrigin(req)) return send(res, 403, { error: 'Origine non valida' });
   try {
-    if (route === 'config' && req.method === 'GET') return send(res, 200, { registration: REG, build: BUILD, privacy: PRIVACY, donate: DONATE });
-    if (route === 'me' && req.method === 'GET') { const me = currentUser(req); return send(res, 200, { user: me ? userOut(me) : null }); }
+    if (route === 'config' && req.method === 'GET') return send(res, 200, { registration: REG, build: BUILD, privacy: PRIVACY, donate: DONATE, mail: MAIL_ON });
+    if (route === 'me' && req.method === 'GET') { const me = currentUser(req); return send(res, 200, { user: me ? meOut(me) : null }); }
     if (route === 'register' && req.method === 'POST') {
       if (REG === 'closed') return send(res, 403, { error: 'Registrazioni chiuse' });
       if (limited(ip)) return send(res, 429, { error: 'Troppi tentativi, riprova tra qualche minuto' });
@@ -145,11 +247,13 @@ async function api(req, res, url) {
       if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'La password deve avere almeno 8 caratteri.' });
       if (byName(name)) { failed(ip); return send(res, 409, { error: 'Questo nome utente è già in uso.' }); }
       if (!b.privacy) return send(res, 400, { error: 'Per registrarti devi accettare l’informativa privacy e le regole d’uso.' });
+      const email = String(b.email || '').trim().slice(0, 254);
+      if (email && !EMAIL_RE.test(email)) return send(res, 400, { error: 'Indirizzo email non valido (puoi anche lasciarlo vuoto).' });
       const id = crypto.randomBytes(8).toString('hex'), salt = crypto.randomBytes(16).toString('hex');
-      users[id] = { id, username: name, salt, hash: await hashPassword(pw, salt), created: Date.now(), privacy: new Date().toISOString(), avatar: AV_RE.test(String(b.avatar || '')) ? b.avatar : null, stats: STATS0() };
+      users[id] = { id, username: name, salt, hash: await hashPassword(pw, salt), created: Date.now(), privacy: new Date().toISOString(), avatar: AV_RE.test(String(b.avatar || '')) ? b.avatar : null, stats: STATS0(), ...(email ? { email } : {}) };
       saveUsers();
       const token = newSession(id);
-      return send(res, 200, { user: userOut(users[id]) }, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+      return send(res, 200, { user: meOut(users[id]) }, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
     }
     if (route === 'login' && req.method === 'POST') {
       if (limited(ip)) return send(res, 429, { error: 'Troppi tentativi, riprova tra qualche minuto' });
@@ -158,7 +262,36 @@ async function api(req, res, url) {
       if (!u || (await hashPassword(String(b.password || ''), u.salt)) !== u.hash) { failed(ip); return send(res, 401, { error: 'Nome o password sbagliati' }); }
       attempts.delete(ip);
       const token = newSession(u.id);
-      return send(res, 200, { user: userOut(u) }, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+      return send(res, 200, { user: meOut(u) }, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+    }
+    // password dimenticata: se l'account ha un'email arriva un link valido 1 ora (la risposta è sempre la stessa)
+    if (route === 'password/forgot' && req.method === 'POST') {
+      if (!MAIL_ON) return send(res, 404, { error: 'Il recupero della password non è disponibile su questo sito.' });
+      if (limited(ip)) return send(res, 429, { error: 'Troppi tentativi, riprova tra qualche minuto' });
+      const b = await readBody(req);
+      failed(ip);   // conta come tentativo: niente raffiche di email
+      const u = byName(String(b.username || '').trim());
+      if (u && u.email) {
+        const token = crypto.randomBytes(32).toString('base64url');
+        u.reset = { hash: tokenKey(token), exp: Date.now() + 3600e3 };
+        saveUsers();
+        const link = PUBLIC_URL.replace(/\/?$/, '/') + '?reset=' + token;
+        sendMail(u.email, 'WebFrontline: nuova password', `Ciao ${u.username},\n\nqualcuno (speriamo tu) ha chiesto di cambiare la password del tuo account WebFrontline.\nPer sceglierne una nuova apri questo link entro un'ora:\n\n${link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n`)
+          .catch(e => console.error('Email non inviata:', e.message));
+      }
+      return send(res, 200, { ok: true });
+    }
+    if (route === 'password/reset' && req.method === 'POST') {
+      if (limited(ip)) return send(res, 429, { error: 'Troppi tentativi, riprova tra qualche minuto' });
+      const b = await readBody(req);
+      const key = tokenKey(String(b.token || '')), pw = String(b.password || '');
+      const u = Object.values(users).find(x => x.reset && x.reset.hash === key && x.reset.exp > Date.now());
+      if (!u) { failed(ip); return send(res, 400, { error: 'Il link non è valido o è scaduto: chiedine uno nuovo.' }); }
+      if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: 'La password deve avere almeno 8 caratteri.' });
+      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = await hashPassword(pw, u.salt); delete u.reset;
+      for (const k in sessions) if (sessions[k].uid === u.id) delete sessions[k];   // fuori da tutti i dispositivi
+      saveUsers(); saveSessions();
+      return send(res, 200, { ok: true, username: u.username });
     }
     if (route === 'logout' && req.method === 'POST') {
       const t = cookieOf(req, 'wf_session'); if (t) { delete sessions[tokenKey(t)]; saveSessions(); }
@@ -199,8 +332,19 @@ async function api(req, res, url) {
       if (typeof b.avatar === 'string' && AV_RE.test(b.avatar)) u.avatar = b.avatar;
       if (typeof b.rank === 'boolean') u.rankHidden = !b.rank;
       if (typeof b.online === 'boolean') u.hideOnline = !b.online;
+      if (typeof b.mail === 'boolean') u.mailOff = !b.mail;
       saveUsers();
-      return send(res, 200, { user: userOut(u) });
+      return send(res, 200, { user: meOut(u) });
+    }
+    // email dell'account: facoltativa, si cambia confermando con la password ('' = toglierla)
+    if (route === 'account/email') {
+      if (limited(ip)) return send(res, 429, { error: 'Troppi tentativi, riprova tra qualche minuto' });
+      if ((await hashPassword(String(b.password || ''), u.salt)) !== u.hash) { failed(ip); return send(res, 403, { error: 'Password sbagliata.' }); }
+      const email = String(b.email || '').trim().slice(0, 254);
+      if (email && !EMAIL_RE.test(email)) return send(res, 400, { error: 'Indirizzo email non valido.' });
+      if (email) u.email = email; else delete u.email;
+      saveUsers();
+      return send(res, 200, { user: meOut(u) });
     }
     if (route === 'friend') {   // preferiti: la stella accanto a un giocatore
       const id = String(b.id || '');
@@ -457,7 +601,8 @@ function onMessage(ctx, m) {
       const list = (invites.get(other.id) || []).filter(x => x.code !== r.code && now - x.at < INVITE_MS);
       list.push({ code: r.code, from: uid, name: ctx.name, av: ctx.u.avatar || null, room: r.name, at: now });
       invites.set(other.id, list.slice(-5));
-      say({ t: 'invited', name: other.username, online: other.hideOnline ? null : isOnline(other.id) });
+      const mailed = notifyInvite(ctx.u, other, r.name, r.code);   // non ha il gioco aperto: lo avvisa l'email (se l'ha collegata)
+      say({ t: 'invited', name: other.username, online: other.hideOnline ? null : isOnline(other.id), mail: !other.hideOnline && mailed });
       break;
     }
     case 'decline': {

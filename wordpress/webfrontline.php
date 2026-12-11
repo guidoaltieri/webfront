@@ -24,7 +24,7 @@ require_once __DIR__ . '/sync.php';
  * ------------------------------------------------------------------------- */
 function webfrontline_opt($key) {
     // di base il gioco è la home del sito e il resto del sito pubblico è nascosto
-    $defaults = ['slug' => 'webfrontline', 'front' => 1, 'only' => 1, 'reg' => 'open', 'fast' => 1, 'p_owner' => '', 'p_email' => '', 'donate' => ''];
+    $defaults = ['slug' => 'webfrontline', 'front' => 1, 'only' => 1, 'reg' => 'open', 'fast' => 1, 'p_owner' => '', 'p_email' => '', 'donate' => '', 'mail_from' => ''];
     $o = get_option('webfrontline_settings', []);
     return isset($o[$key]) ? $o[$key] : $defaults[$key];
 }
@@ -36,6 +36,38 @@ function webfrontline_reg_mode() { $m = webfrontline_opt('reg'); return in_array
  * ------------------------------------------------------------------------- */
 // link per le donazioni (es. https://paypal.me/nome): vuoto = la voce «Sostieni WebFrontline» non compare
 function webfrontline_donate() { $d = (string) webfrontline_opt('donate'); return preg_match('#^https://[^\s"\'<>\\\\]{4,300}$#', $d) ? $d : ''; }
+// email del gioco (inviti, recupero della password): partono a nome «WebFrontline» e dall'indirizzo scelto nelle impostazioni
+// (vuoto = quello di WordPress); il mittente cambia solo per questi messaggi, non per il resto del sito
+function webfrontline_mail($to, $subject, $body, $headers = []) {
+    $from = trim((string) webfrontline_opt('mail_from'));
+    $f = function ($x) use ($from) { return $from !== '' && is_email($from) ? $from : $x; };
+    $n = function () { return 'WebFrontline'; };
+    add_filter('wp_mail_from', $f, 99); add_filter('wp_mail_from_name', $n, 99);
+    $ok = wp_mail($to, $subject, $body, $headers);
+    remove_filter('wp_mail_from', $f, 99); remove_filter('wp_mail_from_name', $n, 99);
+    return $ok;
+}
+function webfrontline_valid_email($e) { return $e === '' || (strlen($e) <= 254 && is_email($e)); }
+// invito per email: due versioni dello stesso messaggio (grafica e testo semplice)
+function webfrontline_send_invite_mail($job) {
+    $email = (string) get_user_meta((int) $job['to'], 'webfrontline_email', true);
+    if ($email === '' || get_user_meta((int) $job['to'], 'webfrontline_mail_off', true)) return;
+    $m = wcq_invite_mail($job['from'], $job['room'], $job['code'], home_url(webfrontline_base_path()));
+    $alt = function ($ph) use ($m) { $ph->AltBody = $m['text']; };
+    add_action('phpmailer_init', $alt);
+    webfrontline_mail($email, $m['subject'], $m['html'], ['Content-Type: text/html; charset=UTF-8']);
+    remove_action('phpmailer_init', $alt);
+}
+// inviti messi in coda dalla risposta veloce: partono alla prima richiesta normale (e comunque ogni ora)
+function webfrontline_mail_flush() {
+    if (!get_option('webfrontline_mailq')) return;
+    if (!wcq_lock('mailq')) return;
+    wp_cache_delete('webfrontline_mailq', 'options');
+    $q = get_option('webfrontline_mailq'); delete_option('webfrontline_mailq');
+    wcq_unlock('mailq');
+    if (is_array($q)) foreach ($q as $job) if (is_array($job) && time() - (int) $job['at'] < 1800) webfrontline_send_invite_mail($job);
+}
+add_action('webfrontline_sweep', 'webfrontline_mail_flush');
 function webfrontline_invites() { $i = get_option('webfrontline_invites', []); return is_array($i) ? $i : []; }
 function webfrontline_save_invites($i) { update_option('webfrontline_invites', $i, false); }
 function webfrontline_new_code() {
@@ -209,8 +241,11 @@ function webfrontline_new_session($uid) {
 function webfrontline_current_user() { $id = wcq_session_user(); $u = $id ? get_userdata($id) : null; return $u ? $u : null; }
 function webfrontline_user_json($u) {
     return ['id' => wcq_uid($u->ID), 'username' => $u->user_login, 'avatar' => wcq_avatar_of($u->ID),
-        'rank' => !wcq_umeta($u->ID, 'webfrontline_rank_hidden'), 'online' => !wcq_umeta($u->ID, 'webfrontline_online_hidden'), 'stats' => wcq_stats($u->ID)];
+        'rank' => !wcq_umeta($u->ID, 'webfrontline_rank_hidden'), 'online' => !wcq_umeta($u->ID, 'webfrontline_online_hidden'),
+        'mail' => !wcq_umeta($u->ID, 'webfrontline_mail_off'), 'stats' => wcq_stats($u->ID)];
 }
+// solo per il proprio profilo: anche l'email (inviti e recupero della password)
+function webfrontline_me_json($u) { return webfrontline_user_json($u) + ['email' => (string) get_user_meta($u->ID, 'webfrontline_email', true)]; }
 function webfrontline_rank_row($x) { return ['id' => wcq_uid($x->ID), 'username' => $x->user_login, 'avatar' => wcq_avatar_of($x->ID)] + wcq_stats($x->ID); }
 function webfrontline_read_body() {
     $raw = file_get_contents('php://input', false, null, 0, 65537);
@@ -230,6 +265,7 @@ function webfrontline_favs($id) { $f = wcq_umeta($id, 'webfrontline_favs'); retu
 
 function webfrontline_api($route) {
     $method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+    webfrontline_mail_flush();
     if ($route === 'sync') return wcq_sync_request();
     // le richieste che modificano dati devono arrivare dalla pagina stessa
     if ($method !== 'GET' && !wcq_origin_ok()) return webfrontline_json(403, ['error' => 'Origine non consentita']);
@@ -242,9 +278,9 @@ function webfrontline_api($route) {
         $rt = webfrontline_opt('fast') ? (string) wp_parse_url(plugins_url('rt.php', __FILE__), PHP_URL_PATH) : '';
         return webfrontline_json(200, ['registration' => webfrontline_reg_mode(), 'build' => wcq_build(), 'rt' => $rt,
             'privacy' => ['owner' => (string) webfrontline_opt('p_owner'), 'email' => (string) webfrontline_opt('p_email')],
-            'donate' => webfrontline_donate()]);
+            'donate' => webfrontline_donate(), 'mail' => true]);
     }
-    if ($route === 'me' && $method === 'GET') { $u = webfrontline_current_user(); return webfrontline_json(200, ['user' => $u ? webfrontline_user_json($u) : null]); }
+    if ($route === 'me' && $method === 'GET') { $u = webfrontline_current_user(); return webfrontline_json(200, ['user' => $u ? webfrontline_me_json($u) : null]); }
 
     if (($route === 'register' || $route === 'login') && $method === 'POST') {
         if ($fails >= 8) return $tooMany();
@@ -265,11 +301,14 @@ function webfrontline_api($route) {
             if (strlen($password) < 8 || strlen($password) > 200) return webfrontline_json(400, ['error' => 'La password deve avere almeno 8 caratteri.']);
             if (username_exists($username)) return webfrontline_json(409, ['error' => 'Questo nome utente è già in uso.']);
             if (empty($b['privacy'])) return webfrontline_json(400, ['error' => 'Per registrarti devi accettare l’informativa privacy e le regole d’uso.']);
+            $email = trim(wcq_str(isset($b['email']) ? $b['email'] : '', 254));
+            if (!webfrontline_valid_email($email)) return webfrontline_json(400, ['error' => 'Indirizzo email non valido (puoi anche lasciarlo vuoto).']);
             $fail(); // limita anche le registrazioni a raffica
             $uid = wp_insert_user(['user_login' => $username, 'user_pass' => $password, 'display_name' => $username, 'role' => WEBFRONTLINE_ROLE]);
             if (is_wp_error($uid)) return webfrontline_json(400, ['error' => 'Impossibile creare l’account.']);
             update_user_meta($uid, 'show_admin_bar_front', 'false');
             update_user_meta($uid, 'webfrontline_privacy', gmdate('c'));
+            if ($email !== '') update_user_meta($uid, 'webfrontline_email', $email);
             $av = isset($b['avatar']) && is_string($b['avatar']) && preg_match('/^[a-z0-9_-]{1,20}$/', $b['avatar']) ? $b['avatar'] : '';
             if ($av !== '') update_user_meta($uid, 'webfrontline_avatar', $av);
             if ($code) { // segna l'invito come usato
@@ -277,12 +316,42 @@ function webfrontline_api($route) {
                 if (isset($all[$code])) { $all[$code]['used'] = (int) $all[$code]['used'] + 1; $all[$code]['users'][] = $username; webfrontline_save_invites($all); }
                 update_user_meta($uid, 'webfrontline_invite', $code);
             }
-            return webfrontline_json(200, ['user' => webfrontline_user_json(get_userdata($uid))], webfrontline_new_session($uid));
+            return webfrontline_json(200, ['user' => webfrontline_me_json(get_userdata($uid))], webfrontline_new_session($uid));
         }
         $u = wp_authenticate($username, $password);
         if (is_wp_error($u)) { $fail(); return webfrontline_json(401, ['error' => 'Nome utente o password errati.']); }
         delete_transient($limKey);
-        return webfrontline_json(200, ['user' => webfrontline_user_json($u)], webfrontline_new_session($u->ID));
+        return webfrontline_json(200, ['user' => webfrontline_me_json($u)], webfrontline_new_session($u->ID));
+    }
+    // password dimenticata: se l'account ha un'email arriva un link valido 1 ora (la risposta è sempre la stessa)
+    if ($route === 'password/forgot' && $method === 'POST') {
+        if ($fails >= 8) return $tooMany();
+        $fail();   // conta come tentativo: niente raffiche di email
+        $b = webfrontline_read_body();
+        $u = is_array($b) ? get_user_by('login', trim(wcq_str(isset($b['username']) ? $b['username'] : '', 60))) : false;
+        $email = $u ? (string) get_user_meta($u->ID, 'webfrontline_email', true) : '';
+        if ($u && $email !== '' && !array_diff((array) $u->roles, [WEBFRONTLINE_ROLE])) {
+            $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+            update_user_meta($u->ID, 'webfrontline_reset_hash', hash('sha256', $token));
+            update_user_meta($u->ID, 'webfrontline_reset_exp', time() + HOUR_IN_SECONDS);
+            $link = add_query_arg('reset', $token, home_url(webfrontline_base_path()));
+            webfrontline_mail($email, 'WebFrontline: nuova password', "Ciao {$u->user_login},\n\nqualcuno (speriamo tu) ha chiesto di cambiare la password del tuo account WebFrontline.\nPer sceglierne una nuova apri questo link entro un'ora:\n\n{$link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n");
+        }
+        return webfrontline_json(200, ['ok' => true]);
+    }
+    if ($route === 'password/reset' && $method === 'POST') {
+        if ($fails >= 8) return $tooMany();
+        $b = webfrontline_read_body();
+        $token = is_array($b) && is_string(isset($b['token']) ? $b['token'] : null) ? $b['token'] : '';
+        $pw = is_array($b) && is_string(isset($b['password']) ? $b['password'] : null) ? $b['password'] : '';
+        $found = $token === '' ? [] : get_users(['meta_key' => 'webfrontline_reset_hash', 'meta_value' => hash('sha256', $token), 'number' => 1]);
+        $u = $found ? $found[0] : null;
+        if (!$u || (int) get_user_meta($u->ID, 'webfrontline_reset_exp', true) < time()) { $fail(); return webfrontline_json(400, ['error' => 'Il link non è valido o è scaduto: chiedine uno nuovo.']); }
+        if (strlen($pw) < 8 || strlen($pw) > 200) return webfrontline_json(400, ['error' => 'La password deve avere almeno 8 caratteri.']);
+        wp_set_password($pw, $u->ID);
+        delete_user_meta($u->ID, 'webfrontline_reset_hash'); delete_user_meta($u->ID, 'webfrontline_reset_exp');
+        update_user_meta($u->ID, 'webfrontline_sgen', wcq_sgen($u->ID) + 1);   // fuori da tutti i dispositivi
+        return webfrontline_json(200, ['ok' => true, 'username' => $u->user_login]);
     }
     if ($route === 'logout' && $method === 'POST') {
         if (!empty($_COOKIE['wcq_session'])) delete_transient('webfrontline_s_' . hash('sha256', (string) $_COOKIE['wcq_session']));
@@ -320,7 +389,17 @@ function webfrontline_api($route) {
         if (isset($b['avatar']) && is_string($b['avatar']) && preg_match('/^[a-z0-9_-]{1,20}$/', $b['avatar'])) update_user_meta($id, 'webfrontline_avatar', $b['avatar']);
         if (isset($b['rank']) && is_bool($b['rank'])) wcq_umeta_set($id, 'webfrontline_rank_hidden', $b['rank'] ? null : '1');
         if (isset($b['online']) && is_bool($b['online'])) wcq_umeta_set($id, 'webfrontline_online_hidden', $b['online'] ? null : '1');
-        return webfrontline_json(200, ['user' => webfrontline_user_json($u)]);
+        if (isset($b['mail']) && is_bool($b['mail'])) wcq_umeta_set($id, 'webfrontline_mail_off', $b['mail'] ? null : '1');
+        return webfrontline_json(200, ['user' => webfrontline_me_json($u)]);
+    }
+    // email dell'account: facoltativa, si cambia confermando con la password ('' = toglierla)
+    if ($route === 'account/email') {
+        if ($fails >= 8) return $tooMany();
+        if (!wp_check_password(is_string(isset($b['password']) ? $b['password'] : null) ? $b['password'] : '', $u->user_pass, $id)) { $fail(); return webfrontline_json(403, ['error' => 'Password sbagliata.']); }
+        $email = trim(wcq_str(isset($b['email']) ? $b['email'] : '', 254));
+        if (!webfrontline_valid_email($email)) return webfrontline_json(400, ['error' => 'Indirizzo email non valido.']);
+        if ($email === '') delete_user_meta($id, 'webfrontline_email'); else update_user_meta($id, 'webfrontline_email', $email);
+        return webfrontline_json(200, ['user' => webfrontline_me_json($u)]);
     }
     if ($route === 'friend') {   // preferiti: la stella accanto a un giocatore
         $fid = wcq_str(isset($b['id']) ? $b['id'] : '', 30); $other = wcq_wpid($fid);
@@ -368,7 +447,8 @@ add_action('admin_init', function () {
         $reg = isset($in['reg']) && in_array($in['reg'], ['open', 'invite', 'closed'], true) ? $in['reg'] : 'open';
         return ['slug' => $slug, 'front' => empty($in['front']) ? 0 : 1, 'only' => empty($in['only']) ? 0 : 1, 'reg' => $reg, 'fast' => empty($in['fast']) ? 0 : 1,
             'p_owner' => sanitize_text_field(isset($in['p_owner']) ? $in['p_owner'] : ''), 'p_email' => sanitize_email(isset($in['p_email']) ? $in['p_email'] : ''),
-            'donate' => (function ($d) { $d = trim((string) $d); if ($d !== '' && !preg_match('#^https://[^\s"\'<>\\\\]{4,300}$#', $d)) { add_settings_error('webfrontline_settings', 'donate', 'Link per le donazioni: deve cominciare con https://, ignorato.'); return ''; } return $d; })(isset($in['donate']) ? $in['donate'] : '')];
+            'donate' => (function ($d) { $d = trim((string) $d); if ($d !== '' && !preg_match('#^https://[^\s"\'<>\\\\]{4,300}$#', $d)) { add_settings_error('webfrontline_settings', 'donate', 'Link per le donazioni: deve cominciare con https://, ignorato.'); return ''; } return $d; })(isset($in['donate']) ? $in['donate'] : ''),
+            'mail_from' => (function ($e) { $e = trim((string) $e); if ($e !== '' && !is_email($e)) { add_settings_error('webfrontline_settings', 'mail_from', 'Mittente delle email: indirizzo non valido, ignorato.'); return ''; } return $e; })(isset($in['mail_from']) ? $in['mail_from'] : '')];
     }]);
 });
 function webfrontline_settings_page() {
@@ -411,6 +491,9 @@ function webfrontline_settings_page() {
           <tr><th scope="row"><label for="wcq-don">Donazioni</label></th>
             <td><input id="wcq-don" type="url" name="webfrontline_settings[donate]" value="<?php echo esc_attr(webfrontline_opt('donate')); ?>" class="regular-text code" placeholder="https://paypal.me/tuonome">
               <p class="description">Il tuo link PayPal per le donazioni (PayPal.Me oppure il link di un pulsante «Dona»). Nel menù del gioco compare «Sostieni WebFrontline», che spiega che il gioco è gratuito e apre questo link. Vuoto = il pulsante non compare.</p></td></tr>
+          <tr><th scope="row"><label for="wcq-mf">Mittente delle email</label></th>
+            <td><input id="wcq-mf" type="email" name="webfrontline_settings[mail_from]" value="<?php echo esc_attr(webfrontline_opt('mail_from')); ?>" class="regular-text code" placeholder="info@<?php echo esc_attr(preg_replace('/^www\./', '', (string) wp_parse_url(home_url(), PHP_URL_HOST))); ?>">
+              <p class="description">Le email del gioco (inviti alle partite e recupero della password) partono a nome «WebFrontline» da questo indirizzo. Vuoto = l’indirizzo predefinito di WordPress. Usa un indirizzo del dominio del sito, altrimenti i messaggi rischiano di finire nello spam.</p></td></tr>
         </table>
         <?php submit_button(); ?>
       </form>

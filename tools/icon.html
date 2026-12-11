@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><title>Icona di WebFrontline</title><body style="margin:0;background:#888">
+<!-- L'icona del gioco, disegnata dal codice su una griglia di 32×32 quadretti: la linea del fronte (blu contro rosso)
+     e un carro armato visto di fianco. I PNG in img/ si rifanno con `node tools/make-icons.mjs`, che apre questa pagina
+     in un browser e salva le varie misure. ?full=1 = sfondo fino ai bordi (iPhone e icone «maskable» ritagliano da soli). -->
+<canvas id="c" width="512" height="512" style="image-rendering:pixelated"></canvas>
+<script>
+const N = 32;
+function iconGrid(full) {
+  const g = Array.from({ length: N }, () => Array(N).fill(null));
+  const R = full ? 0 : 6;
+  const inside = (i, j) => { if (i < 0 || j < 0 || i >= N || j >= N) return false; if (!R) return true; const cx = i < R ? R : i >= N - R ? N - R - 1 : i, cy = j < R ? R : j >= N - R ? N - R - 1 : j; return (i - cx) ** 2 + (j - cy) ** 2 <= R * R + R * 0.6; };
+  const h = (i, j) => { let n = (i * 374761393 + j * 668265263) ^ 0x5bd1e995; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const rgb = c => 'rgb(' + c.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',') + ')';
+  // sfondo: la linea del fronte, a zig-zag, da in basso a sinistra a in alto a destra
+  const ZIG = [0, 0, 1, 1, 0, -1, -1, 0, 1, 2, 1, 0, 0, -1, -2, -1, 0, 1, 1, 0, -1, 0, 1, 2, 1, 0, -1, -1, 0, 1, 0, 0];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (!inside(i, j)) continue;
+    const d = i + j - (N - 1) + ZIG[j], side = d < 0 ? 0 : 1, k = Math.min(1, Math.abs(d) / 24), n = h(i, j);
+    let c = side ? [204 - k * 78, 54 - k * 22, 40 - k * 16] : [62 - k * 26, 118 - k * 50, 212 - k * 70];
+    if (n > 0.8) c = c.map(v => v + 9); else if (n < 0.2) c = c.map(v => v - 9);
+    if (d === 0 || d === -1) c = d === 0 ? [255, 232, 150] : [255, 250, 225];
+    else if (d === 1) c = [246, 150, 58]; else if (d === -2) c = [142, 196, 255];
+    g[j][i] = rgb(c);
+  }
+  // carro armato di fianco: 't' = disegno (serve per il contorno)
+  const T = Array.from({ length: N }, () => Array(N).fill(null));
+  const box = (x0, y0, x1, y1, c) => { for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) T[j][i] = c; };
+  const Y1 = '#ffe27a', Y2 = '#f0c23a', Y3 = '#c9952a', Y4 = '#8f6414', K1 = '#3a424f', K2 = '#232a35', K3 = '#141a22', W = '#aab4c4';
+  box(4, 21, 26, 25, K2); box(3, 22, 27, 24, K2); box(4, 21, 26, 21, K1);          // cingoli
+  for (const x of [5, 9, 13, 17, 21, 25]) { box(x, 23, x + 1, 24, W); T[24][x] = '#6d7686'; T[24][x + 1] = '#6d7686'; }   // ruote
+  box(5, 25, 25, 25, K3);
+  box(5, 17, 25, 20, Y2); box(5, 17, 25, 17, Y1); box(5, 20, 25, 20, Y3);            // scafo
+  box(26, 18, 26, 20, Y3); box(27, 19, 27, 20, Y4); box(4, 18, 4, 20, Y3);            // muso e coda inclinati
+  box(8, 19, 9, 19, Y4); box(21, 19, 23, 19, Y4);                                     // portelli
+  box(10, 12, 19, 16, Y2); box(10, 12, 19, 12, Y1); box(10, 16, 19, 16, Y3); box(9, 13, 9, 16, Y3); box(20, 13, 20, 15, Y3);   // torretta
+  box(12, 10, 15, 11, Y2); box(12, 10, 15, 10, Y1);                                   // cupola
+  box(21, 13, 28, 14, K1); box(21, 13, 28, 13, '#59647a'); box(28, 12, 29, 15, K2); box(28, 12, 29, 12, K1);                    // cannone
+  box(13, 14, 15, 14, '#ffffff'); T[13][14] = '#ffffff'; T[15][14] = '#ffffff';       // stella (croce) sulla torretta
+  box(7, 8, 7, 11, K3); T[7][7] = '#e84a32';                                          // antenna con bandierina
+  T[7][8] = '#e84a32'; T[8][8] = '#e84a32';
+  // ombra a terra, contorno scuro e carro
+  for (let i = 3; i <= 28; i++) for (const j of [26, 27]) if (inside(i, j) && (j === 26 || (i > 4 && i < 27))) g[j][i] = 'rgba(8,10,16,.55)';
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (T[j][i] || !inside(i, j)) continue;
+    let near = false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N && T[v][u]) near = true; }
+    if (near) g[j][i] = '#0e1219';
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (T[j][i] && inside(i, j)) g[j][i] = T[j][i];
+  // vampa del colpo e scintille
+  for (const [i, j, c] of [[31, 13, '#fff6c8'], [30, 13, '#fff6c8'], [30, 14, '#ffd24a'], [31, 14, '#ffd24a'], [31, 12, '#ffd24a'], [31, 15, '#ff9b3d'], [30, 11, '#ff9b3d'], [30, 16, '#ff9b3d']]) if (inside(i, j)) g[j][i] = c;
+  // bordo: luce in alto a sinistra, ombra in basso a destra
+  const edge = [];
+  if (!full) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (!inside(i, j)) continue; if (!inside(i, j - 1) || !inside(i - 1, j)) edge.push([i, j, 'rgba(255,255,255,.26)']); else if (!inside(i, j + 1) || !inside(i + 1, j)) edge.push([i, j, 'rgba(0,0,0,.36)']); }
+  return { g, edge };
+}
+function drawIcon(cv, size, full) {
+  cv.width = cv.height = size; const x = cv.getContext('2d'), { g, edge } = iconGrid(full);
+  const at = k => Math.round(k * size / N);
+  const cell = (i, j, c) => { x.fillStyle = c; x.fillRect(at(i), at(j), at(i + 1) - at(i), at(j + 1) - at(j)); };
+  // l'ombra a terra è trasparente: prima lo sfondo pieno sotto
+  const { g: bg } = { g: null };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (g[j][i]) { if (g[j][i].startsWith('rgba')) cell(i, j, j < N / 2 ? '#2a5aa8' : '#8a2418'); cell(i, j, g[j][i]); }
+  for (const [i, j, c] of edge) cell(i, j, c);
+}
+const q = new URLSearchParams(location.search);
+drawIcon(document.getElementById('c'), 512, q.get('full') === '1');
+window.iconPNG = (size, full) => { const b = document.createElement('canvas'); drawIcon(b, size, full); return b.toDataURL('image/png'); };
+</script>
