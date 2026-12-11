@@ -155,6 +155,17 @@ minuti nel browser senza errori, telefono in orizzontale.
   sull'icona, tasto Canc durante la posa, tasto destro come prima. Tocco: pressione lunga sull'icona, oppure
   «↩ Rimborsa» nella barra durante la posa (la ✕ a tocco non c'è: si premeva per sbaglio).
 
+- **Movimento e percorsi** (dicembre 2026): l'A* non ha più il limite di 2500 caselle (si arrendeva davanti a laghi,
+  scogliere e boschi grandi: 5% delle mete raggiungibili mancate) e a parità di lunghezza resta vicino alla linea
+  retta. `zones()` in `engine.js` numera le zone collegate di terra e d'acqua (si rifà quando cambia `g.bv`, cioè
+  quando nasce o sparisce un edificio): una meta in un'altra zona diventa la casella raggiungibile più vicina, anche
+  in `groupMove`. Un giro per schivare altri mezzi (`pathAvoid`, `u.pav`) che finisce prima della meta non vale più
+  come arrivo: si riparte (fino a 24 volte, `u.ptry`). Due mezzi faccia a faccia in un passaggio stretto si scambiano
+  il posto, e un amico fermo in un vicolo cieco prende il posto di chi deve passare. I fanti che camminano non sono
+  più respinti dai mezzi. Prove: `node tools/pathtest.js` (percorso = il più breve, confronto con Dijkstra) e
+  `node tools/movetest.js` (ordini veri su tutte le mappe: prima 156/160 mezzi e 69/80 gruppi, ora 160/160 e 80/80).
+  ATTENZIONE: cambia la simulazione, quindi replay e salvataggi fatti con le versioni precedenti non tornano uguali.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

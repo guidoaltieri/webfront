@@ -104,7 +104,7 @@ const Game = (() => {
       hp: d.hp, mhp: d.hp, built: instant ? -999 : g.tick, rep: false, sell: 0, rally: -1, tf: 24, cd: 0, tgt: 0, dk: 0, c4: 0, inv: 0, scan: g.nextId % 6,
     };
     for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) {
-      const k = (y + yy) * g.W + x + xx; g.bmap[k] = b.id; g.ore[k] = 0; g.gem[k] = 0; g.mine[k] = 0;
+      const k = (y + yy) * g.W + x + xx; g.bmap[k] = b.id; g.bv = (g.bv || 0) + 1; g.ore[k] = 0; g.gem[k] = 0; g.mine[k] = 0;
     }
     g.ents.push(b); g.byId.set(b.id, b);
     return b;
@@ -248,13 +248,17 @@ const Game = (() => {
       const list = byLayer[layer]; if (!list.length) continue;
       const pass = layer === 'air' ? () => true : passFor(g, layer);
       let infSlot = 0, infCell = -1;
+      // la meta di ognuno è la casella libera più vicina al punto scelto tra quelle che può davvero raggiungere
+      // (stessa zona di terra o d'acqua): cliccando oltre il mare o su una roccia si va fin dove si può
+      const lab = layer === 'air' ? null : zones(g, layer), NN = g.W * g.H;
       for (const u of list) {
         let c;
+        const ls = lab ? lab[cellOf(g, u.x, u.y)] : 0, mine = k => !ls || lab[k] === ls;
         if (u.d.cat === 'inf') {
-          if (infCell < 0 || infSlot >= 4) { infCell = g.pf.nearest(x, y, () => true, k => pass(k) && !taken.has(k) && !occupiedStill(g, k), 2500); infSlot = 0; if (infCell >= 0) taken.add(infCell); }
+          if (infCell < 0 || infSlot >= 4 || !mine(infCell)) { infCell = g.pf.nearest(x, y, () => true, k => pass(k) && mine(k) && !taken.has(k) && !occupiedStill(g, k), NN); infSlot = 0; if (infCell >= 0) taken.add(infCell); }
           c = infCell; infSlot++; u.sp = infSlot;   // ognuno il suo posto nella cella (1–4)
         } else {
-          c = g.pf.nearest(x, y, () => true, k => pass(k) && !taken.has(k) && !occupiedStill(g, k, u.id), 2500);
+          c = g.pf.nearest(x, y, () => true, k => pass(k) && mine(k) && !taken.has(k) && !occupiedStill(g, k, u.id), NN);
           if (c >= 0) taken.add(c);
         }
         if (c < 0) continue;
@@ -513,7 +517,7 @@ const Game = (() => {
         if (e.cargo) for (const c of e.cargo) { c.dead = true; }
       }
     } else {
-      for (let yy = 0; yy < e.h; yy++) for (let xx = 0; xx < e.w; xx++) { const k = (e.by + yy) * g.W + e.bx + xx; if (g.bmap[k] === e.id) g.bmap[k] = 0; }
+      for (let yy = 0; yy < e.h; yy++) for (let xx = 0; xx < e.w; xx++) { const k = (e.by + yy) * g.W + e.bx + xx; if (g.bmap[k] === e.id) g.bmap[k] = 0; } g.bv = (g.bv || 0) + 1;
       if (!silent) {
         event(g, { e: 'bdie', x: e.x, y: e.y, w: e.w, h: e.h, t: e.t, o: e.o, bx: e.bx, by: e.by });
         if (e.o >= 0) g.players[e.o].st.bLost++;
@@ -699,11 +703,43 @@ const Game = (() => {
   }
 
   /* ---------------- movimento ---------------- */
+  // zone collegate (terra o acqua): due caselle con lo stesso numero si raggiungono l'una dall'altra.
+  // Si ricalcolano solo quando nasce o sparisce un edificio. Non fanno parte dello stato della partita.
+  function zones(g, layer) {
+    const c = g.zn || (g.zn = {});
+    let z = c[layer];
+    if (z && z.v === (g.bv || 0)) return z.lab;
+    const W = g.W, H = g.H, N = W * H, pass = passFor(g, layer), lab = new Int32Array(N), st = new Int32Array(N);
+    let n = 0;
+    for (let s = 0; s < N; s++) {
+      if (lab[s] || !pass(s)) continue;
+      n++; let top = 0; st[top++] = s; lab[s] = n;
+      while (top) {
+        const k = st[--top], x = k % W;
+        if (x > 0 && !lab[k - 1] && pass(k - 1)) { lab[k - 1] = n; st[top++] = k - 1; }
+        if (x < W - 1 && !lab[k + 1] && pass(k + 1)) { lab[k + 1] = n; st[top++] = k + 1; }
+        if (k >= W && !lab[k - W] && pass(k - W)) { lab[k - W] = n; st[top++] = k - W; }
+        if (k < N - W && !lab[k + W] && pass(k + W)) { lab[k + W] = n; st[top++] = k + W; }
+      }
+    }
+    c[layer] = { v: g.bv || 0, lab };
+    return lab;
+  }
   function pathTo(g, u, tx, ty, goal) {
     const pass = u.lay === 'air' ? () => true : passFor(g, u.lay);
     const sk = cellOf(g, u.x, u.y);
-    u.path = g.pf.find(sk % g.W, (sk / g.W) | 0, clamp(tx, 0, g.W - 1), clamp(ty, 0, g.H - 1), pass, 2500, goal || null);
-    u.pi = 0; u.blk = 0;
+    tx = clamp(tx, 0, g.W - 1); ty = clamp(ty, 0, g.H - 1);
+    if (u.lay !== 'air' && !goal) {
+      // meta in un'altra zona (oltre il mare, dentro un edificio, su una roccia): si va alla casella più vicina
+      // alla meta tra quelle che si possono davvero raggiungere, invece di fermarsi davanti al primo ostacolo
+      const lab = zones(g, u.lay), ls = lab[sk];
+      if (ls && lab[ty * g.W + tx] !== ls) {
+        const k = g.pf.nearest(tx, ty, () => true, q => lab[q] === ls, g.W * g.H);
+        if (k >= 0) { tx = k % g.W; ty = (k / g.W) | 0; }
+      }
+    }
+    u.path = g.pf.find(sk % g.W, (sk / g.W) | 0, tx, ty, pass, g.W * g.H, goal || null);
+    u.pi = 0; u.blk = 0; u.pav = false;
     u.pt = g.tick;
   }
   function pathAvoid(g, u, tx, ty, goal) {
@@ -715,8 +751,8 @@ const Game = (() => {
       return dist(cx(g, k), cy(g, k), ux, uy) > CELL * 5;
     };
     const sk = cellOf(g, u.x, u.y);
-    u.path = g.pf.find(sk % g.W, (sk / g.W) | 0, clamp(tx, 0, g.W - 1), clamp(ty, 0, g.H - 1), pass, 2500, goal || null);
-    u.pi = 0; u.pt = g.tick;
+    u.path = g.pf.find(sk % g.W, (sk / g.W) | 0, clamp(tx, 0, g.W - 1), clamp(ty, 0, g.H - 1), pass, 6000, goal || null);
+    u.pi = 0; u.pt = g.tick; u.pav = true;
   }
   // avanza lungo il percorso; restituisce 'moving' | 'arrived' | 'blocked'
   function followPath(g, u) {
@@ -728,9 +764,20 @@ const Game = (() => {
       const occ = g.vmap[next];
       if (occ && occ !== u.id) {
         const o = g.byId.get(occ);
-        if (o && !o.dead && isAlly(g, o.o, u.o) && !o.ord && !o.path && !(o.hv && (o.hv.st === 'dig' || o.hv.st === 'unload'))) nudge(g, o, u);
-        u.blk++;
-        return 'blocked';
+        // faccia a faccia in un passaggio stretto: l'altro è fermo nella sua casella e vuole proprio la mia.
+        // Ci si scambia il posto (per un attimo si attraversano), altrimenti resterebbero bloccati tutti e due.
+        const swap = o && !o.dead && o.k === 'u' && o.d.cat !== 'inf' && o.lay === u.lay && o.nxt === -1 && o.cell === next && cellOf(g, o.x, o.y) === next
+          && o.path && o.pi < o.path.length && o.path[o.pi] === u.cell && !isEnemy(g, o.o, u.o) && (u.nxt === -1 || u.nxt === u.cell);
+        let ok = swap;
+        if (!ok && o && !o.dead && isAlly(g, o.o, u.o) && !o.ord && !o.path && !(o.hv && (o.hv.st === 'dig' || o.hv.st === 'unload'))) {
+          // un amico fermo sulla strada si scansa; se è in un vicolo cieco e non può, prende il mio posto
+          if (!nudge(g, o, u) && o.k === 'u' && o.d.cat !== 'inf' && !o.d.deployed && o.lay === u.lay && o.nxt === -1 && cellOf(g, o.x, o.y) === next && (u.nxt === -1 || u.nxt === u.cell)) {
+            o.ord = { t: 'move', x: u.cell % g.W, y: (u.cell / g.W) | 0, nudge: 1 }; o.path = [u.cell]; o.pi = 0; o.pdest = u.cell; o.pav = false; o.blk = 0;
+            ok = true;
+          }
+        }
+        if (!ok) { u.blk++; return 'blocked'; }
+        g.vmap[u.cell] = o.id; o.nxt = u.cell;
       }
       g.vmap[next] = u.id; u.nxt = next;
     }
@@ -768,11 +815,13 @@ const Game = (() => {
       if (!dx && !dy) continue;
       const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= g.W || ny >= g.H) continue;
       const nk = ny * g.W + nx; if (!pass(nk) || g.vmap[nk]) continue;
+      if (dx && dy && (!pass(y * g.W + nx) || !pass(ny * g.W + x))) continue;   // in diagonale non si taglia l'angolo
       // lontano da chi passa e fuori dalla sua strada
       const s = dist(cx(g, nk), cy(g, nk), by.x, by.y) + rnd(g) * 4 - (by.path && by.path.includes(nk) ? 40 : 0);
       if (s > bs) { bs = s; best = nk; }
     }
     if (best >= 0) { o.ord = { t: 'move', x: best % g.W, y: (best / g.W) | 0, nudge: 1 }; o.path = null; }
+    return best >= 0;
   }
   function crush(g, u) {
     unitsNear(g, u.x, u.y, 12, t => {
@@ -788,15 +837,19 @@ const Game = (() => {
     for (const u of g.units) {
       if (u.dead || u.d.cat !== 'inf' || u.lay !== 'land' || u.z) continue;
       let px = 0, py = 0, veh = null;
+      // chi sta camminando non viene respinto dai mezzi (in un passaggio stretto resterebbe fermo per sempre
+      // davanti a un mezzo parcheggiato) e sente di meno gli altri fanti: passa, e si riallarga quando si ferma
+      const walking = !!(u.path && u.pi < u.path.length);
       unitsNear(g, u.x, u.y, 14, o => {
         if (o === u || o.dead || o.lay !== 'land' || o.z) return;
         const inf = o.d.cat === 'inf', m = inf ? 6 : 11;
+        if (walking && !inf) return;
         let dx = u.x - o.x, dy = u.y - o.y;
         const d2 = dx * dx + dy * dy;
         if (d2 >= m * m) return;
         let d = Math.sqrt(d2);
         if (d < 0.01) { const v = DIRV[(u.id * 5 + (o.id < u.id ? 16 : 0)) & 31]; dx = v[0]; dy = v[1]; d = 1; }
-        const k = (m - d) / d * (inf ? 0.25 : 0.4);
+        const k = (m - d) / d * (inf ? (walking ? 0.12 : 0.25) : 0.4);
         px += dx * k; py += dy * k;
         if (!inf && d < 9 && !veh) veh = o;
       });
@@ -845,11 +898,19 @@ const Game = (() => {
     if (u.lay === 'air') return flyTo(g, u, x * CELL + CELL / 2, y * CELL + CELL / 2);
     const target = y * g.W + x;
     if (!u.path || u.pdest !== target || (u.pi >= u.path.length && cellOf(g, u.x, u.y) !== target && !goal)) {
-      if (u.pdest === target && u.path && u.pi >= u.path.length) return 'arrived';
+      if (u.pdest !== target) u.ptry = 0;
+      // percorso finito senza essere alla meta: se era il percorso vero si è arrivati fin dove si può; se era un
+      // giro per schivare altri mezzi rimasto a metà, si riparte verso la meta (per un numero limitato di volte)
+      if (u.pdest === target && u.path && u.pi >= u.path.length) {
+        if (!u.pav) return 'arrived';
+        if ((u.ptry = (u.ptry || 0) + 1) > 24) { u.ptry = 0; return 'stuck'; }
+      }
       pathTo(g, u, x, y, goal); u.pdest = target;
       if (!u.path.length) return 'arrived';
     }
     const r = followPath(g, u);
+    // un giro per schivare altri mezzi che finisce prima della meta non è un arrivo: al prossimo passo si riparte
+    if (r === 'arrived' && u.pav && !goal && cellOf(g, u.x, u.y) !== target) return 'moving';
     if (r === 'blocked') {
       if (u.blk > 6 && u.blk % 10 === 7) { stopPath(g, u); pathAvoid(g, u, x, y, goal); u.pdest = target; }
       if (u.blk > 70) { stopPath(g, u); u.blk = 0; return 'stuck'; }
@@ -1320,7 +1381,7 @@ const Game = (() => {
 
   return {
     create, step, exec, hash, canBuild, canPlace, buildTime, isEnemy, isAlly, rectDist, cellOf, flying, maxRange, canHitAny,
-    freeCellNear, passFor, countUnits, isSubHidden, factoryFor, rnd,
+    freeCellNear, passFor, countUnits, isSubHidden, factoryFor, rnd, _pathTo: pathTo,
   };
 })();
 

@@ -1,5 +1,6 @@
 'use strict';
 /* WebFrontline – ricerca del percorso A* sulla griglia (8 direzioni, niente tagli d'angolo).
+   Senza limite di caselle esplorate: se la meta è raggiungibile il percorso trovato ci arriva ed è il più breve.
    Deterministica: a parità di costo vince il nodo inserito prima. Se la meta non è raggiungibile
    restituisce il percorso verso la cella più vicina alla meta tra quelle esplorate. */
 
@@ -33,7 +34,7 @@ function PathFinder(W, H) {
   const heur = (x, y, tx, ty) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return dx > dy ? 10 * dx + 4 * dy : 10 * dy + 4 * dx; };
 
   // pass(k) → true se la cella è percorribile; goal(k) facoltativo (meta "a contatto", es. accanto a un edificio)
-  function find(sx, sy, tx, ty, pass, maxNodes = 3000, goal = null) {
+  function find(sx, sy, tx, ty, pass, maxNodes = N, goal = null) {
     gen++; if (gen > 0xfffffff0) { gen = 1; stamp.fill(0); closed.fill(0); }
     hn = 0; order = 0;
     const s = sy * W + sx, t = ty * W + tx;
@@ -57,7 +58,9 @@ function PathFinder(W, H) {
         stamp[nk] = gen; g[nk] = ng; from[nk] = k;
         const h = heur(nx, ny, tx, ty);
         if (h < bestH) { bestH = h; best = nk; }
-        push(ng + h, nk);
+        // a parità di lunghezza si preferisce il percorso che resta vicino alla linea retta verso la meta
+        const cr = Math.abs((nx - tx) * (sy - ty) - (ny - ty) * (sx - tx));
+        push(ng + h + (cr < 4000 ? cr : 4000) * 0.0002, nk);
       }
     }
     let end = found >= 0 ? found : best;
