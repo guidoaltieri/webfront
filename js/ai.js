@@ -1,14 +1,15 @@
 'use strict';
 /* WebFrontline – giocatore CPU. Gira DENTRO la simulazione (stessi comandi su ogni dispositivo, solo g.rnd()),
    così online le CPU non hanno bisogno di un "padrone": ogni dispositivo le calcola uguali.
-   Livelli: facile, normale, difficile, brutale (più rapido, ondate più grandi, +25% dal minerale). */
+   Livelli: facile, normale, difficile, brutale (più rapido, ondate più grandi, +25% dal minerale; ai livelli bassi esercito limitato e ondate piccole). */
 
 const AI = (() => {
   const LV = {
-    facile:    { every: 3, wave: 5, grow: 1, maxWave: 10, firstWave: 7 * 60, defN: 1, sw: false, ref: 2, harvPer: 1, fac: 1 },
-    normale:   { every: 2, wave: 7, grow: 2, maxWave: 16, firstWave: 5 * 60, defN: 3, sw: true, ref: 3, harvPer: 1.5, fac: 1 },
-    difficile: { every: 1, wave: 9, grow: 2, maxWave: 22, firstWave: 4 * 60, defN: 5, sw: true, ref: 3, harvPer: 2, fac: 2 },
-    brutale:   { every: 1, wave: 10, grow: 3, maxWave: 28, firstWave: 3 * 60, defN: 6, sw: true, ref: 4, harvPer: 2, fac: 2 },
+    // army: quanti soldati e mezzi tiene al massimo; send: quanti ne manda per ondata (0 = tutti); gap: secondi tra le ondate
+    facile:    { every: 4, wave: 3, grow: 1, maxWave: 7, firstWave: 12 * 60, defN: 1, sw: false, ref: 2, harvPer: 1, fac: 1, army: 9, send: 1, gap: 300, air: false },
+    normale:   { every: 2, wave: 6, grow: 2, maxWave: 14, firstWave: 7 * 60, defN: 3, sw: true, ref: 3, harvPer: 1.5, fac: 1, army: 24, send: 1.5, gap: 150, air: true },
+    difficile: { every: 1, wave: 9, grow: 2, maxWave: 22, firstWave: 4 * 60, defN: 5, sw: true, ref: 3, harvPer: 2, fac: 2, army: 0, send: 0, gap: 90, air: true },
+    brutale:   { every: 1, wave: 10, grow: 3, maxWave: 28, firstWave: 3 * 60, defN: 6, sw: true, ref: 4, harvPer: 2, fac: 2, army: 0, send: 0, gap: 90, air: true },
   };
   const INF = { C: { fante: 4, razziere: 3, medico: 0.8 }, D: { fante: 4, razziere: 3, lanciafiamme: 2, cane: 1 } };
   const VEH = { C: { carroLeggero: 2, carroMedio: 5, artiglieria: 1.2, jeep: 1 }, D: { carroPesante: 5, colosso: 2, lanciamissili: 1, contraerea: 0.8 } };
@@ -166,7 +167,10 @@ const AI = (() => {
     }
     const reserve = p.q.struct.length && !p.ready ? 700 : 0;
     if (p.credits < reserve) return;
-    if (!busy('inf') && (p.cnt.caserma || 0)) {
+    // ai livelli bassi l'esercito ha un tetto: raggiunto quello la CPU smette di addestrare
+    const nArmy = units.filter(isArmy), infFull = L.army && nArmy.filter(u => u.d.cat === 'inf').length + p.q.inf.length >= Math.ceil(L.army * 0.6);
+    if (L.army && nArmy.length + p.q.inf.length + p.q.veh.length >= L.army) return;
+    if (!busy('inf') && !infFull && (p.cnt.caserma || 0)) {
       const w = {}; for (const [k, v] of Object.entries(INF[p.fac])) if (Game.canBuild(g, p, k)) w[k] = v;
       if ((p.cnt.raffineria || 0) && g.tick > 120 * TICKS && units.filter(u => u.d.eng).length < 1 && g.blds.some(b => b.o < 0 && b.d.neutral && dist(b.x / CELL, b.y / CELL, s.bx, s.by) < 30) && Game.canBuild(g, p, 'geniere') && Game.rnd(g) < 0.15) w.geniere = 3;
       if (Object.keys(w).length) cmd(g, p, { c: 'build', t: pickW(g, w) });
@@ -175,7 +179,7 @@ const AI = (() => {
       const w = {}; for (const [k, v] of Object.entries(VEH[p.fac])) if (Game.canBuild(g, p, k)) w[k] = v;
       if (Object.keys(w).length) cmd(g, p, { c: 'build', t: pickW(g, w) });
     }
-    if (!p.q.air.length && p.credits > 800) for (const t of ['falco', 'corvo']) if (Game.canBuild(g, p, t)) { cmd(g, p, { c: 'build', t }); break; }
+    if (L.air && !p.q.air.length && p.credits > 800) for (const t of ['falco', 'corvo']) if (Game.canBuild(g, p, t)) { cmd(g, p, { c: 'build', t }); break; }
   }
 
   function isArmy(u) { const d = u.d; return d.w.length && !d.harv && !d.spy && d.cat !== 'air' && d.cat !== 'nav' && !d.heal && u.t !== 'mcv'; }
@@ -198,13 +202,15 @@ const AI = (() => {
     // ondata
     const want = Math.min(L.maxWave, L.wave + s.waveN * L.grow);
     const nVeh = home.filter(u => u.d.cat === 'veh').length;
-    if (g.tick >= s.nextWave && home.length >= want && nVeh * 3 >= want) {
+    if (g.tick >= s.nextWave && home.length >= want && (nVeh * 3 >= want || (L.send && g.tick >= s.nextWave + 90 * TICKS))) {
       const tgt = targetFor(g, p, s, s.bx, s.by);
       if (tgt) {
-        const ids = home.map(u => u.id);
+        // ai livelli bassi parte solo una parte dell'esercito, il resto resta a difendere la base
+        const n = L.send ? Math.ceil(want * L.send) : home.length;
+        const ids = home.slice().sort((a, b) => a.id - b.id).slice(0, n).map(u => u.id);
         cmd(g, p, { c: 'amove', ids, x: tgt.x, y: tgt.y });
         s.attackers = s.attackers.concat(ids);
-        s.waveN++; s.nextWave = g.tick + (L === LV.facile ? 150 : 90) * TICKS; s.lastWave = g.tick;
+        s.waveN++; s.nextWave = g.tick + L.gap * TICKS; s.lastWave = g.tick;
       }
     }
     // gli attaccanti fermi ripartono verso il prossimo edificio nemico

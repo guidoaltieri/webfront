@@ -1422,7 +1422,7 @@ const Game = (() => {
 
   return {
     save, load,
-    V: 2,   // versione delle regole di movimento e combattimento: salvataggi e replay di un'altra versione non tornano uguali
+    V: 3,   // versione delle regole di movimento e combattimento: salvataggi e replay di un'altra versione non tornano uguali
     create, step, exec, hash, canBuild, canPlace, buildTime, isEnemy, isAlly, rectDist, cellOf, flying, maxRange, canHitAny,
     freeCellNear, passFor, countUnits, isSubHidden, factoryFor, rnd, _pathTo: pathTo,
   };

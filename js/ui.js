@@ -46,8 +46,8 @@ async function api(path, body) {
 const colorCss = i => { const c = PLAYER_COLORS[i % 8].c; return `rgb(${c[0]},${c[1]},${c[2]})`; };
 const fmtTime = ticks => { const s = Math.floor(ticks / TICKS); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const AI_NAMES = { facile: 'Facile', normale: 'Normale', difficile: 'Difficile', brutale: 'Brutale' };
-const AI_DESC = { facile: 'Per imparare: la CPU costruisce piano, attacca tardi e con pochi soldati, non usa le superarmi.',
-  normale: 'Una partita equilibrata: primo attacco dopo circa 5 minuti, ondate medie.',
+const AI_DESC = { facile: 'Per imparare: il primo attacco arriva dopo circa 12 minuti, con pochi soldati alla volta. La CPU tiene un esercito piccolo e non usa aerei né superarmi.',
+  normale: 'Una partita equilibrata: primo attacco dopo circa 7 minuti, ondate medie.',
   difficile: 'La CPU costruisce in fretta, difende bene la base e attacca presto con ondate grandi.',
   brutale: 'Per esperti: attacchi dopo 3 minuti, ondate enormi e la CPU ricava il 25% in più dal minerale.' };
 const sel = (name, opts, val, attrs = '') => `<select class="dropdown small" data-f="${name}" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;

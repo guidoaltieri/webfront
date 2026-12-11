@@ -172,6 +172,8 @@ minuti nel browser senza errori, telefono in orizzontale.
 
 - **Salvataggi a fotografia**: `Game.save(g)` / `Game.load()` scrivono e rileggono l'intera situazione (grafo di `g`, senza `pf`, `zn`, `sh`). Lo slot contiene fotografia, zona esplorata, visuale e l'elenco dei comandi (per il replay). Il caricamento è immediato e non dipende più dalle regole: un aggiornamento non rovina i salvataggi. I salvataggi vecchi (solo comandi, regole diverse) non si possono ricostruire: il gioco lo dice e propone di eliminarli. La barra di caricamento resta per il rientro online.
 
+- **CPU più morbida ai livelli bassi** (`LV` in `js/ai.js`): Facile attacca dopo 12 minuti, tiene al massimo 9 unità d'esercito, manda 3–7 unità per ondata ogni 5 minuti, niente aerei; Normale attacca dopo 7 minuti, esercito fino a 24, ondate parziali. Difficile e Brutale invariati. `Game.V` = 3 (i replay precedenti non tornano uguali).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.
