@@ -24,7 +24,7 @@ require_once __DIR__ . '/sync.php';
  * ------------------------------------------------------------------------- */
 function webfrontline_opt($key) {
     // di base il gioco è la home del sito e il resto del sito pubblico è nascosto
-    $defaults = ['slug' => 'webfrontline', 'front' => 1, 'only' => 1, 'reg' => 'open', 'fast' => 1, 'p_owner' => '', 'p_email' => '', 'd_url' => '', 'd_label' => '', 'd_text' => ''];
+    $defaults = ['slug' => 'webfrontline', 'front' => 1, 'only' => 1, 'reg' => 'open', 'fast' => 1, 'p_owner' => '', 'p_email' => '', 'donate' => ''];
     $o = get_option('webfrontline_settings', []);
     return isset($o[$key]) ? $o[$key] : $defaults[$key];
 }
@@ -34,11 +34,8 @@ function webfrontline_reg_mode() { $m = webfrontline_opt('reg'); return in_array
 /* ---------------------------------------------------------------------------
  * Inviti
  * ------------------------------------------------------------------------- */
-function webfrontline_donate() {
-    $u = (string) webfrontline_opt('d_url');
-    if (!preg_match('#^https://[^\s"\'<>]+$#', $u)) return null;
-    return ['url' => $u, 'label' => (string) webfrontline_opt('d_label'), 'text' => (string) webfrontline_opt('d_text')];
-}
+// link per le donazioni (es. https://paypal.me/nome): vuoto = la voce «Sostieni WebFrontline» non compare
+function webfrontline_donate() { $d = (string) webfrontline_opt('donate'); return preg_match('#^https://[^\s"\'<>\\\\]{4,300}$#', $d) ? $d : ''; }
 function webfrontline_invites() { $i = get_option('webfrontline_invites', []); return is_array($i) ? $i : []; }
 function webfrontline_save_invites($i) { update_option('webfrontline_invites', $i, false); }
 function webfrontline_new_code() {
@@ -371,9 +368,7 @@ add_action('admin_init', function () {
         $reg = isset($in['reg']) && in_array($in['reg'], ['open', 'invite', 'closed'], true) ? $in['reg'] : 'open';
         return ['slug' => $slug, 'front' => empty($in['front']) ? 0 : 1, 'only' => empty($in['only']) ? 0 : 1, 'reg' => $reg, 'fast' => empty($in['fast']) ? 0 : 1,
             'p_owner' => sanitize_text_field(isset($in['p_owner']) ? $in['p_owner'] : ''), 'p_email' => sanitize_email(isset($in['p_email']) ? $in['p_email'] : ''),
-            'd_url' => esc_url_raw(trim(isset($in['d_url']) ? $in['d_url'] : ''), ['https']),
-            'd_label' => mb_substr(sanitize_text_field(isset($in['d_label']) ? $in['d_label'] : ''), 0, 40),
-            'd_text' => mb_substr(sanitize_text_field(isset($in['d_text']) ? $in['d_text'] : ''), 0, 160)];
+            'donate' => (function ($d) { $d = trim((string) $d); if ($d !== '' && !preg_match('#^https://[^\s"\'<>\\\\]{4,300}$#', $d)) { add_settings_error('webfrontline_settings', 'donate', 'Link per le donazioni: deve cominciare con https://, ignorato.'); return ''; } return $d; })(isset($in['donate']) ? $in['donate'] : '')];
     }]);
 });
 function webfrontline_settings_page() {
@@ -413,11 +408,9 @@ function webfrontline_settings_page() {
               <p><label for="wcq-pe">Email per le richieste sulla privacy</label><br><input id="wcq-pe" type="email" name="webfrontline_settings[p_email]" value="<?php echo esc_attr(webfrontline_opt('p_email')); ?>" class="regular-text"></p>
               <p class="description">Compaiono nell’informativa privacy che il gioco mostra e fa accettare alla registrazione.
               <?php if (!webfrontline_opt('p_owner') || !webfrontline_opt('p_email')) echo '<br><strong style="color:#d63638">Da compilare prima di aprire il sito al pubblico: senza titolare l’informativa è incompleta.</strong>'; ?></p></td></tr>
-          <tr><th scope="row">Donazioni</th>
-            <td><p><label for="wcq-du">Indirizzo della pagina per donare</label><br><input id="wcq-du" type="url" name="webfrontline_settings[d_url]" value="<?php echo esc_attr(webfrontline_opt('d_url')); ?>" class="regular-text" placeholder="https://www.paypal.com/donate/?hosted_button_id=…"></p>
-              <p><label for="wcq-dl">Scritta del pulsante</label><br><input id="wcq-dl" name="webfrontline_settings[d_label]" value="<?php echo esc_attr(webfrontline_opt('d_label')); ?>" class="regular-text" maxlength="40" placeholder="Sostieni il gioco"></p>
-              <p><label for="wcq-dt">Riga di spiegazione</label><br><input id="wcq-dt" name="webfrontline_settings[d_text]" value="<?php echo esc_attr(webfrontline_opt('d_text')); ?>" class="large-text" maxlength="160" placeholder="Il gioco è gratuito e senza pubblicità: se ti piace, offrici un caffè"></p>
-              <p class="description">Se compili l’indirizzo (PayPal, Ko-fi, Satispay o altro, sempre <code>https://</code>), nel menù del gioco compare il pulsante delle donazioni, che apre quella pagina in una nuova scheda. Lasciandolo vuoto il pulsante non c’è.</p></td></tr>
+          <tr><th scope="row"><label for="wcq-don">Donazioni</label></th>
+            <td><input id="wcq-don" type="url" name="webfrontline_settings[donate]" value="<?php echo esc_attr(webfrontline_opt('donate')); ?>" class="regular-text code" placeholder="https://paypal.me/tuonome">
+              <p class="description">Il tuo link PayPal per le donazioni (PayPal.Me oppure il link di un pulsante «Dona»). Nel menù del gioco compare «Sostieni WebFrontline», che spiega che il gioco è gratuito e apre questo link. Vuoto = il pulsante non compare.</p></td></tr>
         </table>
         <?php submit_button(); ?>
       </form>

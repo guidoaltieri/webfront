@@ -121,11 +121,12 @@ const ICON = {
   swords: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5l8 8M10 13l3-3M11.5 11.5l2 2M13.5 2.5l-8 8M6 13l-3-3M4.5 11.5l-2 2"/></svg>',
   cap: '<svg viewBox="0 0 16 16"><path d="M1.5 6.5 8 3.5l6.5 3L8 9.5zM4 8v3c1 1.2 2.4 1.8 4 1.8s3-.6 4-1.8V8M14.5 6.5v4"/></svg>',
   book: '<svg viewBox="0 0 16 16"><path d="M8 4c-1.4-1-3.4-1.3-5.5-1v9.5c2.1-.3 4.1 0 5.5 1 1.4-1 3.4-1.3 5.5-1V3C11.400 2.700 9.400 3 8 4zM8 4v9.500"/></svg>',
+  heart: '<svg viewBox="0 0 16 16"><path d="M8 13.6S2 9.9 2 6c0-1.9 1.4-3.2 3-3.2 1.2 0 2.3.7 3 1.8.7-1.1 1.8-1.8 3-1.8 1.6 0 3 1.3 3 3.2 0 3.9-6 7.6-6 7.6z"/></svg>',
   lock: '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
 };
-function row({ icon, accent, title, sub, act, suffix }) {
+function row({ icon, accent, tint, title, sub, act, suffix }) {
   return `<button class="row activatable" data-act="${act}">` +
-    (icon ? `<span class="row-icon${accent ? ' accent' : ''}">${icon}</span>` : '') +
+    (icon ? `<span class="row-icon${accent ? ' accent' : ''}${tint ? ' tint tint-' + tint : ''}">${icon}</span>` : '') +
     `<span class="row-text"><span class="row-title">${title}</span>${sub ? `<div class="row-sub">${sub}</div>` : ''}</span>` +
     `<span class="suffix">${suffix || ICON.chev}</span></button>`;
 }
@@ -178,12 +179,17 @@ screens.avatar = arg => ({
   },
 });
 
-// pulsante delle donazioni: c'è solo se il sito ha indicato un indirizzo https (impostazioni del plugin o DONATE_URL)
-function donateInfo() { const d = app.config && app.config.donate; return d && /^https:\/\/[^\s"'<>]+$/.test(d.url || '') ? d : null; }
-function donateHTML() {
-  const d = donateInfo(); if (!d) return '';
-  return `<div class="donate"><a class="btn pill donate-btn" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer"><span class="heart">♥</span> ${esc(d.label || 'Sostieni il gioco')}</a>
-    <div class="group-desc">${esc(d.text || 'Il gioco è gratuito e senza pubblicità: se ti piace, puoi aiutarci con una donazione')}</div></div>`;
+// donazioni: il gioco è gratuito, il link (PayPal) lo sceglie l'amministratore e si apre in una scheda a parte
+function donateUrl() { const d = app.config && app.config.donate; return typeof d === 'string' && /^https:\/\/[^\s"'<>\\]{4,300}$/.test(d) ? d : ''; }
+function donateDialog() {
+  const url = donateUrl(); if (!url) return;
+  actionsDialog(`<h2>Sostieni WebFrontline</h2>
+    <p>WebFrontline è <b>gratis</b> e resta gratis: si gioca a tutto senza pagare niente.</p>
+    <p>Tenerlo online però ha dei costi: il server, il dominio e i servizi che fanno funzionare le partite online. Se il gioco ti diverte e ti va di dare una mano, <b>ogni donazione è ben accetta</b>, anche piccola. Grazie!</p>
+    <p class="dim small">«Dona» apre PayPal in un’altra scheda: il pagamento avviene sul sito di PayPal, il gioco non vede e non conserva i dati della tua carta. Donare non dà vantaggi nel gioco.</p>`, [
+    { label: `<span class="btn-ico">${ICON.heart}</span> Dona con PayPal`, cls: 'suggested', fn: d => { d.close(); window.open(url, '_blank', 'noopener,noreferrer'); } },
+    { label: 'Non ora', fn: d => d.close() },
+  ]);
 }
 const regMode = () => (app.config && app.config.registration) || 'open';
 screens.welcome = () => {
@@ -261,6 +267,8 @@ screens.privacy = () => {
         Per giocare da ospite non serve nulla: preferenze, replay e salvataggi restano nel tuo browser.<br><br>
         Con un account conserviamo il <b>nome utente</b>, la <b>password in forma cifrata</b>, l’<b>avatar</b> scelto, l’elenco dei tuoi <b>amici</b> (le stelle), i <b>punti in classifica</b> e l’ora dell’ultimo collegamento, che serve a mostrare agli altri se sei online. Durante una partita online il server riceve i comandi che dai alle tue unità e i messaggi della chat della stanza: non vengono conservati dopo la fine della partita.<br><br>
         Usiamo un solo <b>cookie tecnico</b> per tenerti collegato; niente pubblicità, niente tracciamento, niente dati ceduti ad altri.</div></div></div></div>
+      <div class="group"><div class="group-title">Donazioni (facoltative)</div><div class="boxed-list"><div class="row"><div class="row-text">
+        Se c’è la voce «Sostieni WebFrontline» e scegli di donare, si apre il sito di PayPal in un’altra scheda. Il pagamento avviene lì, secondo l’informativa di PayPal: il gioco non riceve i dati della tua carta. Il titolare riceve da PayPal i dati della donazione (nome, email, importo), usati solo per la contabilità e non collegati al tuo account di gioco.</div></div></div></div>
       <div class="group"><div class="group-title">I tuoi diritti</div><div class="boxed-list"><div class="row"><div class="row-text">
         Puoi nascondere il tuo stato online e il tuo nome in classifica, e puoi <b>eliminare l’account</b> quando vuoi (menù Giocatori → Account): tutti i dati vengono cancellati subito.
         ${P.owner || P.email ? `<br><br>Titolare del trattamento: <b>${esc(P.owner || '—')}</b>${P.email ? ` · contatto: <b>${esc(P.email)}</b>` : ''}.` : ''}</div></div></div></div>
@@ -334,6 +342,9 @@ screens.home = () => {
     end: app.user ? `<button class="btn flat acc-btn" id="accBtn" title="Account">${avImg(myAvatar())}<span>${esc(app.user.username)}</span></button>`
       : app.server ? `<button class="btn flat acc-btn" id="accBtn" title="Accedi o registrati">${ICON.login}<span>Accedi</span></button>` : '',
     html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art</p></div>
+    ${donateUrl() ? `<div class="group"><div class="boxed-list">
+      ${row({ icon: ICON.heart, tint: 'red', title: 'Sostieni WebFrontline', sub: 'Il gioco è gratis: una donazione aiuta a tenerlo online', act: 'donate' })}
+    </div></div>` : ''}
     <div class="group"><div class="boxed-list">
       ${expander('play', { icon: ICON.swords, accent: true, title: 'Modalità di gioco', sub: 'Schermaglia contro la CPU, partite online e tutorial', suffix: invBadge }, `
         ${sub('Contro la CPU')}
@@ -356,7 +367,6 @@ screens.home = () => {
         ${row({ icon: ICON.gear, title: 'Preferenze', sub: 'Audio e musica, zoom, barre dell’energia, scorrimento', act: 'settings' })}
         ${row({ icon: ICON.book, title: 'Come si gioca', sub: 'Comandi, economia, fazioni e unità', act: 'help' })}`)}
     </div></div>
-    ${donateHTML()}
     <div class="group-desc" style="text-align:center">2 fazioni · ${Object.keys(UNITS).length} unità · ${Object.keys(BUILDINGS).length} edifici · fino a 8 giocatori tra persone e CPU</div>`,
     bind(v) {
       drawTitle(v.querySelector('#logo'));
@@ -368,7 +378,8 @@ screens.home = () => {
       });
       v.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
         const a = b.dataset.act;
-        if (a === 'sk') go('skirmish');
+        if (a === 'donate') donateDialog();
+        else if (a === 'sk') go('skirmish');
         else if (a === 'tut') startTutorial();
         else if (a === 'online') needOnline(() => go('online'));
         else if (a === 'priv') needOnline(() => newRoom(true));

@@ -9,7 +9,7 @@
      Le CPU girano dentro la simulazione di ogni dispositivo, quindi si mescolano liberamente con gli umani.
    Avvio:  node server.js            (porta 8090, oppure PORT=3000 node server.js; HOST=0.0.0.0 per la rete)
    Registrazioni: REGISTRATION=open (predefinito) | invite (con INVITE_CODES=ABCD-EFGH,…) | closed
-   Donazioni: DONATE_URL (https), DONATE_LABEL, DONATE_TEXT
+   Donazioni: DONATE_URL (link PayPal, https)
    Informativa privacy: PRIVACY_OWNER e PRIVACY_EMAIL (titolare e contatto)
    Dati:   cartella ./data (utenti, sessioni) – WF_DATA per cambiarla */
 
@@ -29,8 +29,8 @@ const SESSION_DAYS = 30;
 const REG = ['closed', 'invite'].includes(process.env.REGISTRATION) ? process.env.REGISTRATION : 'open';
 const normInvite = c => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : ''; };
 const INVITE_CODES = new Set(String(process.env.INVITE_CODES || '').split(',').map(normInvite).filter(Boolean));
-// pulsante delle donazioni: compare nel menù solo se c'è un indirizzo https
-const DONATE = /^https:\/\/[^\s"'<>]+$/.test(String(process.env.DONATE_URL || '')) ? { url: process.env.DONATE_URL, label: String(process.env.DONATE_LABEL || '').slice(0, 40), text: String(process.env.DONATE_TEXT || '').slice(0, 160) } : null;
+// link per le donazioni (es. https://paypal.me/nome): vuoto = la voce «Sostieni WebFrontline» non compare
+const DONATE = /^https:\/\/[^\s"'<>\\]{4,300}$/.test(process.env.DONATE_URL || '') ? process.env.DONATE_URL : '';
 const PRIVACY = { owner: String(process.env.PRIVACY_OWNER || ''), email: String(process.env.PRIVACY_EMAIL || '') };
 const TICKS = 15, TURN_TICKS = 2;
 

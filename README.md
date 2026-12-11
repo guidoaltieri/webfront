@@ -73,9 +73,9 @@ I giocatori sono utenti WordPress con il ruolo «Giocatore WebFrontline» (senza
 **Utenti**, dove l'amministratore può anche reimpostare una password. Serve PHP 7.4+ e MySQL/MariaDB. Disinstallando
 il plugin si cancellano stanze, tabella dei turni e impostazioni.
 
-**Donazioni**: in Impostazioni → WebFrontline si può indicare l'indirizzo di una pagina per donare (PayPal, Ko-fi,
-Satispay…, sempre `https://`), la scritta del pulsante e una riga di spiegazione; il pulsante compare in fondo al menù
-del gioco e apre la pagina in una nuova scheda. Senza indirizzo il pulsante non c'è.
+**Donazioni** (come in WebSoccer): in Impostazioni → WebFrontline si incolla il proprio link PayPal; in cima al menù
+del gioco compare la voce «Sostieni WebFrontline», che spiega che il gioco è gratuito e apre PayPal in un'altra
+scheda. Senza link la voce non c'è.
 
 Opzioni del server Node: `REGISTRATION=open|invite|closed`, `INVITE_CODES=AAAA-BBBB,…`, `PRIVACY_OWNER`,
-`PRIVACY_EMAIL`, `DONATE_URL`, `DONATE_LABEL`, `DONATE_TEXT`.
+`PRIVACY_EMAIL`, `DONATE_URL`.
