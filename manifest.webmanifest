@@ -1,7 +1,7 @@
 {
   "name": "WebFrontline",
   "short_name": "WebFrontline",
-  "description": "Strategia in tempo reale in pixel art: costruisci la base, raccogli il minerale, conquista. Contro la CPU o online.",
+  "description": "Strategia in tempo reale: costruisci la base, raccogli il minerale, conquista. Contro la CPU o online.",
   "lang": "it",
   "start_url": "./",
   "display": "fullscreen",

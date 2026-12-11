@@ -4,7 +4,7 @@ Istruzioni per Claude Code su questo progetto. **Leggi anche [STATO.md](STATO.md
 lavoro; **aggiornalo a fine sessione**.
 
 ## Il progetto
-Strategico in tempo reale a volo d'uccello in pixel art, nel browser, ispirato al genere degli RTS anni '90 (non una
+Strategico in tempo reale a volo d'uccello, nel browser (grafica «realistica» predefinita, pixel art a scelta), ispirato al genere degli RTS anni '90 (non una
 copia: fazioni *Concordia* e *Dominio*, nomi, grafica, suoni e musica originali). Nato dalle esperienze di WebSoccer.
 
 - **Lingua**: l'utente scrive in italiano → rispondi in italiano. Testi dell'interfaccia e commenti in italiano.
@@ -69,3 +69,9 @@ copiato da `dist/webfrontline` in `wp-content/plugins/`; le stesse prove da brow
 - Niente risorse esterne nella pagina (carattere Inter in `css/`).
 - Musica ed effetti solo sintetizzati e originali; nomi e grafica originali.
 - Audio sbloccato solo in `pointerup`, `touchend`, `click`, `keydown`.
+
+## Salvataggi e grafica (note per chi modifica)
+- `api/data` esiste in `server.js` e in `wordpress/webfrontline.php`: se si cambia uno, cambiare l'altro.
+- Salvataggi: `savesGet/savesSet/savesPull`, `snap`, `autoSave`, `slotsHTML/slotsBind`, `screens.saves`, `slotsDialog` in `js/ui.js`.
+- Grafica: `Sprites.REAL` e `Sprites.Q` in `js/sprites.js`; le tele degli sprite hanno `q`, `lw`, `lh` (misure logiche) e
+  `render.js` avvolge `ctx.drawImage`/`setTransform` per disegnarle alla misura giusta. Provare sempre anche `?real=0`.

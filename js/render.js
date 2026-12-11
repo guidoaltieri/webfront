@@ -36,15 +36,37 @@ const Renderer = (() => {
   };
   let TH = THEME.temperato;
 
-  function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); resize(); }
+  // PROVA «grafica realistica» (?real=1): la tela è fitta quanto lo schermo (non più a quadrettoni) e tutto il disegno,
+  // che resta in pixel di gioco, viene ingrandito di RS; gli sprite a tripla definizione (c.q) si disegnano rimpiccioliti.
+  const REAL = Sprites.REAL;
+  let RS = 1, grainPat = null;
+  // nitidezza automatica (solo grafica realistica): se i fotogrammi sono lenti la tela si disegna a risoluzione più bassa
+  let rq = 1, slowT = 0, fastT = 0;
+  function init(canvas) {
+    cv = canvas; ctx = cv.getContext('2d');
+    if (REAL) {
+      cv.style.imageRendering = 'auto';
+      const st = ctx.setTransform.bind(ctx), di = ctx.drawImage.bind(ctx);
+      ctx.setTransform = (a, b, c, d, e, f) => st(a * RS, b * RS, c * RS, d * RS, e * RS, f * RS);
+      ctx.drawImage = (im, ...r) => {
+        const q = im.q || 1;
+        if (q === 1) return di(im, ...r);
+        if (r.length === 2) return di(im, r[0], r[1], im.width / q, im.height / q);
+        if (r.length === 4) return di(im, ...r);
+        return di(im, r[0] * q, r[1] * q, r[2] * q, r[3] * q, r[4], r[5], r[6], r[7]);
+      };
+    }
+    resize();
+  }
   function resize() {
     if (!cv) return;
     const dpr = 1;
     const W = Math.max(320, window.innerWidth), H = Math.max(240, window.innerHeight);
-    cv.width = Math.ceil(W / cam.zoom * dpr); cv.height = Math.ceil(H / cam.zoom * dpr);
+    cam.w = Math.ceil(W / cam.zoom * dpr); cam.h = Math.ceil(H / cam.zoom * dpr);
+    RS = REAL ? Math.max(1, cam.zoom * Math.min(2, window.devicePixelRatio || 1) * rq) : 1;
+    cv.width = Math.ceil(cam.w * RS); cv.height = Math.ceil(cam.h * RS);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    cam.w = cv.width; cam.h = cv.height;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = REAL; ctx.imageSmoothingQuality = 'high';
     clampCam();
   }
   // il centro della visuale è in coordinate dello schermo: si rimette lì dopo il cambio (centerOn vuole coordinate
@@ -438,7 +460,7 @@ const Renderer = (() => {
       if (b.dead || !canSee(b)) continue;
       const s = Sprites.building(b.t, colorOf(b.o), 0, false, 0), q = toS(b.bx * CELL, b.by * CELL);
       const px = Math.floor(P.x - q.x + s.ax), py = Math.floor(P.y - q.y + s.ay);
-      if (px < 0 || py < 0 || px >= s.width || py >= s.height || s.A[py * s.width + px] < 60) continue;
+      if (px < 0 || py < 0 || px >= s.lw || py >= s.lh || s.A[py * s.lw + px] < 60) continue;
       const z = b.bx + b.by + b.w + b.h;
       if (z > bz) { bz = z; bb = b; }
     }
@@ -530,6 +552,10 @@ const Renderer = (() => {
   const dir8 = f => ((f + 2) >> 2) & 7;
   const lerp = (a, b, t) => a + (b - a) * t;
   function frame(alpha, dt) {
+    if (REAL && dt > 0 && dt < 0.5) {
+      if (dt > 1 / 28) { slowT += dt; fastT = 0; } else { fastT += dt; if (fastT > 1) slowT = 0; }
+      if (slowT > 1.5 && rq > 0.34) { rq = rq > 0.7 ? 0.67 : rq > 0.5 ? 0.5 : 0.33; slowT = 0; resize(); }
+    }
     if (!g) return;
     time += dt;
     if (visDirty || g.tick !== visTick) { if (g.tick % 3 === 0 || visDirty) { computeVis(); updateFog(); visDirty = false; } visTick = g.tick; }
@@ -538,7 +564,7 @@ const Renderer = (() => {
     const ox = Math.round(cam.x) + sx, oy = Math.round(cam.y) + sy;
     O.x = ox; O.y = oy;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0a0a0e'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#0a0a0e'; ctx.fillRect(0, 0, cam.w, cam.h);
     // celle visibili: il riquadro del mondo che contiene i quattro angoli dello schermo
     const cs = [toW(ox, oy), toW(ox + cam.w, oy), toW(ox, oy + cam.h + 60), toW(ox + cam.w, oy + cam.h + 60)];
     const cx0 = Math.max(0, Math.floor(Math.min(...cs.map(p => p.x)) / CELL) - 1), cx1 = Math.min(g.W - 1, Math.floor(Math.max(...cs.map(p => p.x)) / CELL) + 1);
@@ -547,6 +573,19 @@ const Renderer = (() => {
     GT();
     // terreno
     ctx.drawImage(terrain, 0, 0);
+    if (REAL) {
+      // il terreno ingrandito è morbido: sopra va una grana fitta (erba, sabbia, ghiaia) ancorata al suolo
+      if (!grainPat) {
+        const gc = document.createElement('canvas'); gc.width = gc.height = 256; const gx = gc.getContext('2d'), im = gx.createImageData(256, 256), r = mulberry32(77);
+        for (let i = 0; i < 256 * 256; i++) { const v = 128 + (r() - 0.5) * 120 + (r() < 0.04 ? (r() - 0.5) * 160 : 0); im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+        gx.putImageData(im, 0, 0); grainPat = ctx.createPattern(gc, 'repeat');
+      }
+      const w0 = toW(ox, oy), w1 = toW(ox + cam.w, oy), w2 = toW(ox, oy + cam.h), w3 = toW(ox + cam.w, oy + cam.h);
+      const ax0 = Math.max(0, Math.min(w0.x, w1.x, w2.x, w3.x)), ay0 = Math.max(0, Math.min(w0.y, w1.y, w2.y, w3.y)), ax1 = Math.min(g.W * CELL, Math.max(w0.x, w1.x, w2.x, w3.x)), ay1 = Math.min(g.H * CELL, Math.max(w0.y, w1.y, w2.y, w3.y));
+      ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.5;
+      ctx.scale(1 / 3, 1 / 3); ctx.fillStyle = grainPat; ctx.fillRect(ax0 * 3, ay0 * 3, (ax1 - ax0) * 3, (ay1 - ay0) * 3);
+      ctx.restore();
+    }
     // acqua: riflessi che scorrono lenti
     for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) {
       const k = y * g.W + x;
@@ -625,7 +664,7 @@ const Renderer = (() => {
     GT();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(fogBig, 0, 0, fogBig.width, fogBig.height, -CELL, -CELL, (g.W + 2) * CELL, (g.H + 2) * CELL);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = REAL;
     // bordo mappa
     ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, g.W * CELL, g.H * CELL);
     UT();
@@ -644,7 +683,7 @@ const Renderer = (() => {
     for (const t of texts) { const p = toS(t.x, t.y), y = p.y - t.life * 14; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(t.s, p.x + 1, y + 1); ctx.fillStyle = t.col; ctx.fillText(t.s, p.x, y); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawVignette();
-    if (flash > 0) { ctx.fillStyle = `rgba(255,250,230,${flash})`; ctx.fillRect(0, 0, cv.width, cv.height); flash = Math.max(0, flash - dt * 0.8); }
+    if (flash > 0) { ctx.fillStyle = `rgba(255,250,230,${flash})`; ctx.fillRect(0, 0, cam.w, cam.h); flash = Math.max(0, flash - dt * 0.8); }
   }
   // trasformazioni: GT = a terra (coordinate del mondo proiettate), UT = in piedi (coordinate dello schermo S)
   const O = { x: 0, y: 0 }, late = [];
@@ -698,6 +737,7 @@ const Renderer = (() => {
     let c = treeCache.get(k2);
     if (!c) { c = document.createElement('canvas'); c.width = 30; c.height = 40; drawTree(c.getContext('2d'), 15, 36, t.r, t.v * 13 + 1); treeCache.set(k2, c); }
     const p = toS(t.x, t.y);
+    if (REAL) { const s = Sprites.tree(t.r, t.v, g.map.theme, TH); ctx.drawImage(s, p.x - s.ax, p.y - s.ay); return; }
     ctx.drawImage(c, Math.round(p.x - 15), Math.round(p.y - 36));
   }
 
@@ -722,15 +762,15 @@ const Renderer = (() => {
     ctx.imageSmoothingEnabled = true;
     const x0 = Math.floor((ox - offx) / S) * S + offx, y0 = Math.floor((oy - offy) / S) * S + offy;
     for (let y = y0; y < oy + cam.h; y += S) for (let x = x0; x < ox + cam.w; x += S) ctx.drawImage(cloudCv, x, y, S, S);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = REAL;
   }
   function drawVignette() {
-    if (!vignCv || vignCv.width !== cv.width || vignCv.height !== cv.height) {
-      vignCv = document.createElement('canvas'); vignCv.width = cv.width; vignCv.height = cv.height;
-      const vx = vignCv.getContext('2d'), R = Math.hypot(cv.width, cv.height) / 2;
-      const gr = vx.createRadialGradient(cv.width / 2, cv.height / 2, R * 0.55, cv.width / 2, cv.height / 2, R);
+    if (!vignCv || vignCv.width !== cam.w || vignCv.height !== cam.h) {
+      vignCv = document.createElement('canvas'); vignCv.width = cam.w; vignCv.height = cam.h;
+      const vx = vignCv.getContext('2d'), R = Math.hypot(cam.w, cam.h) / 2;
+      const gr = vx.createRadialGradient(cam.w / 2, cam.h / 2, R * 0.55, cam.w / 2, cam.h / 2, R);
       gr.addColorStop(0, 'rgba(0,0,10,0)'); gr.addColorStop(1, 'rgba(0,0,16,.32)');
-      vx.fillStyle = gr; vx.fillRect(0, 0, cv.width, cv.height);
+      vx.fillStyle = gr; vx.fillRect(0, 0, cam.w, cam.h);
     }
     ctx.drawImage(vignCv, 0, 0);
   }
@@ -762,9 +802,9 @@ const Renderer = (() => {
     if (bt < 20) k = Math.max(0.05, bt / 20);
     if (st >= 0) k = Math.max(0.05, 1 - st / 20);
     if (k < 1) {
-      const h = Math.round(s.height * k);
-      ctx.drawImage(s, 0, s.height - h, s.width, h, x, y + s.height - h, s.width, h);
-      ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.fillRect(x, y + s.height - h, s.width, 1);
+      const h = Math.round(s.lh * k);
+      ctx.drawImage(s, 0, s.lh - h, s.lw, h, x, y + s.lh - h, s.lw, h);
+      ctx.fillStyle = 'rgba(255,230,120,.25)'; ctx.fillRect(x, y + s.lh - h, s.lw, 1);
     } else ctx.drawImage(s, x, y);
     if (d.turret && k >= 1) {
       const t = Sprites.turret(b.t, ci, b.tf);
@@ -852,12 +892,16 @@ const Renderer = (() => {
       if (sel && ui.groupOf && ui.groupOf[u.id] != null) { ctx.fillStyle = '#fff'; ctx.font = 'bold 6px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(ui.groupOf[u.id], x + r - 2, yc + r + 2); }
     });
   }
+  // particelle: quadratini in pixel art, tonde e morbide nella grafica realistica
+  const pRect = REAL ? (x, y, w, h) => { ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, Math.max(0.7, w * 0.62), Math.max(0.7, h * 0.62), 0, 0, 6.3); ctx.fill(); }
+    : (x, y, w, h) => ctx.fillRect(x, y, w, h);
+  function glow(x, y, r, col) { const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(0.35, col); gr.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); }
   function drawProj(pr, alpha) {
     const x = lerp(pr.ox != null ? pr.ox : pr.x, pr.x, alpha), y = lerp(pr.oy != null ? pr.oy : pr.y, pr.y, alpha);
     if (!revealAll && me >= 0 && !visibleCell(x, y) && !visibleCell(pr.sx, pr.sy)) return;
     const P = toS(x, y, 6);
     switch (pr.p) {
-      case 'shell': ctx.fillStyle = '#ffe9a0'; ctx.fillRect(Math.round(P.x) - 1, Math.round(P.y) - 1, 2, 2); break;
+      case 'shell': if (REAL) glow(P.x, P.y, 2.6, 'rgba(255,240,180,1)'); else { ctx.fillStyle = '#ffe9a0'; ctx.fillRect(Math.round(P.x) - 1, Math.round(P.y) - 1, 2, 2); } break;
       case 'rocket': case 'missile': {
         const big = pr.p === 'missile';
         const dx = pr.tx - pr.x, dy = pr.ty - pr.y, l = Math.hypot(dx, dy) || 1;
@@ -891,23 +935,23 @@ const Renderer = (() => {
       p.x += p.vx; p.y += p.vy;
       const t = p.life / p.max;
       switch (p.k) {
-        case 'smoke': { const v = 60 + t * 50; ctx.fillStyle = `rgba(${v},${v},${v + 4},${0.5 * (1 - t)})`; const s = p.s * (1 + t * 1.5); ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.ceil(s), Math.ceil(s)); p.vx *= 0.98; break; }
-        case 'fire': { ctx.fillStyle = t < 0.2 ? '#fffbe0' : t < 0.45 ? '#ffc840' : t < 0.7 ? '#f07a20' : '#a83010'; const s = Math.max(1, p.s * (1 - t * 0.6)); ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.ceil(s), Math.ceil(s)); p.vx *= 0.92; p.vy *= 0.92; break; }
-        case 'arcp': ctx.fillStyle = t < 0.5 ? '#e8f8ff' : '#70b8ff'; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
-        case 'dust': ctx.fillStyle = `rgba(150,130,100,${0.5 * (1 - t)})`; ctx.fillRect(Math.round(p.x - p.s / 2), Math.round(p.y - p.s / 2), p.s, p.s); break;
-        case 'water': p.vy += 0.08; ctx.fillStyle = `rgba(200,230,255,${1 - t})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 2); break;
-        case 'wake': ctx.fillStyle = `rgba(230,245,255,${0.5 * (1 - t)})`; ctx.fillRect(Math.round(p.x - 1), Math.round(p.y), 2 + t * 3, 1); break;
-        case 'heal': ctx.fillStyle = `rgba(120,255,140,${1 - t})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 3); ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) + 1, 3, 1); break;
-        case 'spark': ctx.fillStyle = '#ffe080'; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
+        case 'smoke': { const v = 60 + t * 50; ctx.fillStyle = `rgba(${v},${v},${v + 4},${0.5 * (1 - t)})`; const s = p.s * (1 + t * 1.5); pRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.ceil(s), Math.ceil(s)); p.vx *= 0.98; break; }
+        case 'fire': { ctx.fillStyle = t < 0.2 ? '#fffbe0' : t < 0.45 ? '#ffc840' : t < 0.7 ? '#f07a20' : '#a83010'; const s = Math.max(1, p.s * (1 - t * 0.6)); pRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.ceil(s), Math.ceil(s)); p.vx *= 0.92; p.vy *= 0.92; break; }
+        case 'arcp': ctx.fillStyle = t < 0.5 ? '#e8f8ff' : '#70b8ff'; pRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
+        case 'dust': ctx.fillStyle = `rgba(150,130,100,${0.5 * (1 - t)})`; pRect(Math.round(p.x - p.s / 2), Math.round(p.y - p.s / 2), p.s, p.s); break;
+        case 'water': p.vy += 0.08; ctx.fillStyle = `rgba(200,230,255,${1 - t})`; pRect(Math.round(p.x), Math.round(p.y), 1, 2); break;
+        case 'wake': ctx.fillStyle = `rgba(230,245,255,${0.5 * (1 - t)})`; pRect(Math.round(p.x - 1), Math.round(p.y), 2 + t * 3, 1); break;
+        case 'heal': ctx.fillStyle = `rgba(120,255,140,${1 - t})`; pRect(Math.round(p.x), Math.round(p.y), 1, 3); pRect(Math.round(p.x) - 1, Math.round(p.y) + 1, 3, 1); break;
+        case 'spark': ctx.fillStyle = '#ffe080'; pRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
         case 'chunk': {
           p.vz -= 0.12; p.z = Math.max(0, p.z + p.vz); p.vx *= 0.97; p.vy *= 0.97;
           if (p.z === 0) { p.vx *= 0.6; p.vy *= 0.6; p.vz = Math.abs(p.vz) * 0.3; }
-          ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, 1);
-          ctx.fillStyle = t < 0.25 ? '#ffd070' : '#3a342e'; ctx.fillRect(Math.round(p.x), Math.round(p.y - p.z), p.s, p.s);
+          ctx.fillStyle = 'rgba(0,0,0,.3)'; pRect(Math.round(p.x), Math.round(p.y), p.s, 1);
+          ctx.fillStyle = t < 0.25 ? '#ffd070' : '#3a342e'; pRect(Math.round(p.x), Math.round(p.y - p.z), p.s, p.s);
           if (t < 0.6 && Math.random() < 0.3) addPart({ x: p.x, y: p.y - p.z, vx: 0, vy: -0.1, life: 0, max: 20, s: 1.5, k: 'smoke' });
           break;
         }
-        case 'trail': ctx.fillStyle = `rgba(230,230,230,${0.4 * (1 - t)})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 1); break;
+        case 'trail': ctx.fillStyle = `rgba(230,230,230,${0.4 * (1 - t)})`; pRect(Math.round(p.x), Math.round(p.y), 2, 1); break;
       }
       n.push(p);
     }
@@ -921,7 +965,7 @@ const Renderer = (() => {
       const t = f.life / f.dur, P = toS(f.x, f.y, f.h || 0);
       switch (f.k) {
         case 'tracer': { const A = toS(f.x, f.y, 6), B = toS(lerp(f.x, f.tx, 0.4 + t * 0.6), lerp(f.y, f.ty, 0.4 + t * 0.6), 6); ctx.strokeStyle = `rgba(255,240,150,${1 - t})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); break; }
-        case 'flash': { const Q = toS(f.x, f.y, 7); ctx.fillStyle = '#fff6b0'; ctx.fillRect(Math.round(Q.x) - (f.big ? 2 : 1), Math.round(Q.y) - (f.big ? 2 : 1), f.big ? 4 : 2, f.big ? 4 : 2); break; }
+        case 'flash': { const Q = toS(f.x, f.y, 7); if (REAL) { glow(Q.x, Q.y, (f.big ? 7 : 4) * (1 - t * 0.5), `rgba(255,246,190,${(1 - t).toFixed(2)})`); break; } ctx.fillStyle = '#fff6b0'; ctx.fillRect(Math.round(Q.x) - (f.big ? 2 : 1), Math.round(Q.y) - (f.big ? 2 : 1), f.big ? 4 : 2, f.big ? 4 : 2); break; }
         case 'bolt': {
           const B = toS(f.tx, f.ty);
           ctx.strokeStyle = `rgba(200,235,255,${1 - t * 0.7})`; ctx.lineWidth = 2;

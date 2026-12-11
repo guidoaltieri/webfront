@@ -59,7 +59,7 @@ function wcq_invite_mail($from, $room, $code, $base) {
 <tr><td align="center" bgcolor="#1f2a3a" style="padding:34px 20px 28px;background:#1f2a3a;background-image:repeating-linear-gradient(135deg,#223046 0,#223046 26px,#1c2636 26px,#1c2636 52px);border-bottom:4px solid #e84a32">
 <img src="' . $e($icon) . '" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px;margin:0 auto 14px;image-rendering:pixelated">
 <div style="font-family:\'Courier New\',Courier,monospace;font-size:30px;line-height:34px;font-weight:bold;letter-spacing:4px;text-shadow:3px 3px 0 #0d131c"><span style="color:#5b8fe8">WEB</span><span style="color:#e84a32">FRONTLINE</span></div>
-<div style="' . $font . ';font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale in pixel art</div></td></tr>
+<div style="' . $font . ';font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale</div></td></tr>
 <tr><td align="center" style="padding:30px 28px 8px;' . $font . ';color:#1e1e22">
 <div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; Invito</div>
 <h1 style="margin:10px 0 12px;font-size:23px;line-height:30px;font-weight:800;color:#1e1e22">' . $e($title) . '</h1>

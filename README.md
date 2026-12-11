@@ -1,6 +1,6 @@
 # WebFrontline
 
-Strategia in tempo reale a volo d'uccello in **pixel art**, nel browser: costruisci la base, raccogli il minerale,
+Strategia in tempo reale a volo d'uccello, nel browser, con grafica 3D disegnata dal codice (o in pixel art, a scelta): costruisci la base, raccogli il minerale,
 crea l'esercito e distruggi i nemici. Ispirato al genere degli strategici anni '90, ma con fazioni, nomi, grafica,
 suoni e musica **originali**.
 
@@ -89,3 +89,11 @@ del sito, dal mittente scelto in Impostazioni → WebFrontline; con Node serve u
 
 Opzioni del server Node: `REGISTRATION=open|invite|closed`, `INVITE_CODES=AAAA-BBBB,…`, `PRIVACY_OWNER`,
 `PRIVACY_EMAIL`, `DONATE_URL`.
+
+## Salvataggi
+La schermaglia in corso si salva da sola e si riprende con «Continua la partita» in cima al menù. In «Salva e carica»
+ci sono 6 slot; con un account i salvataggi seguono il giocatore su ogni dispositivo. I replay restano sul dispositivo.
+
+## Grafica
+Di serie il gioco usa la grafica «realistica» (modelli 3D ombreggiati, disegnati dal codice). In Preferenze → Grafica si
+può tornare alla pixel art, più leggera sui dispositivi lenti.

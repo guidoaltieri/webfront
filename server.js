@@ -42,6 +42,8 @@ const PRIVACY = { owner: String(process.env.PRIVACY_OWNER || ''), email: String(
 const TICKS = 15, TURN_TICKS = 2;
 
 fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
+const SAVES = path.join(DATA, 'saves'), SAVE_KEYS = ['current', 'slots'], SAVE_MAX = 1500000;
+fs.mkdirSync(SAVES, { recursive: true, mode: 0o700 });
 
 /* ---------- archivio su file ---------- */
 function readJSON(file, def) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return def; } }
@@ -93,10 +95,10 @@ function send(res, code, obj, headers = {}) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
   res.end(body);
 }
-function readBody(req) {
+function readBody(req, max = 65536) {
   return new Promise((resolve, reject) => {
     let n = 0; const chunks = [];
-    req.on('data', c => { n += c.length; if (n > 65536) { reject(new Error('troppo grande')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { n += c.length; if (n > max) { reject(new Error('troppo grande')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -171,7 +173,7 @@ function inviteMail(from, room, code) {
 <tr><td align="center" bgcolor="#1f2a3a" style="padding:34px 20px 28px;background:#1f2a3a;background-image:repeating-linear-gradient(135deg,#223046 0,#223046 26px,#1c2636 26px,#1c2636 52px);border-bottom:4px solid #e84a32">
 <img src="${escH(base)}img/icon-192.png" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px;margin:0 auto 14px;image-rendering:pixelated">
 <div style="font-family:'Courier New',Courier,monospace;font-size:30px;line-height:34px;font-weight:bold;letter-spacing:4px;text-shadow:3px 3px 0 #0d131c"><span style="color:#5b8fe8">WEB</span><span style="color:#e84a32">FRONTLINE</span></div>
-<div style="${font};font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale in pixel art</div></td></tr>
+<div style="${font};font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale</div></td></tr>
 <tr><td align="center" style="padding:30px 28px 8px;${font};color:#1e1e22">
 <div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; Invito</div>
 <h1 style="margin:10px 0 12px;font-size:23px;line-height:30px;font-weight:800;color:#1e1e22">${escH(title)}</h1>
@@ -306,6 +308,7 @@ async function api(req, res, url) {
       const r = rooms.get(userRoom.get(u.id)), seat = r && seatOf(r, u.id);
       if (seat) leaveSeat(r, seat, true, Date.now());
       seen.delete(u.id); invites.delete(u.id); declined.delete(u.id);
+      fs.rm(path.join(SAVES, u.id + '.json'), () => {});
       delete users[u.id]; saveUsers(); saveSessions();
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) });
     }
@@ -313,6 +316,18 @@ async function api(req, res, url) {
     const u = currentUser(req);
     if (!u) return send(res, 401, { error: 'Serve un account: accedi o registrati.' });
     if (route === 'sync' && req.method === 'POST') return send(res, 200, sync(u, await readBody(req)));
+    // salvataggi sull'account: la partita in corso («current») e gli slot («slots»); vince la copia più recente
+    if (route === 'data') {
+      const file = path.join(SAVES, u.id + '.json');
+      const cur = readJSON(file, {});
+      if (req.method === 'GET') return send(res, 200, { data: cur });
+      let b; try { b = await readBody(req, SAVE_MAX + 1024); } catch (e) { return send(res, 413, { error: 'Salvataggio troppo grande' }); }
+      if (!SAVE_KEYS.includes(b.key) || !(b.at > 0)) return send(res, 400, { error: 'Richiesta non valida' });
+      if (cur[b.key] && cur[b.key].at > b.at) return send(res, 200, { ok: false, data: { [b.key]: cur[b.key] } });   // sul server c'è una copia più nuova
+      cur[b.key] = { at: Math.floor(b.at), v: b.v === undefined ? null : b.v };
+      await writeJSON(file, cur);
+      return send(res, 200, { ok: true });
+    }
     if (route === 'players' && req.method === 'GET') {
       const favs = new Set(u.favs || []);
       const players = Object.values(users).map(x => {

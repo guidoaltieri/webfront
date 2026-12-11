@@ -6,6 +6,17 @@
 
 const Sprites = (() => {
   const cache = new Map();
+  // PROVA «grafica realistica» (?real=1): gli stessi modelli 3D disegnati a tripla definizione, con ombreggiatura
+  // continua, riflessi, ombre morbide e senza contorni da pixel art. Le tele restano «logiche»: c.q dice di quanto
+  // sono più fitte, c.lw/c.lh sono le misure in pixel di gioco.
+  // grafica: realistica (predefinita) o pixel art (preferenza «gfx», utile sui dispositivi lenti); ?real=0/1 forza
+  const REAL = (() => {
+    if (typeof location === 'undefined') return false;
+    const m = /[?&]real=([01])/.exec(location.search); if (m) return m[1] === '1';
+    try { return (JSON.parse(localStorage.getItem('wf.prefs') || '{}').gfx || 'real') !== 'pixel'; } catch (e) { return true; }
+  })();
+  // sui dispositivi a tocco gli sprite si generano a densità 2 (più svelti da preparare), altrove a 3
+  const Q = !REAL ? 1 : (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2 : 3);
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const mix = (a, b, t) => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
   const css = (c, a = 1) => a === 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -151,7 +162,8 @@ const Sprites = (() => {
     return { R, Z };
   }
   // disegna i solidi su una tela W×H; il punto a terra (0,0) del modello cade nel pixel (ax, ay); ang = rotazione
-  function render3(prims, W, H, ax, ay, ang, pal, fr = 0, out) {
+  function render3(prims, LW, LH, ax, ay, ang, pal, fr = 0, out) {
+    const W = LW * Q, H = LH * Q;
     const cv = out || mk(W, H), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), D = img.data;
     const ca = Math.cos(ang), sa = Math.sin(ang);
     const toM = (x, y) => [ca * x + sa * y, -sa * x + ca * y];
@@ -159,8 +171,11 @@ const Sprites = (() => {
     const lm = toM(LV[0], LV[1]), Lm = [lm[0], lm[1], LV[2]];
     const N = W * H, id = new Int16Array(N).fill(-1), dep = new Float32Array(N), nzs = new Float32Array(N), rgb = new Float32Array(N * 3);
     const T0 = 140;
+    // realistico: direzione a metà tra sole e occhio (riflessi), grana del materiale
+    const VW = norm3([1, 1, 1]), HV = norm3([LV[0] + VW[0], LV[1] + VW[1], LV[2] + VW[2]]);
+    const grain = (x, y, z) => { let n = (Math.floor(x * 2.3) * 374761393 + Math.floor(y * 2.3) * 668265263 + Math.floor(z * 2.3) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const sx = px + 0.5 - ax, sy = py + 0.5 - ay, gx = sy + sx / 2, gy = sy - sx / 2;
+      const sx = (px + 0.5) / Q - ax, sy = (py + 0.5) / Q - ay, gx = sy + sx / 2, gy = sy - sx / 2;
       const m = toM(gx + T0, gy + T0), o = [m[0], m[1], T0];
       const h = trace(prims, o, dir);
       if (!h) continue;
@@ -172,12 +187,24 @@ const Sprites = (() => {
         const nw = [ca * n[0] - sa * n[1], sa * n[0] + ca * n[1], n[2]];
         const dot = nw[0] * LV[0] + nw[1] * LV[1] + nw[2] * LV[2];
         let lit = dot;
-        if (dot > 0 && trace(prims, [p[0] + n[0] * 0.45, p[1] + n[1] * 0.45, p[2] + n[2] * 0.45], Lm, true)) lit = -0.12;
-        let sh = 0.6 + 0.44 * lit;
-        sh = Math.round(sh * 16) / 16;
-        r *= sh; g *= sh; b *= sh;
-        if (lit < 0) { r = r * 0.92 + 3; g = g * 0.93 + 4; b = b * 0.96 + 12; }      // ombre un po' fredde
-        else if (lit > 0.6) { r += 8; g += 5; }                                         // luci calde
+        const shadowed = dot > 0 && trace(prims, [p[0] + n[0] * 0.45, p[1] + n[1] * 0.45, p[2] + n[2] * 0.45], Lm, true);
+        if (REAL) {
+          // luce del cielo (dall'alto, fredda) + sole (caldo) + riflesso; in basso i muri si scuriscono (sporco, ombra di contatto)
+          const sky = 0.46 + 0.18 * nw[2], sun = shadowed ? 0 : Math.max(0, dot) * 0.86;
+          const gr = 0.94 + grain(p[0], p[1], p[2]) * 0.12;
+          const low = nw[2] < 0.5 ? 0.80 + 0.20 * Math.min(1, p[2] / 7) : 1;
+          const lum = (r + g + b) / 3, metal = Math.abs(r - b) < 26 && lum > 60 ? 1 : 0.45;
+          const sp = shadowed ? 0 : Math.pow(Math.max(0, nw[0] * HV[0] + nw[1] * HV[1] + nw[2] * HV[2]), 26) * 70 * metal;
+          const kk = gr * low;
+          r = r * kk * (sky * 0.94 + sun * 1.06) + sp; g = g * kk * (sky * 0.99 + sun * 1.0) + sp; b = b * kk * (sky * 1.12 + sun * 0.9) + sp * 0.9;
+        } else {
+          if (shadowed) lit = -0.12;
+          let sh = 0.6 + 0.44 * lit;
+          sh = Math.round(sh * 16) / 16;
+          r *= sh; g *= sh; b *= sh;
+          if (lit < 0) { r = r * 0.92 + 3; g = g * 0.93 + 4; b = b * 0.96 + 12; }      // ombre un po' fredde
+          else if (lit > 0.6) { r += 8; g += 5; }                                         // luci calde
+        }
       }
       id[k] = h.i; dep[k] = h[0]; nzs[k] = n[2];
       rgb[k * 3] = r; rgb[k * 3 + 1] = g; rgb[k * 3 + 2] = b;
@@ -185,11 +212,22 @@ const Sprites = (() => {
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
       const k = py * W + px, o = k * 4;
       if (id[k] < 0) {
+        if (REAL) continue;
         const nb = (px > 0 && id[k - 1] >= 0) || (px < W - 1 && id[k + 1] >= 0) || (py > 0 && id[k - W] >= 0) || (py < H - 1 && id[k + W] >= 0);
         if (nb) { D[o] = 14; D[o + 1] = 14; D[o + 2] = 22; D[o + 3] = 225; }
         continue;
       }
       let f = 1;
+      if (REAL) {
+        // ombra d'angolo: dove un pezzo più vicino copre questo, nei dintorni, il fondo si scurisce (senza linee nette)
+        let occ = 0;
+        for (const q of [k - Q, k + Q, k - W * Q, k + W * Q, k - Q * 2, k - W * Q * 2]) if (q >= 0 && q < N && id[q] >= 0 && dep[q] < dep[k] - 1.2) occ++;
+        f = 1 - occ * 0.07;
+        // bordo dello sprite: un filo più scuro e sfumato, per staccarlo dal terreno senza contorno
+        const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1 || id[k - 1] < 0 || id[k + 1] < 0 || id[k - W] < 0 || id[k + W] < 0;
+        D[o] = rgb[k * 3] * f; D[o + 1] = rgb[k * 3 + 1] * f; D[o + 2] = rgb[k * 3 + 2] * f; D[o + 3] = edge ? 150 : 255;
+        continue;
+      }
       // spigolo: un vicino molto più vicino alla telecamera → linea scura sul pezzo dietro
       for (const q of [k - 1, k + 1, k - W, k + W]) if (q >= 0 && q < N && id[q] >= 0 && dep[q] < dep[k] - 1.6) { f = 0.62; break; }
       // bordo in luce in alto (riflesso sugli spigoli superiori)
@@ -197,21 +235,23 @@ const Sprites = (() => {
       D[o] = rgb[k * 3] * f; D[o + 1] = rgb[k * 3 + 1] * f; D[o + 2] = rgb[k * 3 + 2] * f; D[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    cv.ax = ax; cv.ay = ay;
+    cv.ax = ax; cv.ay = ay; cv.q = Q; cv.lw = LW; cv.lh = LH;
     return cv;
   }
   // ombra sul terreno: dal punto a terra verso il sole, se si incontra un solido
-  function shadow3(prims, W, H, ax, ay, ang) {
-    const cv = mk(W, H), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), D = img.data;
+  function shadow3(prims, LW, LH, ax, ay, ang) {
+    const W = LW * Q, H = LH * Q;
+    let cv = mk(W, H), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), D = img.data;
     const ca = Math.cos(ang), sa = Math.sin(ang), toM = (x, y) => [ca * x + sa * y, -sa * x + ca * y];
     const lm = toM(LV[0], LV[1]), Lm = [lm[0], lm[1], LV[2]];
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-      const sx = px + 0.5 - ax, sy = py + 0.5 - ay, m = toM(sy + sx / 2, sy - sx / 2);
+      const sx = (px + 0.5) / Q - ax, sy = (py + 0.5) / Q - ay, m = toM(sy + sx / 2, sy - sx / 2);
       if (!trace(prims, [m[0], m[1], 0.05], Lm, true)) continue;
-      const o = (py * W + px) * 4; D[o] = 8; D[o + 1] = 10; D[o + 2] = 28; D[o + 3] = 96;
+      const o = (py * W + px) * 4; D[o] = 8; D[o + 1] = 10; D[o + 2] = 28; D[o + 3] = REAL ? 120 : 96;
     }
     ctx.putImageData(img, 0, 0);
-    cv.ax = ax; cv.ay = ay;
+    if (REAL) { const c2 = mk(W, H), x2 = c2.getContext('2d'); x2.filter = 'blur(' + (Q * 0.8) + 'px)'; x2.drawImage(cv, 0, 0); cv = c2; }   // ombra morbida
+    cv.ax = ax; cv.ay = ay; cv.q = Q; cv.lw = LW; cv.lh = LH;
     return cv;
   }
 
@@ -596,13 +636,16 @@ const Sprites = (() => {
     c = render3(prims, W, H, D.ax, D.ay, 0, palOf(ci), fr);
     if (dmg) {
       const x = c.getContext('2d');
+      x.save(); x.scale(Q, Q);
       x.globalCompositeOperation = 'source-atop';
       x.fillStyle = 'rgba(30,20,10,.25)'; x.fillRect(0, 0, W, H);
       const r = mulberry32(hashStr(t));
       for (let i = 0; i < W * H / 90; i++) { x.fillStyle = r() < 0.7 ? 'rgba(15,10,5,.75)' : 'rgba(60,40,20,.6)'; x.fillRect(Math.floor(r() * W), Math.floor(r() * H), 2 + Math.floor(r() * 3), 1 + Math.floor(r() * 2)); }
       x.globalCompositeOperation = 'source-over';
+      x.restore();
     }
-    const A = c.getContext('2d').getImageData(0, 0, W, H).data;
+    let ac = c; if (Q > 1) { ac = mk(W, H); ac.getContext('2d').drawImage(c, 0, 0, W, H); }
+    const A = ac.getContext('2d').getImageData(0, 0, W, H).data;
     c.A = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) c.A[i] = A[i * 4 + 3];
     c.top = 0; while (c.top < H - 1) { let f = false; for (let i = 0; i < W; i++) if (A[(c.top * W + i) * 4 + 3] > 60) { f = true; break; } if (f) break; c.top++; }
     cache.set(key, c);
@@ -653,24 +696,24 @@ const Sprites = (() => {
     const gr = x.createLinearGradient(0, 0, 0, 48); gr.addColorStop(0, '#3a4048'); gr.addColorStop(1, '#1d2026');
     x.fillStyle = gr; x.fillRect(0, 0, 64, 48);
     x.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 64; i += 8) x.fillRect(i, 0, 1, 48);
-    x.imageSmoothingEnabled = false;
+    x.imageSmoothingEnabled = REAL; x.imageSmoothingQuality = 'high';
     if (BUILDINGS[t]) {
       // si inquadra solo la parte piena dello sprite (la tela ha margini per l'altezza)
       const s = building(t, ci, 0, false, t === 'muro' ? 10 : 0);
-      let x0 = s.width, y0 = s.height, x1 = 0, y1 = 0;
-      for (let yy = 0; yy < s.height; yy++) for (let xx = 0; xx < s.width; xx++) if (s.A[yy * s.width + xx] > 60) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      let x0 = s.lw, y0 = s.lh, x1 = 0, y1 = 0;
+      for (let yy = 0; yy < s.lh; yy++) for (let xx = 0; xx < s.lw; xx++) if (s.A[yy * s.lw + xx] > 60) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
       const k = Math.min(60 / (x1 - x0 + 1), 44 / (y1 - y0 + 1), 1.6);
       const ox = 32 - (x0 + x1 + 1) / 2 * k, oy = 25 - (y0 + y1 + 1) / 2 * k;
-      x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.width * k), Math.round(s.height * k));
-      if (TM[t]) { const tu = turret(t, ci, 28), d = BUILDINGS[t], c0 = ISO(d.w * CELL / 2, d.h * CELL / 2); x.drawImage(tu, Math.round(ox + (s.ax + c0[0] - tu.ax) * k), Math.round(oy + (s.ay + c0[1] - tu.ay) * k), Math.round(tu.width * k), Math.round(tu.height * k)); }
+      x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.lw * k), Math.round(s.lh * k));
+      if (TM[t]) { const tu = turret(t, ci, 28), d = BUILDINGS[t], c0 = ISO(d.w * CELL / 2, d.h * CELL / 2); x.drawImage(tu, Math.round(ox + (s.ax + c0[0] - tu.ax) * k), Math.round(oy + (s.ay + c0[1] - tu.ay) * k), Math.round(tu.lw * k), Math.round(tu.lh * k)); }
     } else if (UNITS[t].cat === 'inf') {
-      const s = inf(t, ci, 6, 'stand'), k = 1.9; x.drawImage(s, Math.round(26 - s.ax * k), Math.round(42 - s.ay * k), Math.round(s.width * k), Math.round(s.height * k));
-      if (t !== 'cane') { const s2 = inf(t, ci, 2, 'stand'), k2 = 1.5; x.drawImage(s2, Math.round(44 - s2.ax * k2), Math.round(42 - s2.ay * k2), Math.round(s2.width * k2), Math.round(s2.height * k2)); }
+      const s = inf(t, ci, 6, 'stand'), k = 1.9; x.drawImage(s, Math.round(26 - s.ax * k), Math.round(42 - s.ay * k), Math.round(s.lw * k), Math.round(s.lh * k));
+      if (t !== 'cane') { const s2 = inf(t, ci, 2, 'stand'), k2 = 1.5; x.drawImage(s2, Math.round(44 - s2.ax * k2), Math.round(42 - s2.ay * k2), Math.round(s2.lw * k2), Math.round(s2.lh * k2)); }
     } else {
-      const s = body(t, ci, 28), k = 2.2 * 24 / s.width * (s.width > 30 ? 1.25 : 1);
-      const ox = 32 - s.width * k / 2, oy = 24 - s.height * k / 2;
-      x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.width * k), Math.round(s.height * k));
-      if (TM[t]) { const tu = turret(t, ci, 28, 28); x.drawImage(tu, Math.round(ox + (s.ax - tu.ax) * k), Math.round(oy + (s.ay - tu.ay) * k), Math.round(tu.width * k), Math.round(tu.height * k)); }
+      const s = body(t, ci, 28), k = 2.2 * 24 / s.lw * (s.lw > 30 ? 1.25 : 1);
+      const ox = 32 - s.lw * k / 2, oy = 24 - s.lh * k / 2;
+      x.drawImage(s, Math.round(ox), Math.round(oy), Math.round(s.lw * k), Math.round(s.lh * k));
+      if (TM[t]) { const tu = turret(t, ci, 28, 28); x.drawImage(tu, Math.round(ox + (s.ax - tu.ax) * k), Math.round(oy + (s.ay - tu.ay) * k), Math.round(tu.lw * k), Math.round(tu.lh * k)); }
     }
     cache.set(key, c);
     return c;
@@ -694,5 +737,29 @@ const Sprites = (() => {
     cache.set(key, c); return c;
   }
 
-  return { body, shadow, bshadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, ISO, SMOKE, SIZE };
+  /* ---------- alberi in 3D (solo nella prova realistica) ---------- */
+  function tree(r, v, theme, cols) {
+    const key = 'TR|' + r + '|' + v + '|' + theme;
+    let c = cache.get(key); if (c) return c;
+    const rnd = mulberry32(v * 97 + r * 13 + 5), [a, b, d] = cols.tree.map(c => c.map(x => Math.min(255, x * 1.15 + 6))), tk = cols.trunk, P = [];
+    if (theme === 'deserto') {
+      const hgt = r * 1.8;
+      P.push(cyl('z', 0, 0, 1.5, 0, hgt, a), ell(0, 0, hgt, 1.5, 1.5, 1.5, b));
+      const arm = (sx, z0, len) => { P.push(cyl('x', 0, z0, 1, Math.min(0, sx * 4), Math.max(0, sx * 4), a), cyl('z', sx * 4, 0, 1, z0, z0 + len, a), ell(sx * 4, 0, z0 + len, 1, 1, 1, b)); };
+      arm(rnd() < 0.5 ? 1 : -1, hgt * 0.4, hgt * 0.35); if (r > 7) arm(rnd() < 0.5 ? 1 : -1, hgt * 0.55, hgt * 0.25);
+    } else if (theme === 'inverno') {
+      P.push(cyl('z', 0, 0, 1, 0, r * 0.7, tk));
+      for (let i = 0; i < 3; i++) { const z0 = r * (0.5 + i * 0.62), rr = r * (0.95 - i * 0.24); P.push(cone('z', 0, 0, rr, 0.3, z0, z0 + r * 0.95, i ? b : d)); P.push(cone('z', -0.4, 0.4, rr * 0.55, 0.2, z0 + r * 0.42, z0 + r * 0.97, [236, 242, 250])); }
+    } else {
+      const hgt = r * 1.05;
+      P.push(cone('z', 0, 0, 1.3, 0.8, 0, hgt + 1, tk));
+      const n = 5 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n; i++) { const an = rnd() * 6.28, rd = i ? r * 0.42 * rnd() + r * 0.12 : 0, rr = r * (0.5 + rnd() * 0.22); P.push(ell(Math.cos(an) * rd, Math.sin(an) * rd, hgt + r * 0.45 + (rnd() - 0.3) * r * 0.5, rr, rr, rr * 0.82, [a, b, d][Math.floor(rnd() * 3)])); }
+    }
+    const D = dims(r * 1.1 + 2, r * 2.9 + 3);
+    c = render3(P, D.W, D.H, D.ax, D.ay, 0, BASE);
+    cache.set(key, c); return c;
+  }
+
+  return { REAL, Q, tree, body, shadow, bshadow, turret, hasTurret, inf, building, B_FRAMES, rubble, icon, iconSrc, crate, mine, palOf, mix, css, ISO, SMOKE, SIZE };
 })();

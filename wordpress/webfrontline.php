@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: WebFrontline
- * Description: Il gioco WebFrontline a pagina intera: strategia in tempo reale in pixel art, con account dei giocatori, amici, sfide, classifica e partite online. La pagina del gioco non usa il tema né mostra elementi di WordPress.
- * Version: 1.0.0
+ * Description: Il gioco WebFrontline a pagina intera: strategia in tempo reale, con account dei giocatori, amici, sfide, classifica e partite online. La pagina del gioco non usa il tema né mostra elementi di WordPress.
+ * Version: 1.1.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: WebFrontline
@@ -247,9 +247,9 @@ function webfrontline_user_json($u) {
 // solo per il proprio profilo: anche l'email (inviti e recupero della password)
 function webfrontline_me_json($u) { return webfrontline_user_json($u) + ['email' => (string) get_user_meta($u->ID, 'webfrontline_email', true)]; }
 function webfrontline_rank_row($x) { return ['id' => wcq_uid($x->ID), 'username' => $x->user_login, 'avatar' => wcq_avatar_of($x->ID)] + wcq_stats($x->ID); }
-function webfrontline_read_body() {
-    $raw = file_get_contents('php://input', false, null, 0, 65537);
-    if ($raw === false || strlen($raw) > 65536) return null;
+function webfrontline_read_body($max = 65536) {
+    $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+    if ($raw === false || strlen($raw) > $max) return null;
     $b = json_decode($raw === '' ? '{}' : $raw, true);
     return is_array($b) ? $b : null;
 }
@@ -381,6 +381,19 @@ function webfrontline_api($route) {
         }
         usort($rows, function ($a, $b) { return $b['pts'] - $a['pts'] ?: ($b['wins'] - $a['wins'] ?: strcasecmp($a['username'], $b['username'])); });
         return webfrontline_json(200, ['rows' => array_slice($rows, 0, 500), 'me' => webfrontline_rank_row($u) + ['hidden' => (bool) wcq_umeta($id, 'webfrontline_rank_hidden')]]);
+    }
+    // salvataggi sull'account: la partita in corso («current») e gli slot («slots»); vince la copia più recente
+    if ($route === 'data') {
+        $get = function ($k) use ($id) { $v = json_decode((string) get_user_meta($id, 'webfrontline_save_' . $k, true), true); return is_array($v) && isset($v['at']) ? $v : null; };
+        if ($method === 'GET') { $d = []; foreach (['current', 'slots'] as $k) { $v = $get($k); if ($v) $d[$k] = $v; } return webfrontline_json(200, ['data' => (object) $d]); }
+        $b = webfrontline_read_body(1501024);
+        if (!is_array($b)) return webfrontline_json(413, ['error' => 'Salvataggio troppo grande']);
+        $k = isset($b['key']) ? $b['key'] : ''; $at = isset($b['at']) && is_numeric($b['at']) ? (int) floor($b['at']) : 0;
+        if (!in_array($k, ['current', 'slots'], true) || $at <= 0) return webfrontline_json(400, ['error' => 'Richiesta non valida']);
+        $old = $get($k);
+        if ($old && $old['at'] > $at) return webfrontline_json(200, ['ok' => false, 'data' => [$k => $old]]);
+        update_user_meta($id, 'webfrontline_save_' . $k, wp_slash(wp_json_encode(['at' => $at, 'v' => isset($b['v']) ? $b['v'] : null])));
+        return webfrontline_json(200, ['ok' => true]);
     }
     if ($method !== 'POST') return webfrontline_json(404, ['error' => 'Richiesta sconosciuta']);
     $b = webfrontline_read_body();

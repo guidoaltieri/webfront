@@ -125,6 +125,18 @@ minuti nel browser senza errori, telefono in orizzontale.
   `tools/make-icons.mjs` (Playwright) salva `img/favicon.ico`, `favicon-32.png`, `icon-180.png` (iPhone), `icon-192.png`,
   `icon-512.png`. Usata anche nell'intestazione dell'email.
 
+- **Grafica «realistica» predefinita** (dicembre 2026): gli sprite sono resi a densità 3 (2 sui dispositivi a tocco) con
+  ombreggiatura continua, riflessi, ombre morbide, alberi 3D, particelle tonde e bagliori; la tela si disegna alla
+  risoluzione dello schermo (`RS`) e si abbassa da sola se i fotogrammi sono lenti (`rq` in `render.js`). La pixel art
+  resta in Preferenze → Grafica (`prefs.gfx = 'pixel'`, ricarica la pagina); `?real=0/1` forza la scelta.
+- **Salva, carica e «Continua» come in WebSoccer**: la schermaglia in corso si salva da sola (`wf.current`: ogni 30 s,
+  aprendo la pausa, uscendo) e in cima al menù compare la riga verde «Continua la partita»; a fine partita sparisce.
+  «Salva e carica» ha 6 slot (`wf.slots`) con Carica / Salva qui / Sovrascrivi / Svuota e conferme; in partita gli
+  stessi slot stanno in una finestra dal menù ☰. Con un account le due chiavi si tengono in pari col server
+  (`api/data`, GET e POST `{key, at, v}`, vince la copia più recente; Node: `data/saves/<id>.json`, plugin: user meta
+  `webfrontline_save_*`); all'uscita dall'account il dispositivo si pulisce. I replay hanno una schermata a parte e
+  restano sul dispositivo. La vecchia lista `wf.saves` viene travasata nei primi slot.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

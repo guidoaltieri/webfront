@@ -197,7 +197,7 @@ screens.welcome = () => {
   const offSub = 'Serve il server del gioco: avvia «node server.js»';
   return {
     title: 'Benvenuto',
-    html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art. Costruisci, raccogli, conquista.</p></div>
+    html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale. Costruisci, raccogli, conquista.</p></div>
     <div class="group"><div class="boxed-list">
       ${row({ icon: ICON.login, accent: !off, title: 'Accedi', sub: off ? offSub : 'Per giocare online, sfidare gli amici e salire in classifica', act: 'login' })}
       ${row({ icon: ICON.userplus, title: 'Registrati', sub: off ? offSub : closed ? 'Le registrazioni sono chiuse' : regMode() === 'invite' ? 'Su invito: serve il codice che hai ricevuto' : 'Bastano un nome e una password', act: 'register' })}
@@ -288,7 +288,7 @@ function actionsDialog(html, list, opt) {
   d.el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => list[+b.dataset.i].fn(d));
   return d;
 }
-async function doLogout() { await api('logout', {}).catch(() => {}); app.user = null; app.players = null; app.ranking = null; app.invites = []; Net.close(); app.guest = false; home(); }
+async function doLogout() { await api('logout', {}).catch(() => {}); savesForget(); app.user = null; app.players = null; app.ranking = null; app.invites = []; Net.close(); app.guest = false; home(); }
 function accountDialog() {
   const u = app.user;
   if (!u) { app.stack = [{ name: 'welcome' }]; render(); return; }
@@ -370,7 +370,7 @@ function deleteAccountDialog() {
   actionsDialog(`<h2>Eliminare l’account?</h2><p>Nome, avatar, amici e punti in classifica vengono cancellati subito e non si possono recuperare. Replay e salvataggi restano su questo dispositivo.</p>
     <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Scrivi la password per confermare</span><input class="entry" type="password" id="delPw" autocomplete="current-password"></label></div><p class="form-error" id="delErr"></p>`, [
     { label: 'Elimina per sempre', cls: 'destructive', fn: async d => {
-      try { await api('account/delete', { password: $('#delPw').value }); d.close(); app.user = null; Net.close(); app.guest = false; home(); toast('Account eliminato'); }
+      try { await api('account/delete', { password: $('#delPw').value }); d.close(); savesForget(); app.user = null; Net.close(); app.guest = false; home(); toast('Account eliminato'); }
       catch (e) { $('#delErr').textContent = e.message; }
     } },
     { label: 'Annulla', fn: d => d.close() },
@@ -394,13 +394,16 @@ screens.home = () => {
   const nInv = app.invites.length;
   const invBadge = nInv ? `<span class="badge accent">${nInv} ${nInv === 1 ? 'invito' : 'inviti'}</span>` : '';
   const sub = t => `<div class="exp-sub">${t}</div>`;
-  const nSave = store.get('saves').length, nRep = store.get('replays').length;
+  const nSave = slotsGet().filter(Boolean).length, nRep = store.get('replays').length, cur = savesGet('current');
   const lv = (prefs.sk && prefs.sk.players.find(p => p.k === 'cpu') || { ai: 'normale' }).ai;
   return {
     title: 'WebFrontline', sub: app.user ? 'Comandante ' + app.user.username : app.server ? 'Ospite su questo dispositivo' : 'Senza server: solo contro la CPU',
     end: app.user ? `<button class="btn flat acc-btn" id="accBtn" title="Account">${avImg(myAvatar())}<span>${esc(app.user.username)}</span></button>`
       : app.server ? `<button class="btn flat acc-btn" id="accBtn" title="Accedi o registrati">${ICON.login}<span>Accedi</span></button>` : '',
-    html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art</p></div>
+    html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale</p></div>
+    ${cur ? `<div class="group"><div class="boxed-list">
+      ${row({ icon: ICON.play, tint: 'green', title: 'Continua la partita', sub: curSub(cur), act: 'continue' })}
+    </div></div>` : ''}
     ${donateUrl() ? `<div class="group"><div class="boxed-list">
       ${row({ icon: ICON.heart, tint: 'red', title: 'Sostieni WebFrontline', sub: 'Il gioco è gratis: una donazione aiuta a tenerlo online', act: 'donate' })}
     </div></div>` : ''}
@@ -418,8 +421,8 @@ screens.home = () => {
         ${row({ icon: avImg(myAvatar(), 'av-row'), title: 'Il tuo avatar', sub: 'Il disegno che ti rappresenta nelle stanze e in classifica', act: 'avatar' })}
         ${row({ icon: app.user ? ICON.person : ICON.login, title: app.user ? 'Account' : 'Accedi o registrati', sub: app.user ? `${esc(app.user.username)} · avatar, password, esci` : 'Serve un account per giocare online e comparire in classifica', act: 'account' })}`)}
       ${expander('saves', { icon: ICON.edit, title: 'Salvataggi e replay', sub: 'Partite da riprendere e battaglie da rivedere', suffix: nSave + nRep ? `<span class="badge">${nSave + nRep}</span>` : '' }, `
-        ${row({ icon: ICON.edit, title: 'Salva e carica', sub: nSave ? `${nSave} ${nSave === 1 ? 'schermaglia salvata' : 'schermaglie salvate'}` : 'Le schermaglie si salvano dal menù di pausa', act: 'saves' })}
-        ${row({ icon: ICON.tv, title: 'Replay delle partite', sub: nRep ? `${nRep} ${nRep === 1 ? 'battaglia' : 'battaglie'} da rivedere` : 'Ogni partita finita viene registrata', act: 'saves' })}`)}
+        ${row({ icon: ICON.edit, title: 'Salva e carica', sub: nSave ? `${nSave} ${nSave === 1 ? 'slot occupato' : 'slot occupati'} su ${SLOT_N}` : `${SLOT_N} slot per le tue schermaglie`, act: 'saves' })}
+        ${row({ icon: ICON.tv, title: 'Replay delle partite', sub: nRep ? `${nRep} ${nRep === 1 ? 'battaglia' : 'battaglie'} da rivedere` : 'Ogni partita finita viene registrata', act: 'replays' })}`)}
       ${expander('settings', { icon: ICON.gear, title: 'Impostazioni', sub: `Difficoltà (${AI_NAMES[lv]}), preferenze e guida` }, `
         <div class="row wrap"><span class="row-icon">${ICON.trophy}</span><span class="row-text"><span class="row-title">Difficoltà della CPU</span><div class="row-sub">Vale per le prossime schermaglie</div></span>
           <div class="seg diff" id="homeDiff">${Object.entries(AI_NAMES).map(([k, n]) => `<button data-lv="${k}" class="${k === lv ? 'on' : ''}">${n}</button>`).join('')}</div></div>
@@ -438,6 +441,7 @@ screens.home = () => {
       v.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
         const a = b.dataset.act;
         if (a === 'donate') donateDialog();
+        else if (a === 'continue') continueGame();
         else if (a === 'sk') go('skirmish');
         else if (a === 'tut') startTutorial();
         else if (a === 'online') needOnline(() => go('online'));
@@ -445,6 +449,7 @@ screens.home = () => {
         else if (a === 'account') accountDialog();
         else go(a);
       });
+      savesPull();
       if (canSocial()) loadPlayers().then(ch => { if (ch && topScreen() === 'home' && !app.game) rerender(); });
     },
   };
@@ -523,8 +528,9 @@ screens.skirmish = () => {
         sk.players.push({ k: 'cpu', fac: sk.players.length % 2 ? 'D' : 'C', color: c, team: 0, ai: last ? last.ai : 'normale' }); savePrefs(); render();
       };
       bindMapOpts(v, sk.map, sk.opts, s => { sk.speed = s; }, savePrefs);
-      v.querySelector('#skGo').onclick = () => {
+      v.querySelector('#skGo').onclick = (ev, sure) => {
         if (!prefs.tutAsked) return askTutorial(() => v.querySelector('#skGo').onclick());
+        if (!sure && savesGet('current')) return confirmBox('Iniziare una nuova battaglia?', 'La partita in corso verrà sostituita. Se vuoi tenerla, salvala prima in uno slot da «Salva e carica».', 'Inizia', () => v.querySelector('#skGo').onclick(null, true));
         const teams = new Set(sk.players.map((p, i) => p.team || 'p' + i));
         if (teams.size < 2) return toast('Servono almeno due squadre diverse');
         const seed = sk.map.seed || ((Math.random() * 4294967295) >>> 0);
@@ -789,32 +795,150 @@ async function saveReplay(s, auto) {
   let n = 0; const keep = list.filter(r => r.pin || n++ < 10);
   store.set('replays', keep);
 }
-async function saveGame(s) {
-  const list = store.get('saves');
-  const rec = Object.assign({}, s.rec, { tick: s.g.tick, speed: s.speed });
-  list.unshift({ id: Date.now().toString(36), date: Date.now(), name: s.g.players.map(p => p.name).join(' · '), tick: s.g.tick, data: await Net.zip(rec) });
-  if (store.set('saves', list.slice(0, 8))) toast('Partita salvata');
+/* ---------- partita in corso («Continua») e slot di salvataggio, come in WebSoccer ----------
+   wf.current = la schermaglia che si sta giocando (si salva da sola); wf.slots = 6 slot scelti dal giocatore.
+   Una voce è { title, sub, at, tick, data } con data = registro compresso (setup + comandi + turno raggiunto).
+   Con un account le due chiavi si tengono in pari col server (api/data): vince la copia più recente. */
+const SLOT_N = 6, SAVE_KEYS = ['current', 'slots'];
+const syncInfo = () => { try { return JSON.parse(localStorage.getItem('wf.sync') || '{}') || {}; } catch (e) { return {}; } };
+function savesGet(k) { try { return JSON.parse(localStorage.getItem('wf.' + k) || 'null'); } catch (e) { return null; } }
+function savesSet(k, v, at) {
+  try { localStorage.setItem('wf.' + k, JSON.stringify(v)); } catch (e) { toast('Spazio pieno: elimina qualche replay'); return false; }
+  const si = syncInfo(); si[k] = at || Date.now(); if (app.user) si.uid = app.user.id;
+  localStorage.setItem('wf.sync', JSON.stringify(si));
+  if (!at) savesPush(k);
+  return true;
+}
+const pushT = {};
+function savesPush(k, now) {
+  if (!app.user) return;
+  clearTimeout(pushT[k]);
+  pushT[k] = setTimeout(async () => {
+    try {
+      const r = await api('data', { key: k, at: syncInfo()[k], v: savesGet(k) });
+      if (r.ok === false && r.data && r.data[k]) { savesSet(k, r.data[k].v, r.data[k].at); if (!app.game) render(); }   // altrove c'è una copia più nuova
+    } catch (e) { /* senza rete o troppo grande: resta sul dispositivo */ }
+  }, now ? 0 : 1500);
+}
+async function savesPull() {
+  if (!app.user) return;
+  try {
+    const r = await api('data'), d = r.data || {};
+    let si = syncInfo(), ch = false;
+    // salvataggi di un altro account su questo dispositivo: si lasciano i suoi e si prendono quelli di chi è entrato
+    if (si.uid && si.uid !== app.user.id) { for (const k of SAVE_KEYS) localStorage.removeItem('wf.' + k); si = {}; ch = true; }
+    si.uid = app.user.id; localStorage.setItem('wf.sync', JSON.stringify(si));
+    for (const k of SAVE_KEYS) {
+      const sv = d[k], mine = si[k] || 0;
+      if (sv && sv.at > mine) { savesSet(k, sv.v, sv.at); ch = true; }
+      else if (mine > (sv ? sv.at : 0)) savesPush(k, true);
+    }
+    if (ch && !app.game && ['home', 'saves'].includes(topScreen())) render();
+  } catch (e) { /* si riprova al prossimo accesso */ }
+}
+function savesForget() { const si = syncInfo(); if (si.uid) { for (const k of SAVE_KEYS) localStorage.removeItem('wf.' + k); localStorage.removeItem('wf.sync'); } }
+function slotsGet() {
+  let s = savesGet('slots');
+  if (!Array.isArray(s)) {
+    s = [];
+    // i salvataggi della vecchia lista finiscono nei primi slot
+    const old = store.get('saves');
+    if (old.length) { for (const o of old.slice(0, SLOT_N)) s.push({ title: o.name, sub: fmtTime(o.tick), at: o.date, tick: o.tick, data: o.data }); savesSet('slots', s); localStorage.removeItem('wf.saves'); }
+  }
+  while (s.length < SLOT_N) s.push(null);
+  return s.slice(0, SLOT_N);
+}
+const saveDate = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const playing = () => !!(S && app.game && S.mode === 'local' && !app.game.opt.tutorial && !S.g.over);
+async function snap(s) {
+  const g = s.g, rec = Object.assign({}, s.rec, { tick: g.tick, speed: s.speed });
+  const cpu = g.players.filter(p => p.i !== s.me).map(p => p.name);
+  return { title: 'Schermaglia contro ' + (cpu.length === 1 ? cpu[0] : cpu.length + ' avversari'),
+    sub: `${(MAP_TYPES[g.map.type] || {}).name || 'Mappa'} · ${fmtTime(g.tick)} di gioco`, at: Date.now(), tick: g.tick, data: await Net.zip(rec) };
+}
+let autoBusy = false;
+async function autoSave() {
+  if (!playing() || autoBusy || S.g.tick < 60) return;
+  autoBusy = true;
+  try { const s = S, e = await snap(s); if (S === s && playing()) savesSet('current', e); } catch (e) { /* si riprova */ }
+  autoBusy = false;
+}
+setInterval(() => { if (playing() && !S.paused) autoSave(); }, 30000);
+addEventListener('pagehide', autoSave);
+const curSub = c => `${esc(c.title)} · ${esc(c.sub)} · salvata il ${saveDate(c.at)}`;
+async function loadEntry(e, n) {
+  let rec; try { rec = await Net.unzip(e.data); if (!rec || !rec.setup) throw 0; } catch (x) { const d = dialog('<h2>Slot danneggiato</h2><p>Questo salvataggio non si può leggere.</p><div class="actions"><button class="btn pill">Chiudi</button></div>'); d.el.querySelector('button').onclick = d.close; return; }
+  if (app.game) endGame();
+  savesSet('current', e);
+  startGame({ mode: 'local', setup: rec.setup, me: rec.me, speed: rec.speed || 1, rec, until: rec.tick });
+  if (n) toast('Caricato lo slot ' + n);
+}
+function continueGame() { const c = savesGet('current'); if (c) loadEntry(c); }
+async function slotSave(i, done) {
+  const e = playing() ? await snap(S) : savesGet('current');
+  if (!e) return;
+  if (playing()) savesSet('current', e);
+  const s = slotsGet(); s[i] = Object.assign({}, e, { at: Date.now() });
+  if (savesSet('slots', s)) { toast(`Salvato nello slot ${i + 1}`); done(); }
+}
+function slotsHTML() {
+  const cur = playing() || savesGet('current');
+  return slotsGet().map((s, i) => `<div class="row slot-row"><span class="row-icon${s ? ' accent' : ''}">${ICON.swords}</span>
+    <div class="row-text"><div class="row-title">${s ? `Slot ${i + 1} · ${esc(s.title)}` : `Slot ${i + 1} · vuoto`}</div>
+      <div class="row-sub">${s ? `${esc(s.sub)} · salvato il ${saveDate(s.at)}` : cur ? 'Libero: puoi salvarci la partita in corso' : 'Libero'}</div></div>
+    <span class="slot-actions">${s ? `<button class="btn small suggested" data-sl="${i}">Carica</button>` : ''}
+      ${cur ? `<button class="btn small" data-ss="${i}">${s ? 'Sovrascrivi' : 'Salva qui'}</button>` : ''}
+      ${s ? `<button class="btn small flat" data-sd="${i}" title="Svuota lo slot">✕</button>` : ''}</span></div>`).join('');
+}
+function slotsBind(v, done) {
+  const cur = () => playing() || savesGet('current');
+  v.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.ss, s = slotsGet()[i];
+    if (s) confirmBox(`Sovrascrivere lo slot ${i + 1}?`, `Il salvataggio «${s.title}» del ${saveDate(s.at)} verrà sostituito dalla partita in corso.`, 'Sovrascrivi', () => slotSave(i, done), true);
+    else slotSave(i, done);
+  });
+  v.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.sd, s = slotsGet()[i]; if (!s) return;
+    confirmBox(`Svuotare lo slot ${i + 1}?`, `Il salvataggio «${s.title}» verrà eliminato.`, 'Svuota', () => { const l = slotsGet(); l[i] = null; savesSet('slots', l); done(); }, true);
+  });
+  v.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.sl, s = slotsGet()[i]; if (!s) return;
+    if (cur()) confirmBox(`Caricare lo slot ${i + 1}?`, 'La partita in corso verrà sostituita da quella salvata. Se vuoi tenerla, salvala prima in uno slot.', 'Carica', () => loadEntry(s, i + 1));
+    else loadEntry(s, i + 1);
+  });
 }
 screens.saves = () => {
-  const saves = store.get('saves'), reps = store.get('replays');
+  const cur = savesGet('current');
+  return {
+    title: 'Salva e carica',
+    html: `<div class="group"><div class="group-desc">${cur ? `Partita in corso: <b>${curSub(cur)}</b>. Si salva da sola mentre giochi; qui puoi metterne una copia in uno slot.` : 'Nessuna partita in corso. Gli slot si riempiono dal menù ☰ → «Salva la partita» durante una schermaglia.'}
+      ${app.user ? ' I salvataggi seguono il tuo account su ogni dispositivo.' : app.server ? ' Con un account li ritrovi su ogni dispositivo.' : ''}</div><div class="boxed-list">
+      ${cur ? row({ icon: ICON.play, tint: 'green', title: 'Continua la partita', sub: curSub(cur), act: 'continue' }) : ''}
+      ${slotsHTML()}</div></div>`,
+    bind(v) {
+      const c = v.querySelector('[data-act=continue]'); if (c) c.onclick = continueGame;
+      slotsBind(v, rerender);
+    },
+  };
+};
+// in partita: gli stessi slot in una finestra
+function slotsDialog() {
+  const d = dialog(`<h2>Salva e carica</h2><p>Scegli lo slot. La partita in corso si salva comunque da sola: la ritrovi con «Continua» nel menù.</p><div class="boxed-list" style="text-align:left" id="slotBox"></div><div class="actions"><button class="btn pill" data-c>Chiudi</button></div>`, { wide: true });
+  const box = d.el.querySelector('#slotBox');
+  const fill = () => { box.innerHTML = slotsHTML(); slotsBind(box, fill); };
+  fill();
+  d.el.querySelector('[data-c]').onclick = d.close;
+}
+screens.replays = () => {
+  const reps = store.get('replays');
   const d = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return {
-    title: 'Replay e salvataggi',
-    html: `<div class="group"><div class="group-title">Partite salvate</div><div class="boxed-list">
-      ${saves.length ? saves.map(s => `<div class="row"><span class="row-icon">💾</span><div class="row-text"><div>${esc(s.name)}</div><div class="row-sub">${d(s.date)} · ${fmtTime(s.tick)}</div></div>
-        <span class="suffix"><button class="btn small suggested" data-load="${s.id}">Riprendi</button><button class="btn small flat" data-dels="${s.id}">✕</button></span></div>`).join('') : '<div class="row"><div class="row-text dim">Nessun salvataggio. In schermaglia: menù ☰ → Salva.</div></div>'}
-    </div></div>
-    <div class="group"><div class="group-title">Replay</div><div class="group-desc">Le ultime 10 battaglie si salvano da sole; quelle fissate restano.</div><div class="boxed-list">
-      ${reps.length ? reps.map(r => `<div class="row"><span class="row-icon">🎞️</span><div class="row-text"><div>${esc(r.name)}</div><div class="row-sub">${d(r.date)} · ${fmtTime(r.len)} · ${esc((MAP_TYPES[r.map] || {}).name || '')}</div></div>
+    title: 'Replay delle partite',
+    html: `<div class="group"><div class="group-desc">Le ultime 10 battaglie si registrano da sole; quelle fissate restano. I replay stanno solo su questo dispositivo.</div><div class="boxed-list">
+      ${reps.length ? reps.map(r => `<div class="row"><span class="row-icon">${ICON.tv}</span><div class="row-text"><div>${esc(r.name)}</div><div class="row-sub">${d(r.date)} · ${fmtTime(r.len)} · ${esc((MAP_TYPES[r.map] || {}).name || '')}</div></div>
         <span class="suffix"><button class="btn small" data-pin="${r.id}" title="Fissa">${r.pin ? '📌' : '📍'}</button><button class="btn small suggested" data-play="${r.id}">Guarda</button><button class="btn small flat" data-delr="${r.id}">✕</button></span></div>`).join('') : '<div class="row"><div class="row-text dim">Ancora nessun replay.</div></div>'}
     </div></div>`,
     bind(v) {
-      v.querySelectorAll('[data-load]').forEach(b => b.onclick = async () => {
-        const it = store.get('saves').find(s => s.id === b.dataset.load); if (!it) return;
-        const rec = await Net.unzip(it.data);
-        startGame({ mode: 'local', setup: rec.setup, me: rec.me, speed: rec.speed || 1, rec, until: rec.tick });
-      });
-      v.querySelectorAll('[data-dels]').forEach(b => b.onclick = () => { store.set('saves', store.get('saves').filter(s => s.id !== b.dataset.dels)); render(); });
       v.querySelectorAll('[data-delr]').forEach(b => b.onclick = () => { store.set('replays', store.get('replays').filter(s => s.id !== b.dataset.delr)); render(); });
       v.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { const l = store.get('replays'); const r = l.find(x => x.id === b.dataset.pin); if (r) r.pin = !r.pin; store.set('replays', l); render(); });
       v.querySelectorAll('[data-play]').forEach(b => b.onclick = async () => {
@@ -876,6 +1000,7 @@ screens.settings = () => ({
     <div class="row"><div class="row-text">Voce degli annunci<div class="row-sub">Usa la sintesi vocale del dispositivo</div></div><input type="range" min="0" max="1" step="0.1" data-v="voice" value="${prefs.voice}"></div>
   </div></div>
   <div class="group"><div class="group-title">Visuale e comandi</div><div class="boxed-list">
+    <div class="row"><div class="row-text">Grafica<div class="row-sub">La pixel art è più leggera: provala se il gioco va a scatti. Il cambio ricarica la pagina.</div></div><select class="dropdown small" id="gfxSel"><option value="real" ${prefs.gfx !== 'pixel' ? 'selected' : ''}>Realistica</option><option value="pixel" ${prefs.gfx === 'pixel' ? 'selected' : ''}>Pixel art</option></select></div>
     <div class="row"><div class="row-text">Ingrandimento</div>${sel('zoom', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], prefs.zoom)}</div>
     <div class="row"><div class="row-text">Velocità di scorrimento</div>${sel('scroll', [[0.5, 'Lenta'], [1, 'Normale'], [1.6, 'Veloce'], [2.4, 'Velocissima']], prefs.scroll)}</div>
     <div class="row"><div class="row-text">Scorrimento ai bordi dello schermo</div><button class="switch ${prefs.edge ? 'on' : ''}" data-b="edge"></button></div>
@@ -884,6 +1009,7 @@ screens.settings = () => ({
   </div></div>
   ${app.user ? '<div class="center"><button class="btn flat destructive-text" id="delAcc">Elimina l\'account</button></div>' : ''}`,
   bind(v) {
+    v.querySelector('#gfxSel').onchange = e => { prefs.gfx = e.target.value; savePrefs(); location.reload(); };
     v.querySelectorAll('[data-v]').forEach(el => el.oninput = () => { prefs[el.dataset.v] = +el.value; SFX.setVolume(el.dataset.v, +el.value); savePrefs(); });
     v.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { prefs[el.dataset.f] = el.dataset.f === 'bars' ? el.value : +el.value; savePrefs(); applyPrefs(); });
     v.querySelectorAll('[data-b]').forEach(el => el.onclick = () => { prefs[el.dataset.b] = !prefs[el.dataset.b]; el.classList.toggle('on'); savePrefs(); });
@@ -892,7 +1018,7 @@ screens.settings = () => ({
     if (del) del.onclick = () => {
       const d = dialog(`<h2>Eliminare l'account?</h2><p>Si perdono punti e statistiche. Scrivi la password per confermare.</p><div class="boxed-list"><label class="row entry-row"><input class="entry" type="password" id="dpw" placeholder="Password"></label></div><div class="actions"><button class="btn pill destructive" id="dok">Elimina</button><button class="btn pill" id="dno">Annulla</button></div>`);
       d.el.querySelector('#dno').onclick = d.close;
-      d.el.querySelector('#dok').onclick = async () => { try { await api('account/delete', { password: d.el.querySelector('#dpw').value }); d.close(); app.user = null; Net.close(); toast('Account eliminato'); home(); } catch (e) { toast(e.message); } };
+      d.el.querySelector('#dok').onclick = async () => { try { await api('account/delete', { password: d.el.querySelector('#dpw').value }); d.close(); savesForget(); app.user = null; Net.close(); toast('Account eliminato'); home(); } catch (e) { toast(e.message); } };
     };
   },
 });
@@ -1015,6 +1141,7 @@ function gameOver(winners) {
     SFX.say(won ? 'win' : 'lose');
     if (S.mode === 'online') { Net.send({ t: 'result', winners }); localStorage.removeItem('wf.resume'); }
     saveReplay(S, true);
+    if (S.mode === 'local' && !app.game.opt.tutorial) savesSet('current', null);   // partita finita: niente più «Continua»
   }
   setTimeout(() => showEnd(winners), S.mode === 'replay' ? 500 : 2500);
   const b = $('#banner'); b.hidden = false;
@@ -1045,7 +1172,7 @@ function pauseMenu() {
   const d = dialog(`<h2>${rep ? 'Replay' : 'Pausa'}</h2><p>${S.g.players.map(p => `<span class="pl-dot" style="background:${colorCss(p.color)}"></span>${esc(p.name)}${p.defeated ? ' (sconfitto)' : ''}`).join(' &nbsp; ')}</p>${views}
     <div class="actions">
       <button class="btn pill suggested" data-k="go">${local || rep ? 'Riprendi' : 'Torna alla partita'}</button>
-      ${local ? '<button class="btn pill" data-k="save">Salva la partita</button>' : ''}
+      ${local && !app.game.opt.tutorial ? '<button class="btn pill" data-k="save">Salva la partita</button>' : ''}
       ${S.mode === 'online' ? '<button class="btn pill" data-k="pause">Metti in pausa per tutti</button>' : ''}
       <button class="btn pill" data-k="stats">Statistiche</button>
       <button class="btn pill" data-k="opt">Audio e zoom</button>
@@ -1056,7 +1183,8 @@ function pauseMenu() {
   d.el.addEventListener('click', e => { if (e.target === d.el) resume(); });
   const k = n => d.el.querySelector(`[data-k=${n}]`);
   k('go').onclick = resume;
-  if (k('save')) k('save').onclick = () => { saveGame(S); };
+  if (k('save')) k('save').onclick = slotsDialog;
+  autoSave();
   if (k('pause')) k('pause').onclick = () => { Net.send({ t: 'pause', v: !S.paused }); d.close(); };
   k('stats').onclick = () => { const d2 = dialog(`<h2>Statistiche</h2>${statsTable(S.g)}<div class="actions"><button class="btn pill">Chiudi</button></div>`, { wide: true }); d2.el.querySelector('button').onclick = d2.close; };
   k('opt').onclick = () => {
@@ -1070,7 +1198,7 @@ function pauseMenu() {
     d2.el.querySelector('[data-c]').onclick = d2.close;
   };
   if (k('sur')) k('sur').onclick = () => confirmBox('Arrendersi?', 'Le tue forze verranno distrutte.', 'Mi arrendo', () => { S.send({ c: 'surrender' }); resume(); }, true);
-  k('quit').onclick = () => confirmBox('Uscire dalla partita?', S.mode === 'online' ? 'La CPU prenderà il comando delle tue forze.' : 'La partita non salvata andrà persa.', 'Esci', () => { d.close(); if (S.mode !== 'replay' && !S.g.over) saveReplay(S, true); endGame(); }, true);
+  k('quit').onclick = () => confirmBox('Uscire dalla partita?', S.mode === 'online' ? 'La CPU prenderà il comando delle tue forze.' : playing() ? 'La partita resta salvata: la riprendi con «Continua» dal menù principale.' : 'Si torna al menù principale.', 'Esci', async () => { d.close(); if (playing()) { try { savesSet('current', await snap(S)); } catch (e) { /* resta l'ultimo salvataggio automatico */ } } else if (S.mode !== 'replay' && !S.g.over) saveReplay(S, true); endGame(); }, !playing());
   const pov = d.el.querySelector('[data-f=pov]'); if (pov) pov.onchange = () => { const v = +pov.value; Renderer.setPlayer(v); Renderer.setReveal(v < 0); S.me = v; sideCache = ''; };
 }
 $('#menuBtn').onclick = pauseMenu;
