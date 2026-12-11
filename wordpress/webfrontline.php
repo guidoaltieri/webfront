@@ -13,7 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('WEBFRONTLINE_DIR', __DIR__ . '/game');
-define('WEBFRONTLINE_VERSION', '1.0.0'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
+define('WEBFRONTLINE_VERSION', '1.1.0'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
 const WEBFRONTLINE_ROLE = 'webfrontline_player';
 const WEBFRONTLINE_DB = 1;
 
