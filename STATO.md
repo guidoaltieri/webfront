@@ -88,6 +88,18 @@ minuti nel browser senza errori, telefono in orizzontale.
   mondo, e la visuale saltava in un angolo inesplorato della mappa (buio). Ora rimette il centro direttamente in
   coordinate dello schermo. Era questa la causa principale del «nero» toccando la mappa (pizzico = zoom).
 
+- **Amici** (richiesta: «fai tutto quello che manca» per giocare online con gli amici). Sul server, in `users[id]`:
+  `friends` (reciproco) e `reqIn` (richieste ricevute). Messaggi WebSocket: `social` (stato: amici con presenza
+  `on`/`st` menu|room|play, richieste ricevute e inviate), `find {q}` → `found` (ricerca per nome, almeno 2 lettere,
+  20 risultati), `fadd`/`facc`/`fdec`/`fdel`, `invite {id}` → all'amico `invite {from, code, room}`, `priv {v}`.
+  Presenza spinta agli amici al massimo una volta al secondo (`presenceSoon`). Stanze private (`room.priv`): fuori
+  dall'elenco pubblico, niente «Unisciti» per gli amici non invitati; ci si entra con invito, codice o link.
+  Nel gioco: voce «Amici» nel menù (con numero di richieste), schermata `friends` (lista, richieste, ricerca), nella
+  stanza interruttore «Stanza privata» e «Invita gli amici»; «Invita» fuori da una stanza ne crea una privata e manda
+  l'invito; l'invitato vede una finestra «Entra / No, grazie» (in partita solo un messaggio).
+  Limiti: 200 amici, 50 richieste in sospeso, un invito ogni 10 s per amico. Gli inviti arrivano solo a chi ha il gioco
+  aperto (niente notifiche push).
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Niente plugin WordPress (WebSoccer ce l'ha): eventualmente portare le API e il relay dei turni.

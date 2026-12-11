@@ -33,7 +33,7 @@ serve `tools/`: per queste pagine usare un server statico qualsiasi sulla cartel
 | `js/sound.js` | `SFX`: effetti sintetizzati, annunci con `speechSynthesis`, due brani FM originali (menù e battaglia) |
 | `js/net.js` | `Net`: WebSocket, `Session` (local/online/replay, turni, avanzamento veloce per caricamenti e rientri), `zip`/`unzip` |
 | `js/ui.js` | menù (`screens`), schermaglia, lobby e stanze, replay/salvataggi (localStorage `wf.*`), classifica, impostazioni, aiuto; in partita barra laterale, comandi da mouse/tastiera/tocco (a tocco: `body.touch`, barra contestuale `updateTouchBar`, riquadro tenendo premuto), tutorial (`TUT`, `startTutorial`), chat, pausa, fine |
-| `server.js` | file statici con `?v=BUILD`, API account (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `ranking`), WebSocket `/ws` scritto a mano (stanze, turni, chat, pausa, rientro, risultati) |
+| `server.js` | file statici con `?v=BUILD`, API account (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `ranking`), WebSocket `/ws` scritto a mano (stanze anche private, turni, chat, pausa, rientro, risultati; amici: ricerca, richieste, presenza, inviti) |
 
 ## Online
 Lockstep: il server raccoglie i comandi (`cmd`) e ogni 133 ms manda `turn {n, c}` a tutti; i client eseguono il turno

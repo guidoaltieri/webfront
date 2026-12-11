@@ -156,7 +156,9 @@ async function api(req, res, url) {
       const b = await readBody(req);
       if ((await hashPassword(String(b.password || ''), u.salt)) !== u.hash) return send(res, 401, { error: 'Password sbagliata' });
       for (const k in sessions) if (sessions[k].uid === u.id) delete sessions[k];
+      for (const o of Object.values(users)) for (const k of ['friends', 'reqIn']) if (o[k] && o[k].includes(u.id)) o[k] = o[k].filter(x => x !== u.id);
       delete users[u.id]; saveUsers(); saveSessions();
+      for (const c of clients) if (c.uid === u.id) c.sock.destroy(); else if (users[c.uid]) sendSocial(c);
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) });
     }
     if (route === 'ranking' && req.method === 'GET') {
@@ -197,6 +199,7 @@ server.on('upgrade', (req, sock) => {
   sock.on('close', () => drop(c));
   sock.on('error', () => drop(c));
   wsSend(c, { t: 'hello', user: userOut(u), build: BUILD });
+  sendSocial(c); presenceSoon();
 });
 function parseFrames(c) {
   for (;;) {
@@ -256,15 +259,107 @@ function cleanOpts(o, old) {
   };
 }
 const slotOut = s => ({ k: s.k, uid: s.uid || null, name: s.name || '', fac: s.fac, color: s.color, team: s.team, start: s.start, ai: s.ai, ready: !!s.ready, on: s.k !== 'human' || !!s.on });
-const roomOut = r => ({ code: r.code, name: r.name, host: r.host, hostName: r.hostName, state: r.state, opts: r.opts, slots: r.slots.map(slotOut), chat: r.chat.slice(-40) });
+const roomOut = r => ({ code: r.code, name: r.name, host: r.host, hostName: r.hostName, state: r.state, priv: !!r.priv, opts: r.opts, slots: r.slots.map(slotOut), chat: r.chat.slice(-40) });
 const roomSummary = r => ({ code: r.code, name: r.name, hostName: r.hostName, state: r.state, used: r.slots.filter(s => s.k === 'human' || s.k === 'cpu').length, free: r.slots.filter(s => s.k === 'open').length, opts: { type: r.opts.type, size: r.opts.size } });
 let lobbyT = null;
 function lobbyBroadcast() {
   clearTimeout(lobbyT);
   lobbyT = setTimeout(() => {
-    const list = [...rooms.values()].filter(r => r.state === 'lobby').map(roomSummary);
+    const list = [...rooms.values()].filter(r => r.state === 'lobby' && !r.priv).map(roomSummary);
     for (const c of clients) if (c.lobby) wsSend(c, { t: 'rooms', rooms: list });
+    presenceSoon();
   }, 100);
+}
+
+/* ---------- amici: ricerca, richieste, presenza, inviti ----------
+   In users[id]: friends = [id…] (reciproco), reqIn = [id…] richieste ricevute. Le richieste inviate si ricavano. */
+const MAX_FRIENDS = 200, MAX_REQ = 50;
+const fl = (u, k) => u[k] || (u[k] = []);
+const online = uid => { for (const c of clients) if (c.uid === uid) return c; return null; };
+function statusOf(uid) {
+  const c = online(uid); if (!c) return { on: false };
+  let r = c.room;
+  if (!r) for (const c2 of clients) if (c2.uid === uid && c2.room) { r = c2.room; break; }
+  if (!r) return { on: true, st: 'menu' };
+  if (r.state === 'lobby') return { on: true, st: 'room', code: !r.priv && r.slots.some(s => s.k === 'open') ? r.code : '', room: r.name };   // nelle stanze private si entra solo su invito
+  return { on: true, st: r.state === 'play' ? 'play' : 'menu' };
+}
+function socialOf(u) {
+  const person = id => users[id] && { id, name: users[id].username };
+  return {
+    friends: fl(u, 'friends').map(id => users[id] && Object.assign(person(id), statusOf(id))).filter(Boolean).sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name)),
+    reqIn: fl(u, 'reqIn').map(person).filter(Boolean),
+    reqOut: Object.values(users).filter(o => o.reqIn && o.reqIn.includes(u.id)).map(o => ({ id: o.id, name: o.username })),
+  };
+}
+function sendSocial(c) { const u = users[c.uid]; if (u) wsSend(c, Object.assign({ t: 'social' }, socialOf(u))); }
+function socialTo(uid, extra) { for (const c of clients) if (c.uid === uid) { sendSocial(c); if (extra) wsSend(c, extra); } }
+// la presenza cambia spesso (ingressi, uscite, stanze): si avvisa chi ha amici, al massimo una volta al secondo
+let presT = null;
+function presenceSoon() {
+  if (presT) return;
+  presT = setTimeout(() => { presT = null; for (const c of clients) { const u = users[c.uid]; if (u && u.friends && u.friends.length) sendSocial(c); } }, 1000);
+}
+function socialMessage(c, m) {
+  const me = users[c.uid]; if (!me) return;
+  const now = Date.now();
+  if (now - (c.socT || 0) < 150) return;   // freno
+  c.socT = now;
+  const other = users[String(m.id || '')];
+  switch (m.t) {
+    case 'social': sendSocial(c); break;
+    case 'find': {
+      const q = str(m.q, 20).trim().toLowerCase();
+      if (q.length < 2) return wsSend(c, { t: 'found', q, list: [] });
+      const list = Object.values(users).filter(u => u.id !== me.id && u.username.toLowerCase().includes(q))
+        .sort((a, b) => (b.username.toLowerCase().startsWith(q) - a.username.toLowerCase().startsWith(q)) || a.username.localeCompare(b.username)).slice(0, 20)
+        .map(u => ({ id: u.id, name: u.username, on: !!online(u.id), rel: fl(me, 'friends').includes(u.id) ? 'friend' : fl(me, 'reqIn').includes(u.id) ? 'in' : fl(u, 'reqIn').includes(me.id) ? 'out' : '' }));
+      wsSend(c, { t: 'found', q, list });
+      break;
+    }
+    case 'fadd': {
+      if (!other || other.id === me.id || fl(me, 'friends').includes(other.id)) return;
+      if (fl(me, 'reqIn').includes(other.id)) return socialMessage(Object.assign(c, { socT: 0 }), { t: 'facc', id: other.id });   // mi aveva già chiesto: amici
+      if (fl(other, 'reqIn').includes(me.id)) return;
+      if (fl(me, 'friends').length >= MAX_FRIENDS) return wsSend(c, { t: 'err', m: 'Hai raggiunto il numero massimo di amici.' });
+      if (fl(other, 'reqIn').length >= MAX_REQ || Object.values(users).filter(o => o.reqIn && o.reqIn.includes(me.id)).length >= MAX_REQ) return wsSend(c, { t: 'err', m: 'Troppe richieste in sospeso.' });
+      other.reqIn.push(me.id); saveUsers();
+      sendSocial(c); socialTo(other.id, { t: 'freq', from: me.username });
+      break;
+    }
+    case 'facc': {
+      if (!other || !fl(me, 'reqIn').includes(other.id)) return;
+      me.reqIn = me.reqIn.filter(x => x !== other.id);
+      if (fl(me, 'friends').length >= MAX_FRIENDS || fl(other, 'friends').length >= MAX_FRIENDS) { saveUsers(); sendSocial(c); return wsSend(c, { t: 'err', m: 'Numero massimo di amici raggiunto.' }); }
+      if (!me.friends.includes(other.id)) me.friends.push(other.id);
+      if (!other.friends.includes(me.id)) other.friends.push(me.id);
+      other.reqIn = fl(other, 'reqIn').filter(x => x !== me.id);
+      saveUsers(); socialTo(me.id); socialTo(other.id, { t: 'fnew', from: me.username });
+      break;
+    }
+    case 'fdec': if (other && fl(me, 'reqIn').includes(other.id)) { me.reqIn = me.reqIn.filter(x => x !== other.id); saveUsers(); socialTo(me.id); socialTo(other.id); } break;
+    case 'fdel': {   // toglie un amico o ritira una richiesta inviata
+      if (!other) return;
+      me.friends = fl(me, 'friends').filter(x => x !== other.id); other.friends = fl(other, 'friends').filter(x => x !== me.id);
+      other.reqIn = fl(other, 'reqIn').filter(x => x !== me.id);
+      saveUsers(); socialTo(me.id); socialTo(other.id);
+      break;
+    }
+    case 'invite': {
+      const r = c.room;
+      if (!r || r.state !== 'lobby') return wsSend(c, { t: 'err', m: 'Crea prima una stanza.' });
+      if (!other || !fl(me, 'friends').includes(other.id)) return;
+      if (!online(other.id)) return wsSend(c, { t: 'err', m: other.username + ' non è collegato.' });
+      if (seatOf(r, other.id)) return;
+      if (!r.slots.some(x => x.k === 'open')) return wsSend(c, { t: 'err', m: 'Non ci sono posti liberi: aprine uno.' });
+      r.invT = r.invT || {};
+      if (now - (r.invT[other.id] || 0) < 10e3) return wsSend(c, { t: 'err', m: 'Invito già mandato: aspetta qualche secondo.' });
+      r.invT[other.id] = now;
+      for (const o of clients) if (o.uid === other.id) wsSend(o, { t: 'invite', from: me.username, code: r.code, room: r.name });
+      wsSend(c, { t: 'invited', name: other.username });
+      break;
+    }
+  }
 }
 function roomBroadcast(r, msg) { for (const s of r.slots) if (s.k === 'human' && s.c && !s.c.closed) wsSend(s.c, msg); }
 function sendRoom(r) { roomBroadcast(r, { t: 'room', room: roomOut(r) }); lobbyBroadcast(); }
@@ -299,18 +394,21 @@ function drop(c) {
   if (c.closed) return;
   c.closed = true; clients.delete(c);
   leaveRoom(c, false);
+  presenceSoon();
 }
 function sysChat(r, m) { const e = { from: '', m, at: Date.now(), sys: 1 }; r.chat.push(e); if (r.chat.length > 100) r.chat.shift(); roomBroadcast(r, { t: 'chat', ...e }); }
 
 function onMessage(c, m) {
   const r = c.room;
   switch (m.t) {
-    case 'lobby': c.lobby = !!m.v; if (c.lobby) wsSend(c, { t: 'rooms', rooms: [...rooms.values()].filter(x => x.state === 'lobby').map(roomSummary) }); break;
+    case 'social': case 'find': case 'fadd': case 'facc': case 'fdec': case 'fdel': case 'invite': socialMessage(c, m); break;
+    case 'priv': if (r && r.state === 'lobby' && r.host === c.uid) { r.priv = !!m.v; sendRoom(r); } break;
+    case 'lobby': c.lobby = !!m.v; if (c.lobby) wsSend(c, { t: 'rooms', rooms: [...rooms.values()].filter(x => x.state === 'lobby' && !x.priv).map(roomSummary) }); break;
     case 'create': {
       if (r) leaveRoom(c, true);
       if (m.build && m.build !== BUILD) return wsSend(c, { t: 'err', m: 'Versione del gioco vecchia: ricarica la pagina.' });
       const code = newCode();
-      const room = { code, name: str(m.name, 40) || ('Partita di ' + c.name), host: c.uid, hostName: c.name, created: Date.now(), state: 'lobby', opts: cleanOpts(m.opts), chat: [], slots: [] };
+      const room = { code, name: str(m.name, 40) || ('Partita di ' + c.name), host: c.uid, hostName: c.name, created: Date.now(), state: 'lobby', priv: !!m.priv, opts: cleanOpts(m.opts), chat: [], slots: [] };
       for (let i = 0; i < 8; i++) room.slots.push({ k: i === 0 ? 'human' : i === 1 ? 'cpu' : i < 4 ? 'open' : 'closed', uid: null, name: '', fac: i % 2 ? 'D' : 'C', color: i, team: 0, start: -1, ai: 'normale', ready: false });
       Object.assign(room.slots[0], { uid: c.uid, name: c.name, c, on: true });
       rooms.set(code, room); c.room = room;
@@ -404,6 +502,7 @@ function startGame(r, c) {
   const pickR = (v, list) => list.includes(v) ? v : list[crypto.randomInt(list.length)];   // «Casuale» si decide all'avvio
   r.setup = { seed: o.seed || crypto.randomBytes(4).readUInt32BE(0), map: { type: pickR(o.type, MAP_TYPES), size: o.size, theme: pickR(o.theme, THEMES), players: players.length }, players,
     opts: { credits: o.credits, crates: o.crates, sw: o.sw, units: o.units, fog: o.fog } };
+  presenceSoon();
   r.state = 'play'; r.turn = 0; r.log = []; r.pending = []; r.hashes = new Map(); r.results = new Map(); r.paused = null; r.pauses = {}; r.startedAt = Date.now();
   for (const s of playing) if (s.k === 'human') { s.gone = false; s.lost = false; if (s.c) wsSend(s.c, { t: 'start', code: r.code, setup: r.setup, you: s.pi, speed: o.speed }); }
   sysChat(r, 'La partita comincia!');
@@ -456,6 +555,7 @@ function result(r, c, m) {
   const counts = {}; for (const v of r.results.values()) counts[v] = (counts[v] || 0) + 1;
   const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
   if (!best || best[1] < Math.ceil(online.length / 2)) return;
+  presenceSoon();
   r.recorded = true; r.state = 'over';
   clearInterval(r.timer);
   const win = new Set(JSON.parse(best[0]));
@@ -478,6 +578,7 @@ function result(r, c, m) {
 }
 function closeRoom(r) {
   clearInterval(r.timer);
+  presenceSoon();
   if (rooms.get(r.code) === r) rooms.delete(r.code);
   for (const s of r.slots) if (s.c && s.c.room === r) s.c.room = null;
   lobbyBroadcast();

@@ -144,6 +144,7 @@ screens.home = () => {
     <div class="tiles">
       <button class="tile accent" data-a="sk"><span class="ti">⚔️</span><b>Schermaglia</b><span>Tu contro la CPU (fino a 7 avversari o alleati)</span></button>
       <button class="tile" data-a="online"><span class="ti">🌐</span><b>Online</b><span>${online ? 'Contro amici e CPU, a squadre o tutti contro tutti' : app.server ? 'Accedi per giocare online' : 'Serve il server del gioco'}</span></button>
+      ${online ? `<button class="tile" data-a="friends"><span class="ti">👥 <span class="badge accent" id="frBadge" ${app.social.reqIn.length ? '' : 'hidden'}>${app.social.reqIn.length || ''}</span></span><b>Amici</b><span id="frOn">${friendsLine()}</span></button>` : ''}
       <button class="tile" data-a="saves"><span class="ti">🎞️</span><b>Replay e salvataggi</b><span>Rivedi le battaglie e riprendi le partite</span></button>
       ${app.server ? '<button class="tile" data-a="rank"><span class="ti">🏆</span><b>Classifica</b><span>I migliori comandanti</span></button>' : ''}
       <button class="tile" data-a="tut"><span class="ti">🎓</span><b>Tutorial</b><span>Partita guidata: le prime mosse passo per passo</span></button>
@@ -156,6 +157,7 @@ screens.home = () => {
       const on = (a, f) => { const b = v.querySelector(`[data-a=${a}]`); if (b) b.onclick = f; };
       on('sk', () => go('skirmish'));
       on('tut', startTutorial);
+      on('friends', () => go('friends'));
       on('online', () => { if (!prefs.tutAsked && app.server && app.user) return askTutorial(() => go('online')); if (!app.server) return toast('Apri il gioco dal server (node server.js) per giocare online'); if (!app.user) return go('auth', 'login'); go('online'); });
       on('saves', () => go('saves')); on('rank', () => go('rank')); on('help', () => go('help')); on('settings', () => go('settings'));
       on('toLogin', () => go('welcome'));
@@ -252,6 +254,87 @@ screens.skirmish = () => {
 };
 
 /* ---------------- online: lobby e stanze ---------------- */
+/* ---------------- amici ----------------
+   Lista, richieste, ricerca per nome, presenza (chi è collegato e cosa fa) e inviti: tutto via WebSocket. */
+app.social = { friends: [], reqIn: [], reqOut: [] };
+app.found = null;
+const ST_TXT = f => !f.on ? 'Non collegato' : f.st === 'play' ? 'In partita' : f.st === 'room' ? 'In una stanza' + (f.room ? ': ' + f.room : '') : 'Collegato';
+const dot = on => `<span class="on-dot ${on ? 'on' : ''}"></span>`;
+function inviteFriend(id) {
+  if (app.room) Net.send({ t: 'invite', id });
+  else { app.pendingInvite = id; const sk = prefs.sk || defaultSk(); Net.send({ t: 'create', priv: true, name: 'Partita di ' + app.user.username, opts: Object.assign({}, sk.map, sk.opts, { speed: sk.speed, seed: sk.map.seed || 0 }), build: app.config && app.config.build }); }
+}
+function friendsHTML() {
+  const s = app.social;
+  const reqs = s.reqIn.length ? `<div class="group"><div class="group-title">Richieste di amicizia <span class="badge accent">${s.reqIn.length}</span></div><div class="boxed-list">${s.reqIn.map(u =>
+    `<div class="row"><div class="row-text"><b>${esc(u.name)}</b><div class="row-sub">Vuole aggiungerti agli amici</div></div><button class="btn small suggested" data-acc="${u.id}">Accetta</button><button class="btn small" data-dec="${u.id}">Rifiuta</button></div>`).join('')}</div></div>` : '';
+  const list = s.friends.length ? s.friends.map(f => `<div class="row">${dot(f.on)}<div class="row-text"><b>${esc(f.name)}</b><div class="row-sub">${esc(ST_TXT(f))}</div></div>
+      ${f.on && f.st === 'room' && f.code && !(app.room && app.room.code === f.code) ? `<button class="btn small suggested" data-join="${esc(f.code)}">Unisciti</button>` : ''}
+      ${f.on && f.st !== 'play' && !(app.room && app.room.slots.some(x => x.uid === f.id)) ? `<button class="btn small" data-inv="${f.id}">Invita</button>` : ''}
+      <button class="btn flat small" data-del="${f.id}" data-name="${esc(f.name)}" title="Togli dagli amici">✕</button></div>`).join('')
+    : '<div class="row"><div class="row-text dim">Non hai ancora amici: cercali qui sotto per nome.</div></div>';
+  const out = s.reqOut.length ? `<div class="group"><div class="group-title">Richieste inviate</div><div class="boxed-list">${s.reqOut.map(u =>
+    `<div class="row"><div class="row-text">${esc(u.name)}<div class="row-sub">In attesa di risposta</div></div><button class="btn small" data-cancel="${u.id}">Annulla</button></div>`).join('')}</div></div>` : '';
+  return `${reqs}<div class="group"><div class="group-title">I tuoi amici <span class="badge">${s.friends.filter(f => f.on).length} collegati su ${s.friends.length}</span></div><div class="boxed-list">${list}</div></div>${out}`;
+}
+function foundHTML() {
+  const f = app.found;
+  if (!f) return '';
+  if (!f.list.length) return '<div class="row"><div class="row-text dim">Nessun giocatore trovato con questo nome.</div></div>';
+  const REL = { friend: '<span class="badge ok">amico</span>', out: '<span class="badge">richiesta inviata</span>' };
+  return f.list.map(u => `<div class="row">${dot(u.on)}<div class="row-text"><b>${esc(u.name)}</b></div>${REL[u.rel] || `<button class="btn small suggested" data-add="${u.id}">${u.rel === 'in' ? 'Accetta' : 'Aggiungi'}</button>`}</div>`).join('');
+}
+function bindFriends(v) {
+  const on = (a, f) => v.querySelectorAll(`[data-${a}]`).forEach(b => b.onclick = () => f(b.dataset[a], b));
+  on('acc', id => Net.send({ t: 'facc', id })); on('dec', id => Net.send({ t: 'fdec', id }));
+  on('cancel', id => Net.send({ t: 'fdel', id }));
+  on('del', (id, b) => confirmBox('Togliere ' + b.dataset.name + ' dagli amici?', 'Potrete sempre aggiungervi di nuovo.', 'Togli', () => Net.send({ t: 'fdel', id }), true));
+  on('inv', id => inviteFriend(id));
+  on('join', code => Net.send({ t: 'join', code, build: app.config && app.config.build }));
+  on('add', id => { Net.send({ t: 'fadd', id }); const q = $('#fQ'); if (q && q.value.trim().length >= 2) setTimeout(() => Net.send({ t: 'find', q: q.value.trim() }), 250); });
+}
+screens.friends = () => ({
+  title: 'Amici',
+  html: `<div id="fLists">${friendsHTML()}</div>
+    <div class="group"><div class="group-title">Cerca un giocatore</div><div class="boxed-list">
+      <div class="row"><input class="entry" id="fQ" maxlength="20" placeholder="Nome del giocatore (almeno 2 lettere)" autocomplete="off" autocapitalize="off" value="${app.found ? esc(app.found.q) : ''}"><button class="btn small" id="fGo">Cerca</button></div>
+      <div id="fFound">${foundHTML()}</div></div>
+      <div class="group-desc" style="margin-top:8px">Quando l'altro accetta la richiesta diventate amici: vedi se è collegato e puoi invitarlo a giocare con un tocco.</div></div>`,
+  bind(v) {
+    bindFriends(v);
+    const q = v.querySelector('#fQ'); let t = null;
+    const find = () => { const s = q.value.trim(); if (s.length >= 2) Net.send({ t: 'find', q: s }); else { app.found = null; v.querySelector('#fFound').innerHTML = ''; } };
+    v.querySelector('#fGo').onclick = find; q.onkeydown = e => { if (e.key === 'Enter') find(); };
+    q.oninput = () => { clearTimeout(t); t = setTimeout(find, 350); };
+    Net.send({ t: 'social' });
+  },
+});
+// aggiorna le parti a schermo senza toccare la casella di ricerca
+function refreshSocial() {
+  const top = app.stack[app.stack.length - 1] || {}, v = $('#view');
+  if (top.name === 'friends') { const l = $('#fLists'); if (l) { l.innerHTML = friendsHTML(); bindFriends(l); } const f = $('#fFound'); if (f) { f.innerHTML = foundHTML(); bindFriends(f); } }
+  if (top.name === 'room') { const l = $('#rFriends'); if (l) { l.innerHTML = roomFriendsHTML(); bindFriends(l); } }
+  const b = $('#frBadge'); if (b) { b.textContent = app.social.reqIn.length || ''; b.hidden = !app.social.reqIn.length; }
+  const o = $('#frOn'); if (o) o.textContent = friendsLine();
+}
+const friendsLine = () => { const s = app.social, n = s.friends.filter(f => f.on).length; return s.reqIn.length ? s.reqIn.length + (s.reqIn.length === 1 ? ' richiesta di amicizia' : ' richieste di amicizia') : s.friends.length ? n + (n === 1 ? ' amico collegato' : ' amici collegati') + ' su ' + s.friends.length : 'Cerca gli amici per nome e invitali a giocare'; };
+function roomFriendsHTML() {
+  const r = app.room, fs = app.social.friends.filter(f => f.on && f.st !== 'play' && !(r && r.slots.some(x => x.uid === f.id)));
+  if (!app.social.friends.length) return '<div class="row"><div class="row-text dim">Non hai ancora amici.</div><button class="btn small" data-goto>Cerca amici</button></div>';
+  if (!fs.length) return '<div class="row"><div class="row-text dim">Nessun amico collegato da invitare in questo momento.</div></div>';
+  return fs.map(f => `<div class="row">${dot(true)}<div class="row-text"><b>${esc(f.name)}</b><div class="row-sub">${esc(ST_TXT(f))}</div></div><button class="btn small suggested" data-inv="${f.id}">Invita</button></div>`).join('');
+}
+function onInvite(m) {
+  SFX.play('radio');
+  if (app.game) { logMsg(`<span class="who">${esc(m.from)}</span> ti invita a giocare (codice ${esc(m.code)}).`, true); return; }
+  document.querySelectorAll('.scrim[data-invite]').forEach(e => e.remove());
+  const d = dialog(`<h2>Invito a giocare</h2><p><b>${esc(m.from)}</b> ti invita nella stanza «${esc(m.room)}».</p>
+    <div class="actions"><button class="btn pill suggested" data-ok>Entra</button><button class="btn pill" data-no>No, grazie</button></div>`);
+  d.el.dataset.invite = '1';
+  d.el.querySelector('[data-ok]').onclick = () => { d.close(); Net.send({ t: 'join', code: m.code, build: app.config && app.config.build }); };
+  d.el.querySelector('[data-no]').onclick = d.close;
+}
+
 function afterLogin() {
   // link d'invito ?partita=CODICE
   const code = new URLSearchParams(location.search).get('partita');
@@ -266,10 +349,12 @@ screens.online = () => ({
     <div class="group"><div class="boxed-list">
       <div class="row"><div class="row-text">Entra con un codice</div><input class="dropdown small" id="joinCode" maxlength="5" style="width:96px;text-transform:uppercase;padding-right:8px" placeholder="ABCDE"><button class="btn small" id="joinGo">Entra</button></div>
     </div></div>
-    <div class="start-row"><button class="btn pill suggested" id="mkRoom">Crea una partita</button></div>
-    <p class="dim center" style="font-size:13px">Nella stanza puoi aggiungere CPU, formare squadre (anche umani + CPU contro altri) e invitare gli amici col link.</p>`,
+    <div class="start-row"><button class="btn pill suggested" id="mkRoom">Crea una partita</button><button class="btn pill" id="mkPriv">Crea una partita privata</button><button class="btn pill" id="toFriends">👥 Amici</button></div>
+    <p class="dim center" style="font-size:13px">Nella stanza puoi aggiungere CPU, formare squadre (anche umani + CPU contro altri) e invitare gli amici. Una partita privata non compare in questo elenco: ci entra solo chi inviti o chi ha il codice.</p>`,
   bind(v) {
-    v.querySelector('#mkRoom').onclick = () => { const sk = prefs.sk || defaultSk(); Net.send({ t: 'create', name: 'Partita di ' + app.user.username, opts: Object.assign({}, sk.map, sk.opts, { speed: sk.speed, seed: sk.map.seed || 0 }), build: app.config && app.config.build }); };
+    const mk = priv => () => { const sk = prefs.sk || defaultSk(); Net.send({ t: 'create', priv, name: 'Partita di ' + app.user.username, opts: Object.assign({}, sk.map, sk.opts, { speed: sk.speed, seed: sk.map.seed || 0 }), build: app.config && app.config.build }); };
+    v.querySelector('#mkRoom').onclick = mk(false); v.querySelector('#mkPriv').onclick = mk(true);
+    v.querySelector('#toFriends').onclick = () => go('friends');
     const join = () => { const c = v.querySelector('#joinCode').value.trim().toUpperCase(); if (c.length === 5) Net.send({ t: 'join', code: c, build: app.config && app.config.build }); };
     v.querySelector('#joinGo').onclick = join; v.querySelector('#joinCode').onkeydown = e => { if (e.key === 'Enter') join(); };
     v.querySelectorAll('[data-room]').forEach(b => b.onclick = () => Net.send({ t: 'join', code: b.dataset.room, build: app.config && app.config.build }));
@@ -308,6 +393,8 @@ screens.room = () => {
     title: r.name, wide: true,
     html: `<div class="group center"><div class="dim" style="font-size:13px">Codice della partita</div><div class="code">${esc(r.code)}</div>
       <div class="start-row" style="margin:8px 0 0"><button class="btn small" id="cpLink">Copia il link d'invito</button></div></div>
+      <div class="group"><div class="boxed-list"><div class="row"><div class="row-text">Stanza privata<div class="row-sub">${r.priv ? 'Non compare tra le partite aperte: entra solo chi inviti o chi ha il codice' : 'Compare tra le partite aperte: può entrare chiunque'}</div></div><button class="switch ${r.priv ? 'on' : ''}" id="rPriv" ${host ? '' : 'disabled'}></button></div></div></div>
+      <div class="group"><div class="group-title">Invita gli amici</div><div class="boxed-list" id="rFriends">${roomFriendsHTML()}</div></div>
       <div class="group"><div class="group-title">Giocatori</div><div class="boxed-list">${rows}</div></div>
       <div class="group"><div class="group-title">Chat</div><div class="boxed-list"><div class="chat" id="rChat">${r.chat.map(chatLine).join('')}</div>
         <div class="row"><input class="entry" id="rMsg" maxlength="200" placeholder="Scrivi…"><button class="btn small" id="rSend">Invia</button></div></div></div>
@@ -333,6 +420,9 @@ screens.room = () => {
         v.querySelector('#rStart').onclick = () => Net.send({ t: 'start' });
       }
       v.querySelector('#rLeave').onclick = () => { leaveRoom(); app.stack.pop(); render(); };
+      if (host) v.querySelector('#rPriv').onclick = () => Net.send({ t: 'priv', v: !r.priv });
+      bindFriends(v.querySelector('#rFriends'));
+      const gf = v.querySelector('[data-goto]'); if (gf) gf.onclick = () => go('friends');
     },
   };
 };
@@ -347,6 +437,7 @@ Net.on(m => {
     case 'room': {
       const first = !app.room;
       app.room = m.room;
+      if (app.pendingInvite) { Net.send({ t: 'invite', id: app.pendingInvite }); app.pendingInvite = null; }
       if (app.game) break;
       if (top.name !== 'room') { if (first || top.name === 'online' || top.name === 'home') go('room'); }
       else {
@@ -369,6 +460,12 @@ Net.on(m => {
     case 'turn': if (S && S.mode === 'online') S.onTurn(m.n, m.c); break;
     case 'paused': if (S && S.mode === 'online') { S.paused = m.v; logMsg(m.v ? `Partita in pausa (${esc(m.by)}). Riprende da sola dopo 60 s.` : 'La partita riprende.'); } break;
     case 'presence': if (app.room) app.room.slots = m.slots; break;
+    case 'social': app.social = { friends: m.friends || [], reqIn: m.reqIn || [], reqOut: m.reqOut || [] }; refreshSocial(); break;
+    case 'found': { const q = $('#fQ'); if (!q || q.value.trim().toLowerCase() === m.q) { app.found = m; refreshSocial(); } break; }
+    case 'freq': toast(m.from + ' vuole aggiungerti agli amici', 4); SFX.play('radio'); break;
+    case 'fnew': toast(m.from + ' ha accettato: ora siete amici', 4); break;
+    case 'invite': onInvite(m); break;
+    case 'invited': toast('Invito mandato a ' + m.name); break;
     case 'desync': logMsg('⚠️ Le partite dei giocatori non coincidono più (turno ' + m.n + '). Controllate di avere la stessa versione.'); break;
     case 'recorded': logMsg('Risultato registrato in classifica.'); break;
   }

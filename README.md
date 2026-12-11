@@ -42,6 +42,8 @@ Aprendo `index.html` direttamente da file si gioca solo contro la CPU.
 - Mappe generate: pianura, fiume, lago, valli; tre dimensioni; ambienti temperato, deserto e inverno.
 - **Online**: stanze con codice e link d'invito, posti aperti/chiusi/CPU, squadre, fazione e colore, chat (anche di
   squadra), pausa condivisa, rientro dopo una caduta della linea, CPU al posto di chi esce, classifica.
+- **Amici**: ricerca dei giocatori per nome, richieste di amicizia, lista con chi è collegato, invito a giocare con un
+  tocco, stanze private (fuori dall'elenco pubblico).
 - **Replay** di tutte le partite e **salvataggi** delle schermaglie.
 - Si gioca con mouse e tastiera o col **touch** (telefoni e tablet).
 
