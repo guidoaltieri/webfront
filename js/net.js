@@ -1,5 +1,5 @@
 'use strict';
-/* WebConquest – sessioni di gioco "lockstep".
+/* WebFrontline – sessioni di gioco "lockstep".
    Una sessione fa avanzare la simulazione a turni (2 passi = 133 ms a velocità normale):
    - locale (contro la CPU): i turni li crea il dispositivo stesso
    - online: i turni arrivano dal server (api/sync), uguali per tutti

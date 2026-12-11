@@ -1,4 +1,4 @@
-// Crea il plugin WordPress installabile: dist/webconquest/ e dist/webconquest-wordpress.zip
+// Crea il plugin WordPress installabile: dist/webfrontline/ e dist/webfrontline-wordpress.zip
 // Uso: node tools/build-wp.mjs
 // Solo moduli standard di Node: lo zip è scritto a mano (deflate di zlib + CRC32).
 import fs from 'node:fs';
@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dist = path.join(root, 'dist');
-const out = path.join(dist, 'webconquest');
+const out = path.join(dist, 'webfrontline');
 const copyto = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); };
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'game'), { recursive: true });
-for (const f of ['webconquest.php', 'sync.php', 'rt.php', 'uninstall.php']) copyto(path.join(root, 'wordpress', f), path.join(out, f));
+for (const f of ['webfrontline.php', 'sync.php', 'rt.php', 'uninstall.php']) copyto(path.join(root, 'wordpress', f), path.join(out, f));
 for (const f of ['index.html', 'manifest.webmanifest', 'sw.js']) copyto(path.join(root, f), path.join(out, 'game', f));
 for (const d of ['js', 'css', 'img']) {
   for (const f of fs.readdirSync(path.join(root, d)).sort()) {
@@ -42,7 +42,7 @@ const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) 
 const parts = [], central = [];
 let offset = 0;
 for (const f of files) {
-  const name = Buffer.from('webconquest/' + path.relative(out, f).split(path.sep).join('/'));
+  const name = Buffer.from('webfrontline/' + path.relative(out, f).split(path.sep).join('/'));
   const data = fs.readFileSync(f), comp = zlib.deflateRawSync(data, { level: 9 }), crc = crc32(data);
   const loc = Buffer.alloc(30);
   loc.writeUInt32LE(0x04034b50, 0); loc.writeUInt16LE(20, 4); loc.writeUInt16LE(0x0800, 6); loc.writeUInt16LE(8, 8);
@@ -59,6 +59,6 @@ for (const f of files) {
 const cenBuf = Buffer.concat(central), end = Buffer.alloc(22);
 end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
 end.writeUInt32LE(cenBuf.length, 12); end.writeUInt32LE(offset, 16);
-const zipFile = path.join(dist, 'webconquest-wordpress.zip');
+const zipFile = path.join(dist, 'webfrontline-wordpress.zip');
 fs.writeFileSync(zipFile, Buffer.concat([...parts, cenBuf, end]));
 console.log(`Plugin pronto: ${zipFile} (${files.length} file, ${Math.round(fs.statSync(zipFile).size / 1024)} KB)`);

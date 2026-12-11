@@ -1,5 +1,5 @@
 'use strict';
-/* WebConquest – grafica della partita: terreno (generato pixel per pixel con bordi irregolari), minerale,
+/* WebFrontline – grafica della partita: terreno (generato pixel per pixel con bordi irregolari), minerale,
    edifici e unità ordinati per profondità, proiettili, esplosioni e fumo, nebbia di guerra, minimappa.
    La grafica legge lo stato del motore senza modificarlo (usa Math.random liberamente: non conta per il
    determinismo). Disegna a risoluzione "pixel" e il canvas viene ingrandito senza sfumature. */

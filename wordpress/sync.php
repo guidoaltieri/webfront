@@ -1,5 +1,5 @@
 <?php
-/* WebConquest – partite online dentro WordPress: stanze, turni, presenza e sfide (POST api/sync).
+/* WebFrontline – partite online dentro WordPress: stanze, turni, presenza e sfide (POST api/sync).
  * È la copia in PHP di quello che fa server.js: SE SI CAMBIA QUI, CAMBIARE ANCHE LÌ (e viceversa).
  *
  * Questo file usa solo il nucleo di WordPress (database, opzioni, transient, metadati): così può essere caricato
@@ -7,10 +7,10 @@
  * giocatore chiama api/sync cinque volte al secondo.
  *
  * Dove stanno i dati:
- *  - stanza: opzione webconquest_room_<CODICE> (non caricata in automatico), letta e scritta sotto lucchetto (GET_LOCK)
- *  - comandi della partita: tabella <prefisso>webconquest_turns (codice, turno, comandi in JSON)
- *  - stanza di un giocatore: metadato webconquest_room; presenza: opzione webconquest_online (id => ora)
- *  - sfide ricevute e rifiuti: transient webconquest_inv_<ID>, webconquest_dc_<ID>
+ *  - stanza: opzione webfrontline_room_<CODICE> (non caricata in automatico), letta e scritta sotto lucchetto (GET_LOCK)
+ *  - comandi della partita: tabella <prefisso>webfrontline_turns (codice, turno, comandi in JSON)
+ *  - stanza di un giocatore: metadato webfrontline_room; presenza: opzione webfrontline_online (id => ora)
+ *  - sfide ricevute e rifiuti: transient webfrontline_inv_<ID>, webfrontline_dc_<ID>
  * I turni non hanno un orologio: il turno chiuso più recente si calcola dall'ora (inizio, durata, pause); un comando
  * che arriva entra nel primo turno non ancora chiuso. Lettori e scrittori passano dallo stesso lucchetto, quindi
  * nessuno vede chiuso un turno a cui poi si aggiunge un comando. */
@@ -40,8 +40,8 @@ function wcq_umeta_set($id, $k, $v) {
     else $wpdb->insert($wpdb->usermeta, ['user_id' => $id, 'meta_key' => $k, 'meta_value' => maybe_serialize($v)]);
     wp_cache_delete($id, 'user_meta');
 }
-function wcq_avatar_of($id) { $a = wcq_umeta($id, 'webconquest_avatar'); return $a ? (string) $a : null; }
-function wcq_table() { global $wpdb; return $wpdb->prefix . 'webconquest_turns'; }
+function wcq_avatar_of($id) { $a = wcq_umeta($id, 'webfrontline_avatar'); return $a ? (string) $a : null; }
+function wcq_table() { global $wpdb; return $wpdb->prefix . 'webfrontline_turns'; }
 // nome utente dall'id (senza le funzioni "pluggable" di WordPress, che con SHORTINIT non ci sono)
 function wcq_login($id) {
     global $wpdb; static $c = [];
@@ -51,10 +51,10 @@ function wcq_login($id) {
 }
 
 /* ---------- sessione del gioco (cookie wcq_session, separata dal login di WordPress) ---------- */
-function wcq_sgen($id) { return (int) wcq_umeta($id, 'webconquest_sgen'); }
+function wcq_sgen($id) { return (int) wcq_umeta($id, 'webfrontline_sgen'); }
 function wcq_session_user() {
     if (empty($_COOKIE['wcq_session'])) return 0;
-    $v = get_transient('webconquest_s_' . hash('sha256', (string) $_COOKIE['wcq_session']));
+    $v = get_transient('webfrontline_s_' . hash('sha256', (string) $_COOKIE['wcq_session']));
     if (!$v) return 0;
     $p = explode(':', (string) $v); $id = (int) $p[0];
     if ((int) (isset($p[1]) ? $p[1] : 0) !== wcq_sgen($id) || wcq_login($id) === '') return 0;
@@ -88,44 +88,44 @@ function wcq_lock($name) { global $wpdb; return (int) $wpdb->get_var($wpdb->prep
 function wcq_unlock($name) { global $wpdb; $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', 'wcq_' . $wpdb->prefix . $name)); }
 function wcq_room_load($code) {
     if ($code === '') return null;
-    wp_cache_delete('webconquest_room_' . $code, 'options');
-    $r = get_option('webconquest_room_' . $code);
+    wp_cache_delete('webfrontline_room_' . $code, 'options');
+    $r = get_option('webfrontline_room_' . $code);
     return is_array($r) && isset($r['code']) ? $r : null;
 }
-function wcq_room_save($r) { unset($r['_dirty']); update_option('webconquest_room_' . $r['code'], $r, false); }
+function wcq_room_save($r) { unset($r['_dirty']); update_option('webfrontline_room_' . $r['code'], $r, false); }
 function wcq_room_close(&$r) {
     global $wpdb;
-    delete_option('webconquest_room_' . $r['code']);
+    delete_option('webfrontline_room_' . $r['code']);
     $wpdb->delete(wcq_table(), ['code' => $r['code']]);
-    foreach ($r['slots'] as $s) if (!empty($s['uid']) && wcq_umeta(wcq_wpid($s['uid']), 'webconquest_room') === $r['code']) wcq_umeta_set(wcq_wpid($s['uid']), 'webconquest_room', null);
+    foreach ($r['slots'] as $s) if (!empty($s['uid']) && wcq_umeta(wcq_wpid($s['uid']), 'webfrontline_room') === $r['code']) wcq_umeta_set(wcq_wpid($s['uid']), 'webfrontline_room', null);
     $r['_closed'] = true;
 }
 function wcq_all_codes() {
     global $wpdb;
-    $rows = $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'webconquest\\_room\\_%' LIMIT 300");
-    return array_map(function ($n) { return substr($n, strlen('webconquest_room_')); }, $rows ?: []);
+    $rows = $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'webfrontline\\_room\\_%' LIMIT 300");
+    return array_map(function ($n) { return substr($n, strlen('webfrontline_room_')); }, $rows ?: []);
 }
 
 /* ---------- presenza ---------- */
-function wcq_online_map() { $m = get_option('webconquest_online'); return is_array($m) ? $m : []; }
+function wcq_online_map() { $m = get_option('webfrontline_online'); return is_array($m) ? $m : []; }
 function wcq_is_online($id, $map = null) {
     if ($map === null) $map = wcq_online_map();
     return isset($map[(int) $id]) && time() * 1000 - $map[(int) $id] * 1000 < WCQ_ONLINE_MS;
 }
 function wcq_mark_online($id) {
     if (!wcq_lock('on')) return;
-    wp_cache_delete('webconquest_online', 'options');
+    wp_cache_delete('webfrontline_online', 'options');
     $m = wcq_online_map(); $t = time();
     $m[(int) $id] = $t;
     foreach ($m as $k => $at) if ($t - $at > 600) unset($m[$k]);
-    update_option('webconquest_online', $m, false);
+    update_option('webfrontline_online', $m, false);
     wcq_unlock('on');
-    if ((int) wcq_umeta($id, 'webconquest_last') < $t - 600) wcq_umeta_set($id, 'webconquest_last', $t);
+    if ((int) wcq_umeta($id, 'webfrontline_last') < $t - 600) wcq_umeta_set($id, 'webfrontline_last', $t);
 }
 // stato per l'elenco dei giocatori: nel menù, in una stanza (con il codice se ci si può entrare), in partita
 function wcq_status_of($id) {
-    $code = (string) wcq_umeta($id, 'webconquest_room');
-    $r = $code !== '' ? get_option('webconquest_room_' . $code) : null;
+    $code = (string) wcq_umeta($id, 'webfrontline_room');
+    $r = $code !== '' ? get_option('webfrontline_room_' . $code) : null;
     $i = is_array($r) ? wcq_seat($r, wcq_uid($id)) : -1;
     if ($i < 0 || empty($r['slots'][$i]['on'])) return ['st' => 'menu'];
     if ($r['state'] === 'lobby') {
@@ -235,7 +235,7 @@ function wcq_touch_room(&$r, $now) {
 function wcq_leave_seat(&$r, $i, $now) {
     $s = $r['slots'][$i]; $uid = $s['uid']; $name = $s['name'];
     $r['_dirty'] = true; $r['rev']++;
-    if (wcq_umeta(wcq_wpid($uid), 'webconquest_room') === $r['code']) wcq_umeta_set(wcq_wpid($uid), 'webconquest_room', null);
+    if (wcq_umeta(wcq_wpid($uid), 'webfrontline_room') === $r['code']) wcq_umeta_set(wcq_wpid($uid), 'webfrontline_room', null);
     if ($r['state'] === 'lobby') {
         $r['slots'][$i] = array_merge($s, ['k' => 'open', 'uid' => null, 'name' => '', 'av' => null, 'ready' => false, 'on' => false, 'seen' => 0]);
         if ($r['host'] === $uid) {
@@ -271,23 +271,23 @@ function wcq_ctx_close(&$ctx) {
 }
 // prima di sedersi altrove si lascia il posto che si aveva
 function wcq_leave_current(&$ctx, $except = '') {
-    $old = (string) wcq_umeta($ctx['id'], 'webconquest_room');
+    $old = (string) wcq_umeta($ctx['id'], 'webfrontline_room');
     if ($old === '' || $old === $except) return;
-    if ($ctx['lock'] !== $old && !wcq_ctx_open($ctx, $old)) { wcq_umeta_set($ctx['id'], 'webconquest_room', null); return; }
+    if ($ctx['lock'] !== $old && !wcq_ctx_open($ctx, $old)) { wcq_umeta_set($ctx['id'], 'webfrontline_room', null); return; }
     $i = wcq_seat($ctx['r'], $ctx['uid']);
     if ($i >= 0) wcq_leave_seat($ctx['r'], $i, $ctx['now']);
     wcq_ctx_close($ctx);
-    wcq_umeta_set($ctx['id'], 'webconquest_room', null);
+    wcq_umeta_set($ctx['id'], 'webfrontline_room', null);
 }
 function wcq_take_seat(&$ctx, $i) {
     $r = &$ctx['r'];
     $r['slots'][$i] = array_merge($r['slots'][$i], ['k' => 'human', 'uid' => $ctx['uid'], 'name' => $ctx['name'], 'av' => wcq_avatar_of($ctx['id']), 'on' => true, 'seen' => $ctx['now']]);
-    wcq_umeta_set($ctx['id'], 'webconquest_room', $r['code']);
+    wcq_umeta_set($ctx['id'], 'webfrontline_room', $r['code']);
     $r['rev']++; $r['_dirty'] = true; $ctx['fresh'] = true;
 }
 function wcq_new_code() {
     $abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-    do { $c = ''; for ($i = 0; $i < 5; $i++) $c .= $abc[random_int(0, strlen($abc) - 1)]; } while (get_option('webconquest_room_' . $c) !== false);
+    do { $c = ''; for ($i = 0; $i < 5; $i++) $c .= $abc[random_int(0, strlen($abc) - 1)]; } while (get_option('webfrontline_room_' . $c) !== false);
     return $c;
 }
 
@@ -334,14 +334,14 @@ function wcq_message(&$ctx, $m, $raw) {
     }
     if ($t === 'decline') {
         $code = wcq_norm_room(isset($m['code']) ? $m['code'] : '');
-        $list = get_transient('webconquest_inv_' . $ctx['id']); $list = is_array($list) ? $list : [];
+        $list = get_transient('webfrontline_inv_' . $ctx['id']); $list = is_array($list) ? $list : [];
         $inv = null; foreach ($list as $x) if ($x['code'] === $code) $inv = $x;
-        set_transient('webconquest_inv_' . $ctx['id'], array_values(array_filter($list, function ($x) use ($code) { return $x['code'] !== $code; })), 300);
+        set_transient('webfrontline_inv_' . $ctx['id'], array_values(array_filter($list, function ($x) use ($code) { return $x['code'] !== $code; })), 300);
         if ($inv) {
             $from = wcq_wpid($inv['from']);
-            $d = get_transient('webconquest_dc_' . $from); $d = is_array($d) ? $d : [];
+            $d = get_transient('webfrontline_dc_' . $from); $d = is_array($d) ? $d : [];
             $d[] = ['code' => $code, 'name' => $ctx['name'], 'at' => $now];
-            set_transient('webconquest_dc_' . $from, array_slice($d, -5), 300);
+            set_transient('webfrontline_dc_' . $from, array_slice($d, -5), 300);
         }
         return;
     }
@@ -360,7 +360,7 @@ function wcq_message(&$ctx, $m, $raw) {
             $s = &$r['slots'][$i];
             $own = $s['k'] === 'human' && $s['uid'] === $uid;
             if ($host && !empty($v['k']) && $s['uid'] !== $uid && in_array($v['k'], ['open', 'closed', 'cpu'], true)) {
-                if ($s['k'] === 'human') { $r['kicked'][$s['uid']] = 1; wcq_umeta_set(wcq_wpid($s['uid']), 'webconquest_room', null); }
+                if ($s['k'] === 'human') { $r['kicked'][$s['uid']] = 1; wcq_umeta_set(wcq_wpid($s['uid']), 'webfrontline_room', null); }
                 $s = array_merge($s, ['k' => $v['k'], 'uid' => null, 'name' => '', 'av' => null, 'ready' => false, 'on' => false, 'seen' => 0]);
                 if ($v['k'] === 'cpu') $s['color'] = wcq_free_color($r, $i);
             }
@@ -433,12 +433,12 @@ function wcq_message(&$ctx, $m, $raw) {
             if (!$open) return $err('Non ci sono posti liberi: aprine uno.');
             if ($now - (isset($r['invT'][$oid]) ? $r['invT'][$oid] : 0) < 10000) return $err('Invito già mandato: aspetta qualche secondo.');
             $r['invT'][$oid] = $now; unset($r['kicked'][$oid]); $r['_dirty'] = true;
-            $list = get_transient('webconquest_inv_' . $other); $list = is_array($list) ? $list : [];
+            $list = get_transient('webfrontline_inv_' . $other); $list = is_array($list) ? $list : [];
             $code = $r['code'];
             $list = array_values(array_filter($list, function ($x) use ($code, $now) { return $x['code'] !== $code && $now - $x['at'] < WCQ_INVITE_MS; }));
             $list[] = ['code' => $code, 'from' => $uid, 'name' => $ctx['name'], 'av' => wcq_avatar_of($ctx['id']), 'room' => $r['name'], 'at' => $now];
-            set_transient('webconquest_inv_' . $other, array_slice($list, -5), 300);
-            $say(['t' => 'invited', 'name' => wcq_login($other), 'online' => wcq_umeta($other, 'webconquest_online_hidden') ? null : wcq_is_online($other)]);
+            set_transient('webfrontline_inv_' . $other, array_slice($list, -5), 300);
+            $say(['t' => 'invited', 'name' => wcq_login($other), 'online' => wcq_umeta($other, 'webfrontline_online_hidden') ? null : wcq_is_online($other)]);
             break;
         }
     }
@@ -476,7 +476,7 @@ function wcq_start_game(&$ctx) {
     wcq_sys_chat($r, 'La partita comincia!');
 }
 function wcq_stats($id) {
-    $s = wcq_umeta($id, 'webconquest_stats');
+    $s = wcq_umeta($id, 'webfrontline_stats');
     return array_merge(['games' => 0, 'wins' => 0, 'losses' => 0, 'pts' => 0], is_array($s) ? $s : []);
 }
 function wcq_result(&$r, $uid, $m) {
@@ -504,7 +504,7 @@ function wcq_result(&$r, $uid, $m) {
         $st = wcq_stats(wcq_wpid($s['uid']));
         $st['games']++;
         if (in_array($s['pi'], $win, true)) { $st['wins']++; $st['pts'] += $base; } else { $st['losses']++; $st['pts'] = max(0, $st['pts'] - (int) round($base / 2)); }
-        wcq_umeta_set(wcq_wpid($s['uid']), 'webconquest_stats', $st);
+        wcq_umeta_set(wcq_wpid($s['uid']), 'webfrontline_stats', $st);
     }
 }
 
@@ -517,12 +517,12 @@ function wcq_sync($id, $b, $raw) {
     $cur = ['p' => isset($c0['p']) && is_numeric($c0['p']) ? (float) $c0['p'] : 0];
     $code = wcq_norm_room(isset($b['code']) ? $b['code'] : '');
     if ($code !== '') {
-        $ok = wcq_umeta($id, 'webconquest_room') === $code && wcq_ctx_open($ctx, $code);
+        $ok = wcq_umeta($id, 'webfrontline_room') === $code && wcq_ctx_open($ctx, $code);
         $i = $ok ? wcq_seat($ctx['r'], $uid) : -1;
         if ($i < 0 || (!empty($ctx['r']['slots'][$i]['gone']) && $ctx['r']['state'] !== 'lobby')) {
             $kicked = false;
             if ($ok) { $kicked = !empty($ctx['r']['kicked'][$uid]); wcq_ctx_close($ctx); }
-            else { $old = get_option('webconquest_room_' . $code); $kicked = is_array($old) && !empty($old['kicked'][$uid]); }
+            else { $old = get_option('webfrontline_room_' . $code); $kicked = is_array($old) && !empty($old['kicked'][$uid]); }
             $ctx['out'][] = ['t' => 'gone', 'kicked' => $kicked];
         }
     }
@@ -580,7 +580,7 @@ function wcq_sync($id, $b, $raw) {
         // elenco delle partite aperte; chi lo guarda fa anche pulizia delle stanze abbandonate
         $list = [];
         foreach (wcq_all_codes() as $c) {
-            $x = get_option('webconquest_room_' . $c); if (!is_array($x)) continue;
+            $x = get_option('webfrontline_room_' . $c); if (!is_array($x)) continue;
             $seen = 0; foreach ($x['slots'] as $s) if ($s['k'] === 'human') $seen = max($seen, (int) $s['seen']);
             if ($now - $seen > ($x['state'] === 'lobby' ? WCQ_LOBBY_OUT_MS + 5000 : ($x['state'] === 'over' ? 600000 : WCQ_EMPTY_MS)) + 5000) { wcq_sweep_room($c, $now); continue; }
             if ($x['state'] === 'lobby' && empty($x['priv'])) $list[] = wcq_room_summary($x);
@@ -591,21 +591,21 @@ function wcq_sync($id, $b, $raw) {
     $slow = $now - $cur['p'] >= 20000 || $now < $cur['p'];
     if ($slow) { wcq_mark_online($id); $res['cur']['p'] = $now; }
     if ($slow || !$inPlay) {
-        $inv = get_transient('webconquest_inv_' . $id);
+        $inv = get_transient('webfrontline_inv_' . $id);
         $outInv = [];
         foreach (is_array($inv) ? $inv : [] as $x) {
             if ($now - $x['at'] >= WCQ_INVITE_MS) continue;
-            $rr = get_option('webconquest_room_' . $x['code']);
+            $rr = get_option('webfrontline_room_' . $x['code']);
             if (is_array($rr) && $rr['state'] === 'lobby') $outInv[] = ['code' => $x['code'], 'from' => $x['name'], 'av' => $x['av'], 'room' => $x['room']];
         }
         $res['invites'] = $outInv;
-        $dc = get_transient('webconquest_dc_' . $id);
-        if (is_array($dc) && $dc) { delete_transient('webconquest_dc_' . $id); $res['declined'] = array_map(function ($x) { return ['code' => $x['code'], 'name' => $x['name']]; }, $dc); }
+        $dc = get_transient('webfrontline_dc_' . $id);
+        if (is_array($dc) && $dc) { delete_transient('webfrontline_dc_' . $id); $res['declined'] = array_map(function ($x) { return ['code' => $x['code'], 'name' => $x['name']]; }, $dc); }
         else $res['declined'] = [];
     }
     if ($slow) {
         $on = 0; $t = time();
-        foreach (wcq_online_map() as $k => $at) if ((int) $k !== (int) $id && $t - $at < WCQ_ONLINE_MS / 1000 && !wcq_umeta($k, 'webconquest_online_hidden')) $on++;
+        foreach (wcq_online_map() as $k => $at) if ((int) $k !== (int) $id && $t - $at < WCQ_ONLINE_MS / 1000 && !wcq_umeta($k, 'webfrontline_online_hidden')) $on++;
         $res['online'] = $on;
     }
     return $res;

@@ -1,4 +1,4 @@
-# WebConquest
+# WebFrontline
 
 Strategia in tempo reale a volo d'uccello in **pixel art**, nel browser: costruisci la base, raccogli il minerale,
 crea l'esercito e distruggi i nemici. Ispirato al genere degli strategici anni '90, ma con fazioni, nomi, grafica,
@@ -60,16 +60,16 @@ stesse proprietà rendono possibili i replay (seme + comandi) e i salvataggi.
 ## Plugin WordPress
 
 ```sh
-node tools/build-wp.mjs      # crea dist/webconquest-wordpress.zip
+node tools/build-wp.mjs      # crea dist/webfrontline-wordpress.zip
 ```
 
 1. In WordPress: **Plugin → Aggiungi nuovo → Carica plugin**, scegli lo zip e attivalo.
 2. **Impostazioni → Permalink** non deve essere su «Semplice».
-3. **Impostazioni → WebConquest**: dove mostrare il gioco (pagina iniziale del sito oppure un indirizzo a scelta, es.
+3. **Impostazioni → WebFrontline**: dove mostrare il gioco (pagina iniziale del sito oppure un indirizzo a scelta, es.
    `/gioca`), registrazioni (aperte, solo su invito con i codici creati lì, chiuse), dati per l'informativa privacy,
    risposta veloce per le partite.
 
-I giocatori sono utenti WordPress con il ruolo «Giocatore WebConquest» (senza accesso alla bacheca): si gestiscono da
+I giocatori sono utenti WordPress con il ruolo «Giocatore WebFrontline» (senza accesso alla bacheca): si gestiscono da
 **Utenti**, dove l'amministratore può anche reimpostare una password. Serve PHP 7.4+ e MySQL/MariaDB. Disinstallando
 il plugin si cancellano stanze, tabella dei turni e impostazioni.
 

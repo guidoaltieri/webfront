@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* WebConquest – server senza dipendenze esterne (solo moduli standard di Node).
+/* WebFrontline – server senza dipendenze esterne (solo moduli standard di Node).
    - serve il gioco (file statici)
    - account (registrazione, accesso, avatar), giocatori iscritti con presenza e preferiti, sfide, classifica
    - partite online: stanze e "lockstep" via HTTP (`POST api/sync`, la stessa API del plugin WordPress).
@@ -235,7 +235,7 @@ const server = http.createServer((req, res) => {
 /* ---------- stanze ----------
    Niente connessioni permanenti: ogni gioco aperto chiama `POST api/sync` (5 volte al secondo in partita, una al
    secondo in una stanza, più di rado nei menù) mandando i propri messaggi e ricevendo quello che è cambiato.
-   Il plugin WordPress (wordpress/webconquest.php) fa esattamente le stesse cose in PHP: SE SI CAMBIA QUI, CAMBIARE ANCHE LÌ.
+   Il plugin WordPress (wordpress/webfrontline.php) fa esattamente le stesse cose in PHP: SE SI CAMBIA QUI, CAMBIARE ANCHE LÌ.
    I turni non hanno un orologio sul server: il turno chiuso più recente si calcola dall'ora (inizio, durata del turno,
    pause); un comando che arriva entra nel primo turno non ancora chiuso. */
 const rooms = new Map();
@@ -574,4 +574,4 @@ function sync(u, b) {
   return { msgs: out, cur, invites: inv.map(x => ({ code: x.code, from: x.name, av: x.av, room: x.room })), declined: dc.map(x => ({ code: x.code, name: x.name })), online: on };
 }
 
-server.listen(PORT, HOST, () => console.log(`WebConquest: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/  (versione ${BUILD})`));
+server.listen(PORT, HOST, () => console.log(`WebFrontline: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/  (versione ${BUILD})`));

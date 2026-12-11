@@ -1,4 +1,4 @@
-# CLAUDE.md – WebConquest
+# CLAUDE.md – WebFrontline
 
 Istruzioni per Claude Code su questo progetto. **Leggi anche [STATO.md](STATO.md)** per sapere a che punto è il
 lavoro; **aggiornalo a fine sessione**.
@@ -35,8 +35,8 @@ serve `tools/`: per queste pagine usare un server statico qualsiasi sulla cartel
 | `js/net.js` | `Net`: trasporto a richieste HTTP (`POST api/sync`, vedi «Online»), `Session` (local/online/replay, turni, avanzamento veloce per caricamenti e rientri), `zip`/`unzip` |
 | `js/ui.js` | menù (`screens`), schermaglia, lobby e stanze, replay/salvataggi (localStorage `wf.*`), classifica, impostazioni, aiuto; in partita barra laterale, comandi da mouse/tastiera/tocco (a tocco: `body.touch`, barra contestuale `updateTouchBar`, riquadro tenendo premuto), tutorial (`TUT`, `startTutorial`), chat, pausa, fine |
 | `server.js` | file statici con `?v=BUILD`, API account e giocatori (`api/config`, `me`, `register`, `login`, `logout`, `account/delete`, `account/password`, `profile`, `players`, `friend`, `ranking`) e `api/sync` (stanze, turni, chat, pausa, rientro, risultati, inviti, presenza). **Niente WebSocket.** |
-| `wordpress/` | plugin: `webconquest.php` (impostazioni, inviti, instradamento, API account), `sync.php` (**copia in PHP della parte in tempo reale di `server.js`: se si cambia uno, cambiare l'altro**), `rt.php` (risposta veloce: carica WordPress con SHORTINIT), `uninstall.php` |
-| `tools/build-wp.mjs` | crea `dist/webconquest/` e `dist/webconquest-wordpress.zip` (`dist/` non va nel repository) |
+| `wordpress/` | plugin: `webfrontline.php` (impostazioni, inviti, instradamento, API account), `sync.php` (**copia in PHP della parte in tempo reale di `server.js`: se si cambia uno, cambiare l'altro**), `rt.php` (risposta veloce: carica WordPress con SHORTINIT), `uninstall.php` |
+| `tools/build-wp.mjs` | crea `dist/webfrontline/` e `dist/webfrontline-wordpress.zip` (`dist/` non va nel repository) |
 
 ## Online
 Lockstep senza connessione permanente. Il client chiama `POST api/sync {cur, out}`: `out` sono i suoi messaggi
@@ -49,11 +49,11 @@ altrove. Il client tiene 2 turni di scorta (`s.starved`) per non scattare. Impro
 `desync`). Chi ricarica la pagina riceve setup + registro dei turni e si rimette in pari; dopo 2 minuti di assenza il
 posto passa alla CPU. Giocatori: elenco con presenza (`online` true/false/null se nascosta, `st` menu|room|play),
 preferiti con la stella (`api/friend`), «Sfida» = stanza privata + `invite` (vale 2 minuti).
-Nel plugin: stanza = opzione `webconquest_room_<CODICE>` letta e scritta sotto `GET_LOCK` (mai due lucchetti insieme),
-comandi nella tabella `<prefisso>webconquest_turns`, sessione nel cookie `wcq_session`.
+Nel plugin: stanza = opzione `webfrontline_room_<CODICE>` letta e scritta sotto `GET_LOCK` (mai due lucchetti insieme),
+comandi nella tabella `<prefisso>webfrontline_turns`, sessione nel cookie `wcq_session`.
 
 Prova con WordPress vero: MariaDB + WordPress in una cartella di prova, `php -S` con `PHP_CLI_SERVER_WORKERS=8`, plugin
-copiato da `dist/webconquest` in `wp-content/plugins/`; le stesse prove da browser valgono per Node e per WordPress.
+copiato da `dist/webfrontline` in `wp-content/plugins/`; le stesse prove da browser valgono per Node e per WordPress.
 
 ## Come verificare
 - **Motore**: `node tools/sim.js 30 4 lago 777` e `DET=1 …` (due partite identiche devono dare la stessa impronta).

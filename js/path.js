@@ -1,5 +1,5 @@
 'use strict';
-/* WebConquest – ricerca del percorso A* sulla griglia (8 direzioni, niente tagli d'angolo).
+/* WebFrontline – ricerca del percorso A* sulla griglia (8 direzioni, niente tagli d'angolo).
    Deterministica: a parità di costo vince il nodo inserito prima. Se la meta non è raggiungibile
    restituisce il percorso verso la cella più vicina alla meta tra quelle esplorate. */
 

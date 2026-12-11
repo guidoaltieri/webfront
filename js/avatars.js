@@ -1,5 +1,5 @@
 'use strict';
-/* WebConquest – avatar dei giocatori in pixel art (disegnati dal codice, 16×16).
+/* WebFrontline – avatar dei giocatori in pixel art (disegnati dal codice, 16×16).
    Tre reparti (Concordia, Dominio, Mercenari) con sei copricapi ciascuno, più sei insegne.
    Nel profilo si salva solo l'identificativo (es. "c3"): il disegno si rifà su ogni dispositivo. */
 const Avatars = (() => {

@@ -1,5 +1,5 @@
 'use strict';
-/* WebConquest – interfaccia: menù in stile Adwaita (vetro sopra una battaglia dimostrativa), schermaglia contro
+/* WebFrontline – interfaccia: menù in stile Adwaita (vetro sopra una battaglia dimostrativa), schermaglia contro
    la CPU, lobby e stanze online, replay e salvataggi, classifica, impostazioni; in partita barra laterale
    di costruzione, minimappa, comandi da mouse, tastiera e tocco, chat, pausa e schermata finale. */
 
@@ -58,8 +58,9 @@ function drawTitle(cv) {
     F: ['1111', '1000', '1110', '1000', '1000', '1000'], R: ['1110', '1001', '1001', '1110', '1010', '1001'], O: ['0110', '1001', '1001', '1001', '1001', '0110'],
     N: ['1001', '1101', '1101', '1011', '1011', '1001'], T: ['11111', '00100', '00100', '00100', '00100', '00100'],
     C: ['0111', '1000', '1000', '1000', '1000', '0111'], Q: ['0110', '1001', '1001', '1001', '1010', '0101'], U: ['1001', '1001', '1001', '1001', '1001', '0110'],
+    L: ['1000', '1000', '1000', '1000', '1000', '1111'], I: ['111', '010', '010', '010', '010', '111'],
     S: ['0111', '1000', '0110', '0001', '0001', '1110'] };
-  const word = 'WEBCONQUEST', P = 7;
+  const word = 'WEBFRONTLINE', P = 6;
   let w = 0; for (const ch of word) w += G[ch][0].length + 1;
   cv.width = (w + 1) * P; cv.height = 8 * P;
   const x = cv.getContext('2d');
@@ -90,7 +91,7 @@ function render() {
   const out = sc(top.arg);
   $('#hbEnd').innerHTML = out.end || '';
   $('#subtitle').textContent = out.sub || '';
-  $('#title').textContent = out.title || 'WebConquest';
+  $('#title').textContent = out.title || 'WebFrontline';
   $('#view').innerHTML = `<div class="clamp ${out.wide ? 'wide' : ''} ${out.narrow ? 'narrow' : ''}">${out.html}</div>`;
   if (out.bind) out.bind($('#view'));
   $('#view').scrollTop = 0;
@@ -322,7 +323,7 @@ screens.home = () => {
   const nSave = store.get('saves').length, nRep = store.get('replays').length;
   const lv = (prefs.sk && prefs.sk.players.find(p => p.k === 'cpu') || { ai: 'normale' }).ai;
   return {
-    title: 'WebConquest', sub: app.user ? 'Comandante ' + app.user.username : app.server ? 'Ospite su questo dispositivo' : 'Senza server: solo contro la CPU',
+    title: 'WebFrontline', sub: app.user ? 'Comandante ' + app.user.username : app.server ? 'Ospite su questo dispositivo' : 'Senza server: solo contro la CPU',
     end: app.user ? `<button class="btn flat acc-btn" id="accBtn" title="Account">${avImg(myAvatar())}<span>${esc(app.user.username)}</span></button>`
       : app.server ? `<button class="btn flat acc-btn" id="accBtn" title="Accedi o registrati">${ICON.login}<span>Accedi</span></button>` : '',
     html: `<div class="hero"><canvas id="logo"></canvas><p>Strategia in tempo reale in pixel art</p></div>
@@ -497,7 +498,7 @@ screens.players = () => {
       ${seated(p) ? '<span class="badge ok">nella stanza</span>' : `<button class="btn pill small${p.online ? ' suggested' : ''}" data-ch="${esc(p.id)}">${ICON.play} ${inRoom ? 'Invita' : 'Sfida'}</button>`}</span></div>`;
   const me = app.user;
   return {
-    title: 'Giocatori', sub: inRoom ? 'Invita nella tua stanza' : 'Chi gioca a WebConquest', narrow: true,
+    title: 'Giocatori', sub: inRoom ? 'Invita nella tua stanza' : 'Chi gioca a WebFrontline', narrow: true,
     html: `<div class="group"><div class="boxed-list">
       <label class="row entry-row"><span class="lbl">Cerca</span><input class="entry" id="plQ" type="search" autocomplete="off" placeholder="Nome del giocatore" value="${esc(app.q || '')}"></label>
     </div></div>
@@ -624,7 +625,7 @@ screens.room = () => {
       ${mapOptsHTML(r.opts, r.opts, r.opts.speed, !host)}
       <div class="start-row">${host ? '<button class="btn pill suggested" id="rStart">Inizia la partita</button>' : ''}<button class="btn pill" id="rLeave">Esci dalla stanza</button></div>`,
     bind(v) {
-      v.querySelector('#cpLink').onclick = () => { (navigator.share && app.touch ? navigator.share({ title: 'WebConquest', text: 'Giochiamo a WebConquest!', url: link }) : navigator.clipboard.writeText(link)).then(() => toast('Link copiato')).catch(() => prompt('Copia il link', link)); };
+      v.querySelector('#cpLink').onclick = () => { (navigator.share && app.touch ? navigator.share({ title: 'WebFrontline', text: 'Giochiamo a WebFrontline!', url: link }) : navigator.clipboard.writeText(link)).then(() => toast('Link copiato')).catch(() => prompt('Copia il link', link)); };
       v.querySelectorAll('.prow').forEach(row => {
         const i = +row.dataset.i;
         row.querySelectorAll('[data-f]').forEach(el => el.onchange = () => {
@@ -756,7 +757,7 @@ screens.ranking = () => {
   if (!canSocial()) return Object.assign({ title: 'Classifica', narrow: true }, needAccount('entrare in classifica'));
   const R = app.ranking;
   if (!R) return {
-    title: 'Classifica', sub: 'Comandanti di WebConquest', narrow: true,
+    title: 'Classifica', sub: 'Comandanti di WebFrontline', narrow: true,
     html: `<div class="status-page">${ICON.medal}<p class="dim">${app.rankErr ? esc(app.rankErr) : 'Caricamento…'}</p></div>`,
     bind() { if (app.rankErr) return void (app.rankErr = ''); api('ranking?t=' + Date.now()).then(b => { app.ranking = b; }).catch(e => { app.rankErr = e.message; }).then(() => { if (topScreen() === 'ranking' && !app.game) render(); }); },
   };
@@ -766,7 +767,7 @@ screens.ranking = () => {
       <span class="row-text"><span class="row-title">${esc(r.username)}</span><div class="row-sub">${r.wins} vinte · ${r.losses} perse · ${r.games} partite</div></span>
       <span class="suffix"><b class="rk-pts">${r.pts}</b></span></button>${app.rankOpen === r.id ? rankDetail(r) : ''}`;
   return {
-    title: 'Classifica', sub: 'Comandanti di WebConquest', narrow: true,
+    title: 'Classifica', sub: 'Comandanti di WebFrontline', narrow: true,
     html: `<div class="group"><div class="rk-me">${avImg(myAvatar(), 'av-lg')}
       <div class="rk-me-text"><div class="rk-me-name">${esc(app.user.username)}</div>
         <div class="dim">${me.hidden ? 'Non compari in classifica' : pos ? `${pos}º posto` : 'Gioca una partita online per entrare in classifica'}</div></div>
