@@ -178,6 +178,13 @@ screens.avatar = arg => ({
   },
 });
 
+// pulsante delle donazioni: c'è solo se il sito ha indicato un indirizzo https (impostazioni del plugin o DONATE_URL)
+function donateInfo() { const d = app.config && app.config.donate; return d && /^https:\/\/[^\s"'<>]+$/.test(d.url || '') ? d : null; }
+function donateHTML() {
+  const d = donateInfo(); if (!d) return '';
+  return `<div class="donate"><a class="btn pill donate-btn" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer"><span class="heart">♥</span> ${esc(d.label || 'Sostieni il gioco')}</a>
+    <div class="group-desc">${esc(d.text || 'Il gioco è gratuito e senza pubblicità: se ti piace, puoi aiutarci con una donazione')}</div></div>`;
+}
 const regMode = () => (app.config && app.config.registration) || 'open';
 screens.welcome = () => {
   const off = !app.server, closed = regMode() === 'closed';
@@ -349,6 +356,7 @@ screens.home = () => {
         ${row({ icon: ICON.gear, title: 'Preferenze', sub: 'Audio e musica, zoom, barre dell’energia, scorrimento', act: 'settings' })}
         ${row({ icon: ICON.book, title: 'Come si gioca', sub: 'Comandi, economia, fazioni e unità', act: 'help' })}`)}
     </div></div>
+    ${donateHTML()}
     <div class="group-desc" style="text-align:center">2 fazioni · ${Object.keys(UNITS).length} unità · ${Object.keys(BUILDINGS).length} edifici · fino a 8 giocatori tra persone e CPU</div>`,
     bind(v) {
       drawTitle(v.querySelector('#logo'));

@@ -527,3 +527,10 @@ body.touch .dialog .actions .btn { min-height: 44px; }
 .btn.destructive-text { color: #ff6b6b; }
 #homeDiff { flex-wrap: wrap; }
 svg.avatar, svg.avatar * { stroke: none !important; }
+
+/* donazioni */
+.donate { text-align: center; margin: 18px 0 6px; }
+.donate-btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; background: #e5a50a; color: #2b1d00 !important; font-weight: 700; padding: 9px 20px; }
+.donate-btn:hover { background: #f5c211; }
+.donate-btn .heart { color: #c01c28; font-size: 1.1em; }
+.donate .group-desc { margin-top: 6px; }

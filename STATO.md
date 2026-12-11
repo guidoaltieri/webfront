@@ -104,6 +104,10 @@ minuti nel browser senza errori, telefono in orizzontale.
   pagina iniziale, classifica con punti veri (le partite sotto i 2 minuti non contano).
   Limiti: niente recupero password via email (su WordPress la reimposta l'amministratore da Utenti); massimo 8
   registrazioni ogni 10 minuti dallo stesso indirizzo.
+- **Pulsante delle donazioni**: `api/config` restituisce `donate {url, label, text}` (o `null`); il menù principale
+  mostra il pulsante in fondo (`donateHTML`). Indirizzo solo `https`, controllato sia sul server sia nel gioco.
+  Nel plugin: campi `d_url`, `d_label`, `d_text` nelle impostazioni; in Node: `DONATE_URL`, `DONATE_LABEL`,
+  `DONATE_TEXT`. Provato su WordPress: vuoto → niente pulsante, indirizzo non https rifiutato, https → pulsante.
 
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
