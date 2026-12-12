@@ -351,6 +351,22 @@ async function api(req, res, url) {
       saveUsers();
       return send(res, 200, { user: meOut(u) });
     }
+    // schermaglia contro la CPU finita: vale come una partita online contro sole CPU (conta il livello più alto).
+    // Il risultato lo dichiara il dispositivo, quindi ci sono dei limiti: almeno 2 minuti di gioco, una al minuto, 10 al giorno.
+    if (route === 'skirmish' && req.method === 'POST') {
+      const lv = AI_LV.indexOf(b.lv) + 1, day = Math.floor(Date.now() / 864e5);
+      if (!lv || typeof b.won !== 'boolean') return send(res, 400, { error: 'Richiesta non valida' });
+      if (!((b.ticks | 0) >= 1800)) return send(res, 200, { delta: 0, why: 'short', user: meOut(u) });
+      if (u.skDay !== day) { u.skDay = day; u.skN = 0; }
+      if (Date.now() - (u.skAt || 0) < 60e3 || u.skN >= 10) return send(res, 200, { delta: 0, why: 'limit', user: meOut(u) });
+      u.skAt = Date.now(); u.skN++;
+      if (!u.stats) u.stats = { games: 0, wins: 0, losses: 0, pts: 0 };
+      const base = lv * 3 + 2, before = u.stats.pts;
+      u.stats.games++;
+      if (b.won) { u.stats.wins++; u.stats.pts += base; } else { u.stats.losses++; u.stats.pts = Math.max(0, u.stats.pts - Math.round(base / 2)); }
+      saveUsers();
+      return send(res, 200, { delta: u.stats.pts - before, user: meOut(u) });
+    }
     // email dell'account: facoltativa, si cambia confermando con la password ('' = toglierla)
     if (route === 'account/email') {
       if (limited(ip)) return send(res, 429, { error: 'Troppi tentativi, riprova tra qualche minuto' });

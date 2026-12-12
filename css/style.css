@@ -577,3 +577,5 @@ body.in-game .dialog.glass { background:
 #hud .touchbar button { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 #hud .touchbar button.on { background: linear-gradient(135deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .05)), var(--accent-bg); }
 #hud .glass, body.in-game .dialog.glass { text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+
+.end-pts { font-weight: 700; color: var(--green, #2ec27e); margin: 2px 0 8px; min-height: 1.2em; }

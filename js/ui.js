@@ -1000,14 +1000,14 @@ screens.ranking = () => {
       <div class="boxed-list"><div class="row"><span class="row-text"><span class="row-title">Mostrami in classifica</span><div class="row-sub">Se lo spegni continui a guadagnare punti, ma gli altri non ti vedono</div></span>
         <button class="switch${me.hidden ? '' : ' on'}" id="rkShow" aria-label="Mostrami in classifica"></button></div></div></div>
     <div class="group"><div class="group-title">Classifica · ${R.rows.length} ${R.rows.length === 1 ? 'giocatore' : 'giocatori'}</div><div class="boxed-list">
-      ${R.rows.map(line).join('') || '<div class="row"><span class="row-text dim">Ancora nessuno in classifica: gioca una partita online!</span></div>'}
+      ${R.rows.map(line).join('') || '<div class="row"><span class="row-text dim">Ancora nessuno in classifica: vinci una partita!</span></div>'}
     </div></div>
     <div class="group"><div class="group-title">Come si guadagnano i punti</div><div class="boxed-list rk-rules">
       <div class="row"><span class="row-text"><span class="row-title">Contro altri giocatori</span><div class="row-sub">Vittoria 20 punti, più 5 per ogni avversario umano oltre il primo</div></span></div>
-      <div class="row"><span class="row-text"><span class="row-title">Online contro sole CPU</span><div class="row-sub">Conta il livello più alto fra le CPU avversarie: facile 5, normale 8, difficile 11, brutale 14</div></span></div>
+      <div class="row"><span class="row-text"><span class="row-title">Contro sole CPU, online o in schermaglia</span><div class="row-sub">Conta il livello più alto fra le CPU avversarie: facile 5, normale 8, difficile 11, brutale 14</div></span></div>
       <div class="row"><span class="row-text"><span class="row-title">Sconfitte</span><div class="row-sub">Tolgono la metà dei punti che avresti vinto</div></span></div>
     </div></div>
-    <div class="group-desc">Valgono solo le partite online durate almeno due minuti; le schermaglie sul proprio dispositivo non danno punti.</div>`,
+    <div class="group-desc">Valgono le partite durate almeno due minuti. Le schermaglie contro la CPU danno punti se hai fatto l'accesso: al massimo 10 al giorno. Il tutorial e le partite da ospite non contano.</div>`,
     bind(v) {
       v.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { app.rankOpen = app.rankOpen === b.dataset.rk ? null : b.dataset.rk; rerender(); });
       v.querySelector('#rkShow').onclick = async () => { try { const r = await api('profile', { rank: !!me.hidden }); Object.assign(app.user, r.user); app.ranking = null; rerender(); } catch (e) { toast(e.message); } };
@@ -1166,7 +1166,17 @@ function gameOver(winners) {
     SFX.say(won ? 'win' : 'lose');
     if (S.mode === 'online') { Net.send({ t: 'result', winners }); localStorage.removeItem('wf.resume'); }
     saveReplay(S, true);
-    if (S.mode === 'local' && !app.game.opt.tutorial) savesSet('current', null);   // partita finita: niente più «Continua»
+    if (S.mode === 'local' && !app.game.opt.tutorial) {
+      savesSet('current', null);   // partita finita: niente più «Continua»
+      // punti in classifica anche per le schermaglie: conta il livello più alto fra le CPU nemiche
+      const lvs = g.players.filter(p => p.ai && Game.isEnemy(g, me, p.i)).map(p => Object.keys(AI_NAMES).indexOf(p.ai)), lv = Object.keys(AI_NAMES)[Math.max(...lvs, 0)];
+      if (app.user && lvs.length) api('skirmish', { won, lv, ticks: g.tick }).then(r => {
+        Object.assign(app.user, r.user); app.ranking = null;
+        const el = $('#endPts'), txt = r.delta > 0 ? `+${r.delta} punti in classifica` : r.delta < 0 ? `${r.delta} punti in classifica` : r.why === 'short' ? 'Partita sotto i due minuti: niente punti' : r.why === 'limit' ? 'Niente punti: hai raggiunto il limite di schermaglie valide per ora' : '';
+        app.game && (app.game.pts = txt); if (el) el.textContent = txt; else if (txt) toast(txt);
+      }).catch(() => {});
+      else if (!app.user && won) app.game.pts = 'Accedi con un account per guadagnare punti in classifica';
+    }
   }
   setTimeout(() => showEnd(winners), S.mode === 'replay' ? 500 : 2500);
   const b = $('#banner'); b.hidden = false;
@@ -1181,7 +1191,7 @@ function statsTable(g) {
 function showEnd(winners) {
   if (!S) return;
   const g = S.g, won = S.me >= 0 && winners.includes(S.me);
-  const d = dialog(`<h2>${S.mode === 'replay' ? 'Fine del replay' : won ? 'Vittoria!' : 'Sconfitta'}</h2><p>Durata ${fmtTime(g.tick)}</p>${statsTable(g)}
+  const d = dialog(`<h2>${S.mode === 'replay' ? 'Fine del replay' : won ? 'Vittoria!' : 'Sconfitta'}</h2><p>Durata ${fmtTime(g.tick)}</p><p id="endPts" class="end-pts">${esc((app.game && app.game.pts) || '')}</p>${statsTable(g)}
     <div class="actions row2">${S.mode !== 'replay' ? '<button class="btn pill" data-k="keep">Fissa il replay</button><button class="btn pill" data-k="watch">Continua a guardare</button>' : ''}<button class="btn pill suggested" data-k="menu">Torna al menù</button></div>`, { wide: true, modal: true });
   d.el.querySelector('[data-k=menu]').onclick = () => { d.close(); endGame(); };
   const keep = d.el.querySelector('[data-k=keep]'); if (keep) keep.onclick = () => { const l = store.get('replays'); if (l[0]) { l[0].pin = true; store.set('replays', l); toast('Replay fissato'); } keep.disabled = true; };

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebFrontline
  * Description: Il gioco WebFrontline a pagina intera: strategia in tempo reale, con account dei giocatori, amici, sfide, classifica e partite online. La pagina del gioco non usa il tema né mostra elementi di WordPress.
- * Version: 1.1.7
+ * Version: 1.1.8
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: WebFrontline
@@ -13,7 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('WEBFRONTLINE_DIR', __DIR__ . '/game');
-define('WEBFRONTLINE_VERSION', '1.1.7'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
+define('WEBFRONTLINE_VERSION', '1.1.8'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
 const WEBFRONTLINE_ROLE = 'webfrontline_player';
 const WEBFRONTLINE_DB = 1;
 
@@ -404,6 +404,23 @@ function webfrontline_api($route) {
         if (isset($b['online']) && is_bool($b['online'])) wcq_umeta_set($id, 'webfrontline_online_hidden', $b['online'] ? null : '1');
         if (isset($b['mail']) && is_bool($b['mail'])) wcq_umeta_set($id, 'webfrontline_mail_off', $b['mail'] ? null : '1');
         return webfrontline_json(200, ['user' => webfrontline_me_json($u)]);
+    }
+    // schermaglia contro la CPU finita: vale come una partita online contro sole CPU (conta il livello più alto).
+    // Il risultato lo dichiara il dispositivo, quindi ci sono dei limiti: almeno 2 minuti di gioco, una al minuto, 10 al giorno.
+    if ($route === 'skirmish' && $method === 'POST') {
+        $lv = isset($b['lv']) ? array_search($b['lv'], WCQ_AI, true) : false;
+        if ($lv === false || !isset($b['won']) || !is_bool($b['won'])) return webfrontline_json(400, ['error' => 'Richiesta non valida']);
+        $lv++;
+        if ((int) ($b['ticks'] ?? 0) < 1800) return webfrontline_json(200, ['delta' => 0, 'why' => 'short', 'user' => webfrontline_me_json($u)]);
+        $day = (int) floor(time() / 86400);
+        $k = wcq_umeta($id, 'webfrontline_sk'); if (!is_array($k) || ($k['day'] ?? 0) !== $day) $k = ['day' => $day, 'n' => 0, 'at' => is_array($k) ? (int) ($k['at'] ?? 0) : 0];
+        if (time() - $k['at'] < 60 || $k['n'] >= 10) return webfrontline_json(200, ['delta' => 0, 'why' => 'limit', 'user' => webfrontline_me_json($u)]);
+        $k['at'] = time(); $k['n']++; wcq_umeta_set($id, 'webfrontline_sk', $k);
+        $st = wcq_stats($id); $base = $lv * 3 + 2; $before = $st['pts'];
+        $st['games']++;
+        if ($b['won']) { $st['wins']++; $st['pts'] += $base; } else { $st['losses']++; $st['pts'] = max(0, $st['pts'] - (int) round($base / 2)); }
+        wcq_umeta_set($id, 'webfrontline_stats', $st);
+        return webfrontline_json(200, ['delta' => $st['pts'] - $before, 'user' => webfrontline_me_json($u)]);
     }
     // email dell'account: facoltativa, si cambia confermando con la password ('' = toglierla)
     if ($route === 'account/email') {

@@ -174,6 +174,8 @@ minuti nel browser senza errori, telefono in orizzontale.
 
 - **CPU più morbida ai livelli bassi** (`LV` in `js/ai.js`): Facile attacca dopo 12 minuti, tiene al massimo 9 unità d'esercito, manda 3–7 unità per ondata ogni 5 minuti, niente aerei; Normale attacca dopo 7 minuti, esercito fino a 24, ondate parziali. Difficile e Brutale invariati. `Game.V` = 3 (i replay precedenti non tornano uguali).
 
+- **Punti anche per le schermaglie**: `POST api/skirmish {won, lv, ticks}` (Node e plugin). Stessi punti dell'online contro sole CPU (livello più alto fra le CPU nemiche: 5/8/11/14; la sconfitta toglie la metà). Limiti perché il risultato lo dichiara il dispositivo: almeno 2 minuti di gioco, una al minuto, 10 al giorno. Tutorial e ospiti non contano. La finestra di fine partita mostra i punti presi.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.
