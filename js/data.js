@@ -137,16 +137,16 @@ const UNITS = {
    sw (superarma), dock (piazzola per aerei), water (sul mare), wall, weapon (difese), needPower (si spegne
    senza energia), free (unità regalata), def: è una difesa (scheda Difese) */
 const BUILDINGS = {
-  cantiere:      { name: 'Cantiere', cost: 2500, hp: 1500, armor: 'wood', w: 3, h: 3, power: 15, sight: 5, factory: 'struct', noBuild: 1,
+  cantiere:      { name: 'Cantiere', cost: 2500, hp: 1500, armor: 'wood', w: 3, h: 3, power: 15, sight: 5, factory: 'struct', noBuild: 1, storage: 3000,
                    desc: 'Il cuore della base: costruisce gli altri edifici.' },
   centrale:      { name: 'Centrale elettrica', cost: 300, hp: 400, armor: 'wood', w: 2, h: 2, power: 100, sight: 3, req: [],
                    desc: 'Produce 100 di energia.' },
   centraleAv:    { name: 'Centrale avanzata', cost: 500, hp: 700, armor: 'wood', w: 2, h: 2, power: 200, sight: 3, req: ['centrale'],
                    desc: 'Produce 200 di energia.' },
   raffineria:    { name: 'Raffineria', cost: 2000, hp: 900, armor: 'wood', w: 3, h: 3, power: -30, sight: 4, storage: 2000, free: 'raccoglitore', req: ['centrale'],
-                   desc: 'Trasforma il minerale in crediti. Arriva con un raccoglitore.' },
+                   desc: 'Trasforma il minerale in crediti e ne tiene in deposito 2000. Arriva con un raccoglitore.' },
   silo:          { name: 'Silo', cost: 150, hp: 300, armor: 'wood', w: 1, h: 1, power: -10, sight: 2, storage: 1500, req: ['raffineria'],
-                   desc: 'Immagazzina 1500 crediti in più.' },
+                   desc: 'Allarga il deposito di 1500 crediti. A depositi pieni il minerale raccolto va perso: costruiscine quando la barra Deposito è piena.' },
   caserma:       { name: 'Caserma', cost: 300, hp: 600, armor: 'wood', w: 2, h: 2, power: -20, sight: 3, factory: 'inf', req: ['centrale'],
                    desc: 'Addestra la fanteria.' },
   officina:      { name: 'Officina mezzi', cost: 2000, hp: 1200, armor: 'wood', w: 3, h: 3, power: -30, sight: 3, factory: 'veh', req: ['raffineria'],

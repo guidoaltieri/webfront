@@ -176,6 +176,9 @@ minuti nel browser senza errori, telefono in orizzontale.
 
 - **Punti anche per le schermaglie**: `POST api/skirmish {won, lv, ticks}` (Node e plugin). Stessi punti dell'online contro sole CPU (livello più alto fra le CPU nemiche: 5/8/11/14; la sconfitta toglie la metà). Limiti perché il risultato lo dichiara il dispositivo: almeno 2 minuti di gioco, una al minuto, 10 al giorno. Tutorial e ospiti non contano. La finestra di fine partita mostra i punti presi.
 
+- **Deposito dei crediti in evidenza**: barra «Deposito» sotto i crediti (`#store`), rossa con «PIENO: costruisci un silo» quando il minerale va perso; l'icona del silo lampeggia, avviso nel registro, passo «Il deposito» nel tutorial, spiegazione in «Come si gioca». Il cantiere ora tiene 3000 crediti (prima 0).
+- **Cerca e attacca** (comando `hunt`, tasto C, pulsante nel pannello e nella barra a tocco): le truppe di terra e di mare seguono una serie di punti a caso (uno su tre è la zona di partenza di un nemico) e combattono chi incontrano, finché non ricevono un altro ordine. `Game.V` = 4.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

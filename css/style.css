@@ -579,3 +579,12 @@ body.in-game .dialog.glass { background:
 #hud .glass, body.in-game .dialog.glass { text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
 
 .end-pts { font-weight: 700; color: var(--green, #2ec27e); margin: 2px 0 8px; min-height: 1.2em; }
+
+/* deposito dei crediti: quando è pieno il minerale raccolto va perso */
+.store { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--dim); margin: 2px 0 6px; }
+.store #sfill { background: #e5a50a; transition: width .3s; }
+.store.full { color: #ff7b72; font-weight: 700; }
+.store.full #sfill { background: #e33; }
+.store.full .pbar { box-shadow: 0 0 0 1px #e33; }
+.bb.need { animation: need 1s ease-in-out infinite; }
+@keyframes need { 50% { box-shadow: 0 0 0 3px #e5a50a, 0 0 14px #e5a50a; } }

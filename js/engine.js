@@ -167,6 +167,8 @@ const Game = (() => {
       }
       case 'fire': for (const u of units()) setOrder(u, { t: 'fire', x: cmd.x | 0, y: cmd.y | 0 }, !!cmd.q); break;
       case 'stop': for (const u of units()) { u.ord = null; u.q = []; u.tgt = 0; stopPath(g, u); if (u.hv) u.hv.st = 'idle'; } break;
+      // cerca e attacca: il gruppo gira la mappa seguendo gli stessi punti (o.s) e combatte chi incontra
+      case 'hunt': { const us = units().filter(u => u.d.w.length && u.lay !== 'air' && !u.hv); const s = (g.tick * 31 + (us[0] ? us[0].id : 0)) | 0; for (const u of us) setOrder(u, { t: 'hunt', s, n: 0 }); break; }
       case 'guard': for (const u of units()) setOrder(u, { t: 'guard', x: Math.floor(u.x / CELL), y: Math.floor(u.y / CELL) }); break;
       case 'scatter': for (const u of units()) { const c = freeCellNear(g, Math.floor(u.x / CELL) + Math.floor(rnd(g) * 5) - 2, Math.floor(u.y / CELL) + Math.floor(rnd(g) * 5) - 2, u.lay === 'air' ? 'land' : u.lay); if (c >= 0) setOrder(u, { t: 'move', x: c % g.W, y: (c / g.W) | 0 }); } break;
       case 'deploy': for (const u of units()) deploy(g, u); break;
@@ -986,6 +988,21 @@ const Game = (() => {
         else stopPath(g, u);
         break;
       }
+      case 'hunt': {
+        if (u.tgt) { const t = g.byId.get(u.tgt); if (t && !t.dead && distTo(u, t) <= maxRange(u) + CELL * 2 && canHitAny(g, u, t)) { engage(g, u, t); return; } u.tgt = 0; }
+        if ((g.tick + u.scan) % 8 === 0) { const t = acquire(g, u, Math.max(maxRange(u), d.sight * CELL), false); if (t) { u.tgt = t.id; stopPath(g, u); return; } }
+        if (o.x === undefined) {
+          // prossimo punto: uno su tre è la zona di partenza di un nemico ancora in gioco, gli altri sono a caso
+          let h = (o.s * 2654435761 + o.n * 40503 + 12345) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
+          const foes = g.players.filter(q => !q.defeated && isEnemy(g, u.o, q.i));
+          if (o.n % 3 === 1 && foes.length) { const sp = g.map.spawns[foes[h % foes.length].start]; o.x = clamp(sp.x + (h >>> 8) % 9 - 4, 1, g.W - 2); o.y = clamp(sp.y + (h >>> 12) % 9 - 4, 1, g.H - 2); }
+          else { o.x = 2 + h % (g.W - 4); o.y = 2 + (h >>> 10) % (g.H - 4); }
+          u.path = null; u.ptry = 0;
+        }
+        const r = goTo(g, u, o.x, o.y);
+        if (r === 'arrived' || r === 'stuck') { stopPath(g, u); o.x = undefined; o.n++; }
+        break;
+      }
       case 'enter': enter(g, u, o); break;
       default: u.ord = null;
     }
@@ -1422,7 +1439,7 @@ const Game = (() => {
 
   return {
     save, load,
-    V: 3,   // versione delle regole di movimento e combattimento: salvataggi e replay di un'altra versione non tornano uguali
+    V: 4,   // versione delle regole di movimento e combattimento: salvataggi e replay di un'altra versione non tornano uguali
     create, step, exec, hash, canBuild, canPlace, buildTime, isEnemy, isAlly, rectDist, cellOf, flying, maxRange, canHitAny,
     freeCellNear, passFor, countUnits, isSubHidden, factoryFor, rnd, _pathTo: pathTo,
   };

@@ -1053,6 +1053,8 @@ screens.help = () => {
       Apri il <b>mezzo da cantiere</b> (selezionalo e premi <span class="keycap">D</span> o cliccaci sopra) per avere il cantiere. Costruisci una <b>centrale</b>, poi una <b>raffineria</b>:
       arriva un raccoglitore che porta il minerale (giallo) e i cristalli (azzurri, valgono il doppio). Con <b>caserma</b> e <b>officina</b> crei l'esercito.
       Tieni d'occhio l'<b>energia</b>: se ne consumi più di quanta ne produci tutto rallenta, il radar si spegne e alcune difese smettono di sparare.
+      <b>I soldi stanno nel deposito</b>: la barra <b>Deposito</b> sotto i crediti dice quanto puoi tenere. Quando è piena il minerale raccolto va perso: costruisci dei <b>Silos</b> (150 $ l'uno) per allargarla.
+      <b>Cerca e attacca</b>: seleziona le truppe e premi ${TOUCH() ? '<b>🔎 Cerca e attacca</b>' : '<span class="keycap">C</span> o il pulsante <b>Cerca e attacca</b>'}: girano la mappa da sole e attaccano i nemici che trovano, finché non dai un altro ordine.
       <b>Hai sbagliato costruzione?</b> ${TOUCH() ? 'Tieni premuta la sua icona, oppure toccala quando è pronta e premi <b>↩ Rimborsa</b>' : 'Clicca la <b>✕</b> rossa sulla sua icona (o premi <span class="keycap">Canc</span> mentre la stai posando)'}: riprendi tutti i soldi e puoi costruire altro.<br>
       Vince chi distrugge tutte le unità e gli edifici nemici.</div></div>
       <div class="group"><div class="group-title">Comandi</div><div class="card" style="line-height:1.9">
@@ -1140,6 +1142,7 @@ function onEvents(evs, fast) {
       if (e.m === 'swReady') SFX.say(e.m, PLACE_SAY.swReady(e.s));
       else if (e.m === 'stolen') { SFX.say('stolen'); logMsg('Infiltrato: rubati ' + e.v + ' crediti!'); }
       else SFX.say(e.m);
+      if (e.m === 'silos') logMsg('Depositi pieni: il minerale raccolto va perso. Costruisci un <b>Silo</b> (scheda Edifici, costa 150 $).');
       if (e.m === 'baseAttack' || e.m === 'unitAttack') { input.alert = { x: e.x, y: e.y }; if (e.m === 'baseAttack') logMsg('La base è sotto attacco! (Spazio per andarci)'); }
     }
     if (e.e === 'nukeLaunch' && mode !== 'replay') SFX.say('nukeLaunch');
@@ -1308,6 +1311,13 @@ function updateEco() {
   const p = myPlayer();
   if (!p) { $('#cash').textContent = '—'; return; }
   $('#cash').textContent = Math.floor(p.credits).toLocaleString('it-IT');
+  // deposito: i crediti oltre la capienza non si possono incassare, servono i silos
+  const full = p.cap > 0 && p.credits >= p.cap, hasRef = (p.cnt.raffineria || 0) > 0;
+  $('#store').hidden = !p.cap;
+  $('#sfill').style.width = Math.min(100, p.credits / Math.max(1, p.cap) * 100) + '%';
+  $('#stext').textContent = full ? (hasRef ? 'Deposito PIENO: costruisci un silo' : 'Deposito pieno') : `Deposito ${Math.floor(p.credits).toLocaleString('it-IT')} / ${p.cap.toLocaleString('it-IT')}`;
+  $('#store').classList.toggle('full', full && hasRef);
+  const sb = document.querySelector('.bb[data-t=silo]'); if (sb) sb.classList.toggle('need', full && hasRef);
   const max = Math.max(p.power, p.drain, 100);
   $('#pprod').style.width = (p.power / max * 100) + '%';
   $('#pdrain').style.width = (p.drain / max * 100) + '%';
@@ -1375,13 +1385,13 @@ function unitCmds(es) {
   const us = es.filter(e => e.k === 'u');
   if (!us.length) return '';
   const dep = us.some(u => u.d.deploy || (u.cargo && u.cargo.length) || u.d.mines);
-  return `<button data-c="stop">Stop</button><button data-c="guard">Guardia</button><button data-c="scatter">Sparpaglia</button>${dep ? '<button data-c="deploy">' + (us.some(u => u.d.deploy) ? 'Apri' : us.some(u => u.d.mines) ? 'Posa mina' : 'Scarica') + '</button>' : ''}<button data-c="amove">Avanza attaccando</button>`;
+  return `<button data-c="stop">Stop</button><button data-c="guard">Guardia</button><button data-c="scatter">Sparpaglia</button>${dep ? '<button data-c="deploy">' + (us.some(u => u.d.deploy) ? 'Apri' : us.some(u => u.d.mines) ? 'Posa mina' : 'Scarica') + '</button>' : ''}<button data-c="amove">Avanza attaccando</button>${us.some(u => u.d.w.length && u.lay !== 'air' && !u.hv) ? '<button data-c="hunt" title="Le truppe girano la mappa da sole e attaccano i nemici che trovano (C)">Cerca e attacca</button>' : ''}`;
 }
 function selIds(filter) { return [...ui.sel].map(id => S.g.byId.get(id)).filter(e => e && !e.dead && e.o === S.me && e.k === 'u' && (!filter || filter(e))).map(e => e.id); }
 function command(c) {
   const g = S.g;
   if (c === 'amove') { ui.mode = 'amove'; return; }
-  if (['stop', 'guard', 'scatter', 'deploy'].includes(c)) { const ids = selIds(); if (ids.length) { S.send({ c, ids }); SFX.play('click'); } return; }
+  if (['stop', 'guard', 'scatter', 'deploy', 'hunt'].includes(c)) { const ids = selIds(); if (ids.length) { S.send({ c, ids }); SFX.play('click'); if (c === 'hunt') toast('Cerca e attacca: le truppe girano la mappa finché non trovano il nemico'); } return; }
   const b = [...ui.sel].map(id => g.byId.get(id)).find(e => e && e.k === 'b' && e.o === S.me);
   if (!b) return;
   if (c === 'sell') S.send({ c: 'sell', t: b.id });
@@ -1645,7 +1655,7 @@ function updateTouchBar() {
   } else if (us.length) {
     const cnt = {}; for (const u of us) cnt[u.t] = (cnt[u.t] || 0) + 1;
     label = us.length === 1 ? UNITS[us[0].t].name : us.length + ' unità';
-    btns = [['amove', '⚔ Attacca'], ['stop', '■ Stop']];
+    btns = [['amove', '⚔ Attacca'], ...(us.some(u => u.d.w.length && u.lay !== 'air' && !u.hv) ? [['hunt', '🔎 Cerca e attacca']] : []), ['stop', '■ Stop']];
     if (us.some(u => u.d.deploy || (u.d.cap && u.cargo && u.cargo.length) || (u.d.mines && u.mines > 0))) btns.push(['deploy', us.some(u => u.d.deploy) ? '⬢ Apri' : us.some(u => u.d.cap) ? '⇩ Scarica' : '✱ Mina']);
     btns.push(['all', 'Tutti'], ['none', '✕']);
   } else if (b) {
@@ -1739,6 +1749,7 @@ window.addEventListener('keydown', e => {
   switch (k) {
     case 's': command('stop'); break;
     case 'g': command('guard'); break;
+    case 'c': command('hunt'); break;
     case 'x': command('scatter'); break;
     case 'd': command('deploy'); break;
     case 'a': if (selIds().length) ui.mode = 'amove'; break;
@@ -1869,6 +1880,8 @@ const TUT = [
   { t: 'I carri armati', d: () => 'Costruisci un\'<b>Officina mezzi</b> e posala: produce i veicoli.', hl: () => '.bb[data-t=officina]', done: () => hasB('officina') },
   { t: 'Il primo carro', d: () => 'Nella scheda <b>Veicoli</b> costruisci un <b>Carro leggero</b>.', hl: () => document.querySelector('.bb[data-t=carroLeggero]') ? '.bb[data-t=carroLeggero]' : '#tabs [data-tab=veh]',
     done: () => own(u => u.d.cat === 'veh' && !u.d.harv && u.t !== 'mcv').length >= 1 },
+  { t: 'Il deposito', d: () => 'Sotto i crediti c\'è la barra <b>Deposito</b>: è quanto denaro puoi tenere. Quando è piena il minerale che i raccoglitori portano va <b>perso</b>. Costruisci un <b>Silo</b> (costa poco) per allargarla.',
+    hl: () => '.bb[data-t=silo]', done: () => hasB('silo') },
   { t: 'Energia scarsa', d: () => 'Guarda la barra <b>Energia</b> sotto i crediti: se il consumo supera la produzione tutto va più piano e le difese si spengono. Costruisci un\'altra <b>Centrale elettrica</b>.',
     hl: () => '.bb[data-t=centrale]', start: () => { tut.c0 = myPlayer().cnt.centrale || 0; }, done: () => (myPlayer().cnt.centrale || 0) > tut.c0 },
   { t: 'Il radar', d: () => `Costruisci un <b>Radar</b>: accende la minimappa in alto a destra. ${TOUCH() ? 'Toccandola' : 'Cliccandola'} sposti subito la visuale in quel punto.`,
