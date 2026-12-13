@@ -120,6 +120,7 @@ const ICON = {
   play: '<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg>',
   swords: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5l8 8M10 13l3-3M11.5 11.5l2 2M13.5 2.5l-8 8M6 13l-3-3M4.5 11.5l-2 2"/></svg>',
   cap: '<svg viewBox="0 0 16 16"><path d="M1.5 6.5 8 3.5l6.5 3L8 9.5zM4 8v3c1 1.2 2.4 1.8 4 1.8s3-.6 4-1.8V8M14.5 6.5v4"/></svg>',
+  help: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.3"/><path d="M6.1 6.2c0-1.1.9-1.9 1.9-1.9s1.9.8 1.9 1.8c0 1.5-1.9 1.6-1.9 3"/><circle cx="8" cy="11.6" r=".35" fill="currentColor"/></svg>',
   book: '<svg viewBox="0 0 16 16"><path d="M8 4c-1.4-1-3.4-1.3-5.5-1v9.5c2.1-.3 4.1 0 5.5 1 1.4-1 3.4-1.3 5.5-1V3C11.400 2.700 9.400 3 8 4zM8 4v9.500"/></svg>',
   heart: '<svg viewBox="0 0 16 16"><path d="M8 13.6S2 9.9 2 6c0-1.9 1.4-3.2 3-3.2 1.2 0 2.3.7 3 1.8.7-1.1 1.8-1.8 3-1.8 1.6 0 3 1.3 3 3.2 0 3.9-6 7.6-6 7.6z"/></svg>',
   lock: '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
@@ -135,7 +136,7 @@ function expander(id, head, body) {
   const open = app.menuOpen === id;
   return `<div class="exp${open ? ' open' : ''}" data-exp="${id}">
     <button class="row activatable exp-head" aria-expanded="${open}">` +
-    `<span class="row-icon${head.accent ? ' accent' : ''}">${head.icon}</span>` +
+    `<span class="row-icon${head.accent ? ' accent' : ''}${head.tint ? ' tint tint-' + head.tint : ''}">${head.icon}</span>` +
     `<span class="row-text"><span class="row-title">${head.title}</span>${head.sub ? `<div class="row-sub">${head.sub}</div>` : ''}</span>` +
     `<span class="suffix">${head.suffix || ''}<svg viewBox="0 0 16 16" class="chev exp-chev"><path d="M6 3l5 5-5 5"/></svg></span></button>
     <div class="exp-body"><div class="exp-inner">${body}</div></div></div>`;
@@ -408,22 +409,25 @@ screens.home = () => {
       ${row({ icon: ICON.heart, tint: 'red', title: 'Sostieni WebFrontline', sub: 'Il gioco è gratis: una donazione aiuta a tenerlo online', act: 'donate' })}
     </div></div>` : ''}
     <div class="group"><div class="boxed-list">
-      ${expander('play', { icon: ICON.swords, accent: true, title: 'Modalità di gioco', sub: 'Schermaglia contro la CPU, partite online e tutorial', suffix: invBadge }, `
-        ${sub('Contro la CPU')}
+      ${expander('play', { icon: ICON.swords, tint: 'blue', title: 'Modalità di gioco', sub: 'Schermaglia contro la CPU e tutorial' }, `
         ${row({ icon: ICON.person, title: 'Schermaglia', sub: 'Tu contro la CPU: fino a 7 avversari o alleati', act: 'sk' })}
-        ${row({ icon: ICON.cap, title: 'Tutorial', sub: 'Partita guidata: le prime mosse passo per passo', act: 'tut' })}
-        ${sub('Online')}
+        ${row({ icon: ICON.cap, title: 'Tutorial', sub: 'Partita guidata: le prime mosse passo per passo', act: 'tut' })}`)}
+      ${expander('online', { icon: ICON.globe, tint: 'green', title: 'Sfida i tuoi amici', sub: 'Partite online, giocatori e classifica', suffix: invBadge + onlineChips(false) }, `
+        ${row({ icon: ICON.help, title: 'Come funziona', sub: 'Trova i tuoi amici, invitali e gioca insieme: la guida passo per passo', act: 'howto' })}
+        ${app.user || !app.server ? '' : row({ icon: ICON.login, accent: true, title: 'Accedi o registrati', sub: 'Per giocare online serve un account (è gratis)', act: 'account' })}
+        ${sub('Gioca')}
         ${row({ icon: ICON.globe, title: 'Partite online', sub: 'Entra in una partita aperta o creane una: umani e CPU, a squadre o tutti contro tutti', act: 'online', suffix: invBadge ? invBadge + ICON.chev : '' })}
-        ${row({ icon: ICON.lock, title: 'Partita privata', sub: 'Una stanza solo per chi inviti tu o per chi ha il codice', act: 'priv' })}`)}
-      ${expander('players', { icon: ICON.people, title: 'Giocatori', sub: 'Amici, sfide, classifica e il tuo profilo', suffix: onlineChips(false) }, `
-        ${row({ icon: ICON.people, title: 'Giocatori iscritti', sub: 'Chi è online, i tuoi amici e le sfide', act: 'players', suffix: onlineChips(true) })}
-        ${row({ icon: ICON.medal, title: 'Classifica', sub: 'Punti per le partite online vinte', act: 'ranking' })}
+        ${row({ icon: ICON.lock, title: 'Partita privata', sub: 'Una stanza solo per chi inviti tu o per chi ha il codice', act: 'priv' })}
+        ${sub('Amici e avversari')}
+        ${row({ icon: ICON.people, title: 'Cerca giocatori', sub: 'Chi è online, i tuoi amici e le sfide', act: 'players', suffix: onlineChips(true) })}
+        ${row({ icon: ICON.medal, title: 'Classifica', sub: 'Punti per le partite vinte, online e contro la CPU', act: 'ranking' })}`)}
+      ${expander('players', { icon: ICON.person, tint: 'purple', title: 'Profilo', sub: 'Il tuo avatar e l’account' }, `
         ${row({ icon: avImg(myAvatar(), 'av-row'), title: 'Il tuo avatar', sub: 'Il disegno che ti rappresenta nelle stanze e in classifica', act: 'avatar' })}
-        ${row({ icon: app.user ? ICON.person : ICON.login, title: app.user ? 'Account' : 'Accedi o registrati', sub: app.user ? `${esc(app.user.username)} · avatar, password, esci` : 'Serve un account per giocare online e comparire in classifica', act: 'account' })}`)}
-      ${expander('saves', { icon: ICON.edit, title: 'Salvataggi e replay', sub: 'Partite da riprendere e battaglie da rivedere', suffix: nSave + nRep ? `<span class="badge">${nSave + nRep}</span>` : '' }, `
+        ${row({ icon: app.user ? ICON.person : ICON.login, title: app.user ? 'Account' : 'Accedi o registrati', sub: app.user ? `${esc(app.user.username)} · email, password, esci` : 'Serve un account per giocare online e comparire in classifica', act: 'account' })}`)}
+      ${expander('saves', { icon: ICON.edit, tint: 'orange', title: 'Salvataggi e replay', sub: 'Partite da riprendere e battaglie da rivedere', suffix: nSave + nRep ? `<span class="badge">${nSave + nRep}</span>` : '' }, `
         ${row({ icon: ICON.edit, title: 'Salva e carica', sub: nSave ? `${nSave} ${nSave === 1 ? 'slot occupato' : 'slot occupati'} su ${SLOT_N}` : `${SLOT_N} slot per le tue schermaglie`, act: 'saves' })}
         ${row({ icon: ICON.tv, title: 'Replay delle partite', sub: nRep ? `${nRep} ${nRep === 1 ? 'battaglia' : 'battaglie'} da rivedere` : 'Ogni partita finita viene registrata', act: 'replays' })}`)}
-      ${expander('settings', { icon: ICON.gear, title: 'Impostazioni', sub: `Difficoltà (${AI_NAMES[lv]}), preferenze e guida` }, `
+      ${expander('settings', { icon: ICON.gear, tint: 'teal', title: 'Impostazioni', sub: `Difficoltà (${AI_NAMES[lv]}), preferenze e guida` }, `
         <div class="row wrap"><span class="row-icon">${ICON.trophy}</span><span class="row-text"><span class="row-title">Difficoltà della CPU</span><div class="row-sub">Vale per le prossime schermaglie</div></span>
           <div class="seg diff" id="homeDiff">${Object.entries(AI_NAMES).map(([k, n]) => `<button data-lv="${k}" class="${k === lv ? 'on' : ''}">${n}</button>`).join('')}</div></div>
         ${row({ icon: ICON.gear, title: 'Preferenze', sub: 'Audio e musica, zoom, barre dell’energia, scorrimento', act: 'settings' })}
@@ -648,6 +652,64 @@ function afterLogin() {
   const res = JSON.parse(localStorage.getItem('wf.resume') || 'null');
   if (res && Date.now() - res.at < 10 * 60e3 && app.user) confirmBox('Partita in corso', 'Eri in una partita online. Vuoi rientrare?', 'Rientra', () => Net.send({ t: 'resume', code: res.code }));
 }
+/* ---------- guida «Come funziona» del gioco con gli amici ----------
+   Le immagini sono schermate vere del gioco (img/guida-*.jpg, rifatte con tools/make-guide.cjs se i menù cambiano) */
+screens.howto = () => {
+  const shot = (f, cap) => `<figure class="g-shot"><img src="img/guida-${f}.jpg" loading="lazy" alt="${cap}"><figcaption>${cap}</figcaption></figure>`;
+  const steps = a => `<ol class="g-steps">${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const sec = (id, icon, title, body) => `<section class="group g-sec" id="g-${id}"><h2 class="g-h">${icon}<span>${title}</span></h2><div class="legal">${body}</div></section>`;
+  return {
+    title: 'Come funziona', sub: 'Giocare con gli amici', narrow: true,
+    html: `<div class="guide">
+    <p class="g-intro">Con un <b>account</b> (è gratis) puoi giocare con i tuoi amici, ognuno dal suo PC o telefono, fino a <b>8 giocatori</b> tra persone e CPU: tutti contro tutti oppure a squadre. Le partite si giocano dal vivo, con il gioco aperto per tutti.</p>
+    <div class="g-nav">${[['friend', 'Sfida un amico'], ['room', 'La stanza'], ['game', 'In partita'], ['rank', 'Classifica']].map(([id, t]) => `<button class="btn pill small" data-g="${id}">${t}</button>`).join('')}</div>
+    ${app.user || !app.server ? '' : `<div class="start-row"><button class="btn pill suggested" id="gLogin">${ICON.login} Accedi o registrati</button></div>`}
+    ${sec('friend', ICON.globe, 'Una partita contro un amico', `
+      <h3>Trova il tuo amico e sfidalo</h3>
+      ${steps([
+        'In <b>Sfida i tuoi amici</b> apri <b>Cerca giocatori</b> e scrivi il suo nome nella casella <b>Cerca</b>.',
+        'Tocca la <b>stella</b>: finisce tra gli <b>Amici</b>, in cima alla lista, e la prossima volta lo trovi subito.',
+        'Guarda il pallino: <b>verde</b> vuol dire che ha il gioco aperto adesso. Tocca <b>Sfida</b>.',
+      ])}
+      ${shot('cerca', 'Cerca giocatori: il tuo amico è online, tocca «Sfida»')}
+      ${steps([
+        'Il gioco crea una <b>stanza privata</b> e manda l’invito. Al tuo amico compare la finestra <b>«Ti sfidano!»</b>: gli basta toccare <b>Accetta</b>.',
+        'Se non ha il gioco aperto gli arriva un’<b>email</b> con il pulsante per entrare (se ha messo l’email nell’account e non ha spento gli avvisi).',
+      ])}
+      ${shot('invito', 'Quello che vede il tuo amico')}
+      <h3>Oppure mandagli un codice</h3>
+      <p>Con <b>Partita privata</b> crei una stanza che non compare nell’elenco pubblico. In alto c’è il <b>codice di cinque lettere</b>: con <b>Copia il link d’invito</b> lo mandi su WhatsApp o dove vuoi (sul telefono si apre il menù di condivisione). Il tuo amico apre il link, oppure va in <b>Partite online</b> e scrive il codice.</p>
+      ${shot('codice', 'Il codice e il link da mandare')}`)}
+    ${sec('room', ICON.people, 'La stanza: posti, squadre e CPU', `
+      ${steps([
+        'Chi crea la stanza è l’<b>ospite</b>: per ogni posto decide se è <b>aperto</b> (ci può entrare una persona), <b>chiuso</b> o occupato da una <b>CPU</b>, e a che livello.',
+        'Ognuno sceglie la sua <b>fazione</b>, il <b>colore</b> e la <b>squadra</b>: chi ha lo stesso numero di squadra è alleato, «—» vuol dire tutti contro tutti.',
+        'L’ospite sceglie <b>mappa</b>, crediti iniziali e le altre regole. Quando tutti hanno segnato <b>pronto</b>, tocca <b>Inizia la partita</b>.',
+      ])}
+      ${shot('stanza', 'La stanza: due amici e una CPU')}
+      <p>Vuoi giocare con sconosciuti? In <b>Partite online</b> trovi l’elenco delle stanze pubbliche con posti liberi: tocca <b>Entra</b>.</p>`)}
+    ${sec('game', ICON.swords, 'In partita', `
+      <ul>
+        <li><b>Chat</b>: scrivi a tutti oppure solo alla tua squadra.</li>
+        <li><b>Pausa</b>: vale per tutti i giocatori; chiunque può toglierla.</li>
+        <li><b>Cade il collegamento?</b> La partita aspetta; se chiudi la pagina per sbaglio, riaprendola rientri da dove eri.</li>
+        <li>Chi <b>esce</b> o non torna entro due minuti viene sostituito dalla CPU, così la partita continua.</li>
+        <li>Si gioca con la stessa versione del gioco: se il gioco lo chiede, ricaricate tutti la pagina.</li>
+      </ul>`)}
+    ${sec('rank', ICON.medal, 'Classifica e privacy', `
+      <ul>
+        <li>Vincere contro altri giocatori dà <b>20 punti</b>, più 5 per ogni avversario umano oltre il primo. Contro le CPU conta il livello: da 5 a 14 punti.</li>
+        <li>Una sconfitta toglie la metà. Valgono le partite di almeno due minuti.</li>
+        <li>Nella schermata <b>Classifica</b> puoi scegliere di non comparire; in <b>Cerca giocatori</b> puoi nascondere quando sei online: gli inviti ti arrivano lo stesso.</li>
+      </ul>`)}
+    </div>`,
+    bind(v) {
+      v.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const el = v.querySelector('#g-' + b.dataset.g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      const gl = v.querySelector('#gLogin'); if (gl) gl.onclick = accountDialog;
+    },
+  };
+};
+
 screens.online = () => ({
   title: 'Online',
   html: `${app.invites.length ? `<div class="group"><div class="group-title">Inviti ricevuti</div><div class="boxed-list">${app.invites.map(x =>

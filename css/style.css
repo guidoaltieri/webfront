@@ -547,7 +547,8 @@ svg.avatar, svg.avatar * { stroke: none !important; }
 .slot-row { flex-wrap: wrap; gap: 8px 12px; }
 .slot-row .row-text { flex: 1 1 220px; }
 .slot-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.row-icon.tint svg { fill: currentColor; stroke: none; }
+.row-icon.tint svg { stroke: currentColor; }
+.row-icon.tint-red svg { fill: currentColor; stroke: none; }
 .btn-ico { display: inline-block; vertical-align: -3px; margin-right: 4px; }
 .btn-ico svg { width: 16px; height: 16px; fill: currentColor; }
 
@@ -588,3 +589,24 @@ body.in-game .dialog.glass { background:
 .store.full .pbar { box-shadow: 0 0 0 1px #e33; }
 .bb.need { animation: need 1s ease-in-out infinite; }
 @keyframes need { 50% { box-shadow: 0 0 0 3px #e5a50a, 0 0 14px #e5a50a; } }
+
+/* icone colorate al primo livello del menù */
+.row-icon.tint-blue { background: linear-gradient(#62a0ea, #1c71d8); }
+.row-icon.tint-purple { background: linear-gradient(#c061cb, #9141ac); }
+.row-icon.tint-orange { background: linear-gradient(#ffa348, #e66100); }
+.row-icon.tint-teal { background: linear-gradient(#4fd2c2, #1b8f8f); }
+/* guida «Come funziona» */
+.guide .g-intro { line-height: 1.55; margin: 4px 2px 14px; }
+.guide .g-nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px; }
+.guide .g-sec { scroll-margin-top: 12px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--r-card); padding: 14px 16px 6px; margin-bottom: 18px; }
+.guide .g-h { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 2px 0 6px; }
+.guide .g-h svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.guide .g-steps { padding-left: 22px; margin: 8px 0; }
+.guide .g-steps li { margin: 7px 0; }
+.guide .g-shot { margin: 12px auto 16px; max-width: 280px; text-align: center; }
+.guide .g-shot img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid rgba(0,0,0,.12); box-shadow: 0 4px 18px rgba(0,0,0,.18); background: #dfe8df; aspect-ratio: 390 / 844; }
+.guide .g-shot figcaption { font-size: 13px; opacity: .7; margin-top: 7px; line-height: 1.35; }
+.guide .legal { line-height: 1.55; }
+.guide .legal h3 { font-size: 15px; margin: 18px 0 6px; }
+.guide .legal ul { padding-left: 20px; margin: 6px 0; }
+.guide .legal li { margin: 5px 0; }

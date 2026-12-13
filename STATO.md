@@ -179,6 +179,8 @@ minuti nel browser senza errori, telefono in orizzontale.
 - **Deposito dei crediti in evidenza**: barra «Deposito» sotto i crediti (`#store`), rossa con «PIENO: costruisci un silo» quando il minerale va perso; l'icona del silo lampeggia, avviso nel registro, passo «Il deposito» nel tutorial, spiegazione in «Come si gioca». Il cantiere ora tiene 3000 crediti (prima 0).
 - **Cerca e attacca** (comando `hunt`, tasto C, pulsante nel pannello e nella barra a tocco): le truppe di terra e di mare seguono una serie di punti a caso (uno su tre è la zona di partenza di un nemico) e combattono chi incontrano, finché non ricevono un altro ordine. `Game.V` = 4.
 
+- **Menù «Sfida i tuoi amici»** (come WebSoccer 1.43–1.44): al primo livello Modalità di gioco, Sfida i tuoi amici (guida, partite online, partita privata, cerca giocatori, classifica), Profilo, Salvataggi, Impostazioni, con icone colorate. Guida «Come funziona» (`screens.howto`) con schermate vere `img/guida-*.jpg`, rifatte con `tools/make-guide.cjs`.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.
