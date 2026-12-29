@@ -214,7 +214,7 @@ minuti nel browser senza errori, telefono in orizzontale.
 
 - **Grafica più definita (1.5.0)**: nuovo disegno realistico in `renderReal` (luce del sole con ombre proprie, ombra d'angolo, vetri riflettenti, spigoli in luce, bordi levigati a 4 campioni) e **tutti i modelli rifatti** con più dettagli: 25 edifici, 12 mezzi di terra, 2 aerei, 4 navi, 7 soldati e il cane. Disegni originali. Prima dei modelli degli edifici c'è un blocco di aiuti (`md`, `hz`, `wall`, `lattice`, `truss`, `slats`, `acu`, `vent`, `mast`, `skyl`, `tank`). Le funzioni colore devono restituire una chiave della tavolozza, mai un'altra funzione.
 - **Ombre**: il sole è `LV = [-0.62, 0.34, 0.74]` (da ovest-sud-ovest): le ombre a terra cadono a destra e un poco verso chi guarda, attaccate alla base; prima finivano dietro gli oggetti. `tools/gfx.html` (foglio di tutti gli oggetti, `?only=a,b`) ora mette le ombre degli edifici al loro posto.
-- Da sapere: la torretta della motovedetta ruota attorno al centro dello scafo (difetto vecchio, non corretto); il carroponte del cantiere navale può coprire in parte la nave in bacino.
+- **1.5.1**: la torretta della motovedetta gira sul proprio perno a prua (come le torri dell'incrociatore: `turret()` la disegna rispetto allo scafo); nel cantiere navale le gru stanno sulle banchine e non passano più sopra il bacino. Prova: `tools/gfx-torre.html?t=motovedetta`.
 
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).

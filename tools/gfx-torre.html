@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#3f6f95">
+<canvas id="c" width="1800" height="520"></canvas>
+<script src="../js/i18n.js"></script><script src="../js/util.js"></script><script src="../js/data.js"></script><script src="../js/sprites.js"></script>
+<script>
+// prova: scafo fermo in una direzione, torretta che gira (?t=motovedetta)
+const x = document.getElementById('c').getContext('2d'), t = (/[?&]t=(\w+)/.exec(location.search) || [])[1] || 'motovedetta', Z = 7;
+[[0, 0], [0, 4], [0, 8], [0, 12], [3, 3], [3, 11]].forEach(([h, d], i) => {
+  const b = Sprites.RAW.body(t, 1, h, 0), tu = Sprites.RAW.turret(t, 1, d, h), px = 150 + i * 290, py = 280;
+  for (const s of [b, tu]) x.drawImage(s, px - s.ax * Z, py - s.ay * Z, s.lw * Z, s.lh * Z);
+});
+window.done = true;
+</script>

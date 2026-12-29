@@ -648,9 +648,9 @@ const Sprites = (() => {
         cyl('y', -1.5, 7.5, 1.3, 3.3, 4.3, 'OD')]),                                                     // tamburi dei colpi
       box(0, -0.7, 9.2, 1, 0.7, 9.9, 'GL'),
       cyl('z', -2.4, 0, 0.4, 9.2, 10.8, 'MD'), ell(-2.4, 0, 11, 0.55, 2, 1.3, 'ML')],                    // radar
-    motovedetta: () => [cyl('z', 6, 0, 1.9, 3.5, 4, 'MDD'),
+    motovedetta: rel => rotz([cyl('z', 6, 0, 1.9, 3.5, 4, 'MDD'),   // gira sul proprio perno a prua, non attorno al centro dello scafo
       box(4.3, -1.5, 4, 7.8, 1.5, 5.7, F('T', 'T', 'TD'), [[1, 0, 1, 12.2], [0, 1, 0.5, 3.9], [0, -1, 0.5, 3.9]]),
-      cyl('x', 0, 4.9, 0.4, 7, 11.4, 'MDD'), cyl('x', 0, 4.9, 0.6, 10.6, 11.5, 'MD'), box(4.8, -0.5, 5.7, 5.8, 0.5, 6.1, 'TDD')],
+      cyl('x', 0, 4.9, 0.4, 7, 11.4, 'MDD'), cyl('x', 0, 4.9, 0.6, 10.6, 11.5, 'MD'), box(4.8, -0.5, 5.7, 5.8, 0.5, 6.1, 'TDD')], 6, 0, rel || 0),
     incrociatore: rel => {
       // torre binata: px = perno, len = lunghezza delle canne
       const tur = (px, len) => rotz([cyl('z', px, 0, 3.1, 4.9, 5.3, 'MDD'),
@@ -704,7 +704,7 @@ const Sprites = (() => {
     return c;
   }
   function turret(t, ci, dir, hdir = 0) {
-    const multi = t === 'incrociatore';
+    const multi = t === 'incrociatore' || t === 'motovedetta';   // torri con il perno fuori dal centro: girano rispetto allo scafo
     const key = 't|' + t + '|' + ci + '|' + dir + (multi ? '|' + hdir : '');
     let c = cache.get(key);
     if (!c) {
@@ -1077,13 +1077,12 @@ const Sprites = (() => {
       return [box(0, 0, 0, 72, 12, 3, quay), box(0, 12, 0, 12, 60, 3, quay), box(0, 60, 0, 72, 72, 3, quay),
         cyl('z', 30, 10, 1, 3, 4.8, 'MDD'), cyl('z', 62, 10, 1, 3, 4.8, 'MDD'), cyl('z', 30, 62, 1, 3, 4.8, 'MDD'), cyl('z', 62, 62, 1, 3, 4.8, 'MDD'),   // bitte
         box(2, 1, 3, 26, 10, 14, F(roofP('T'), ow, ow)), ...acu(5, 3, 14), ...mast(22, 4, 14, 23, fr & 2),
-        box(46, 4, 3, 50, 8, 28, lat), box(46, 64, 3, 50, 68, 28, lat), box(44.5, 2.5, 3, 51.5, 9.5, 4.6, 'CD'), box(44.5, 62.5, 3, 51.5, 69.5, 4.6, 'CD'),                                         // gru a portale
-        box(46, 2, 28, 50, 70, 31, F('Y', (p) => md(p[0], 2) ? 'Y' : 'YD', (p) => md(p[1], 4) === 0 ? 'YD' : 'Y')),
-        box(45, 61, 31, 51, 68, 34, F('MD', 'M', 'MDD')), box(50, 55, 24.5, 54, 60, 28, F('TD', 'GL', 'GL')), ell(48, 5, 31.8, 1, 1, 1, light(!(fr & 2))),
-        box(45, 16 + s, 31, 51, 22 + s, 32.6, 'MD'), box(47.7, 18.7 + s, 14, 48.3, 19.3 + s, 28, 'MDD'), box(47, 18 + s, 11.6, 49, 20 + s, 14, 'Y'),
+        box(52, 2.5, 3, 59, 9.5, 4.6, 'CD'), box(53.5, 4, 4.6, 57.5, 8, 27, lat),                                    // gru a torre sulla banchina nord: il braccio corre lungo la banchina, fuori dal bacino
+        box(53, 3.5, 27, 58, 8.5, 30.4, F('TD', 'GL', 'GL')), box(36, 5.2, 30.4, 70, 6.8, 32, (p) => md(p[0], 4) === 0 ? 'YD' : 'Y'), box(56, 4.4, 32, 62, 7.6, 34.2, 'MDD'), ell(55.5, 6, 31, 1, 1, 1, light(!(fr & 2))),
+        box(38.7 + s * 0.5, 5.7, 19, 39.3 + s * 0.5, 6.3, 30.4, 'MDD'), box(38 + s * 0.5, 5, 17, 40 + s * 0.5, 7, 19, 'Y'),
         box(3, 34, 3, 9, 40, 5.5, 'CD'), cyl('z', 6, 37, 1.6, 5.5, 23, (p) => md(p[2], 4) < 2 ? 'Y' : 'YD'),          // gru a braccio
-        box(3.4, 34.4, 23, 8.6, 39.6, 26.6, F('TD', 'GL', 'GL')), box(6, 36.2, 26.6, 30, 37.8, 28.2, (p) => md(p[0], 4) === 0 ? 'YD' : 'Y'), box(0.6, 35.5, 26.6, 5, 38.5, 29, 'MDD'),
-        box(27.7, 36.7, 15, 28.3, 37.3, 26.6, 'MDD'), box(27, 36, 13, 29, 38, 15, 'Y'),
+        box(3.4, 34.4, 23, 8.6, 39.6, 26.6, F('TD', 'GL', 'GL')), box(5.2, 37, 26.6, 6.8, 58, 28.2, (p) => md(p[1], 4) === 0 ? 'YD' : 'Y'), box(4.5, 31.5, 26.6, 7.5, 36, 29, 'MDD'),   // braccio lungo la banchina ovest
+        box(5.7, 55.7, 16, 6.3, 56.3, 26.6, 'MDD'), box(5, 55, 14, 7, 57, 16, 'Y'),
         box(2, 44, 3, 10, 49, 6.6, (p) => md(p[0], 2) ? 'T' : 'TD'), box(2, 50, 3, 10, 55, 6.6, (p) => md(p[0], 2) ? 'O' : 'OD'), box(2.4, 46, 6.6, 10, 51.5, 10.2, (p) => md(p[0], 2) ? 'Y' : 'YD'),
         box(14, 62, 3, 34, 70, 10, F(roofP('M'), shw, shw)), ...vent(19, 66, 10, 1.6), ...vent(29, 66, 10, 1.6)];
     },
