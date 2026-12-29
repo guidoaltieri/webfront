@@ -212,6 +212,10 @@ minuti nel browser senza errori, telefono in orizzontale.
   rimasto in italiano tra quelli visitati), email in pt/es/en, prove generali con il gioco in inglese.
   **Non verificato da un madrelingua**; la pagina delle impostazioni in WordPress resta in italiano.
 
+- **Grafica più definita (1.5.0)**: nuovo disegno realistico in `renderReal` (luce del sole con ombre proprie, ombra d'angolo, vetri riflettenti, spigoli in luce, bordi levigati a 4 campioni) e **tutti i modelli rifatti** con più dettagli: 25 edifici, 12 mezzi di terra, 2 aerei, 4 navi, 7 soldati e il cane. Disegni originali. Prima dei modelli degli edifici c'è un blocco di aiuti (`md`, `hz`, `wall`, `lattice`, `truss`, `slats`, `acu`, `vent`, `mast`, `skyl`, `tank`). Le funzioni colore devono restituire una chiave della tavolozza, mai un'altra funzione.
+- **Ombre**: il sole è `LV = [-0.62, 0.34, 0.74]` (da ovest-sud-ovest): le ombre a terra cadono a destra e un poco verso chi guarda, attaccate alla base; prima finivano dietro gli oggetti. `tools/gfx.html` (foglio di tutti gli oggetti, `?only=a,b`) ora mette le ombre degli edifici al loro posto.
+- Da sapere: la torretta della motovedetta ruota attorno al centro dello scafo (difetto vecchio, non corretto); il carroponte del cantiere navale può coprire in parte la nave in bacino.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

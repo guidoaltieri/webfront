@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#5b7d45">
+<canvas id="c" width="2400" height="1700"></canvas>
+<script src="../js/i18n.js"></script><script src="../js/util.js"></script><script src="../js/data.js"></script><script src="../js/sprites.js"></script>
+<script>
+// tavola di tutti gli oggetti con la grafica realistica (prova: ?real=1&q=3)
+const x = document.getElementById('c').getContext('2d'); x.imageSmoothingQuality = 'high';
+const ONLY = (/[?&]only=([\w,]+)/.exec(location.search) || [])[1], only = ONLY ? ONLY.split(',') : null, Z = only ? 7 : 2.2, t0 = performance.now();
+const put = (s, px, py) => x.drawImage(s, px, py, (s.lw || s.width) * Z, (s.lh || s.height) * Z);
+let px = 10, py = 10, rowH = 0;
+for (const t in BUILDINGS) { if (only && !only.includes(t)) continue; const sh = Sprites.RAW.bshadow(t, 0), s = Sprites.RAW.building(t, t === 'pozzo' ? -1 : 1, 1, false, 0); const w = (s.lw || s.width) * Z, h = (s.lh || s.height) * Z;
+  if (px + w > 2390) { px = 10; py += rowH + 6; rowH = 0; } if (sh) x.drawImage(sh, px + (s.ax - sh.ax) * Z, py + (s.ay - sh.ay) * Z, sh.lw * Z, sh.lh * Z); put(s, px, py);
+  if (BUILDINGS[t].turret) { try { const tu = Sprites.RAW.turret(t, 1, 6, 0); x.drawImage(tu, px + (s.ax - tu.ax) * Z, py + (s.ay - tu.ay) * Z, tu.lw * Z, tu.lh * Z); } catch (e) {} }
+  px += w + 6; rowH = Math.max(rowH, h); }
+py += rowH + 20; px = 10; rowH = 0;
+const ZU = only ? 11 : 3.4, putU = (s, qx, qy) => x.drawImage(s, qx, qy, (s.lw || s.width) * ZU, (s.lh || s.height) * ZU);
+for (const t in UNITS) { if (only && !only.includes(t)) continue;
+  if (UNITS[t].cat === 'inf') { for (const d of [4, 12, 26]) { const s = Sprites.RAW.inf(t, 1, d, d === 4 ? 'fire' : 'walk1'); if (px + s.lw * ZU > 2390) { px = 10; py += rowH + 6; rowH = 0; } putU(s, px, py); px += s.lw * ZU + 2; rowH = Math.max(rowH, s.lh * ZU); } continue; }
+  for (const d of [3, 12, 27]) { const s = Sprites.RAW.body(t, d === 12 ? 0 : 1, d, 0), sh = Sprites.RAW.shadow(t, d); const w = s.lw * ZU, h = s.lh * ZU;
+    if (px + w > 2390) { px = 10; py += rowH + 6; rowH = 0; } if (sh) x.drawImage(sh, px + (s.ax - sh.ax) * ZU, py + (s.ay - sh.ay) * ZU, sh.lw * ZU, sh.lh * ZU); putU(s, px, py);
+    if (Sprites.hasTurret(t)) { const tu = Sprites.RAW.turret(t, d === 12 ? 0 : 1, (d + 3) & 31, d); x.drawImage(tu, px + (s.ax - tu.ax) * ZU, py + (s.ay - tu.ay) * ZU, tu.lw * ZU, tu.lh * ZU); }
+    px += w + 2; rowH = Math.max(rowH, h); }
+}
+window.done = Math.round(performance.now() - t0);
+</script>
