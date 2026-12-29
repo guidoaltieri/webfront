@@ -273,6 +273,10 @@ screens.privacy = () => {
         Per giocare da ospite non serve nulla: preferenze, replay e salvataggi restano nel tuo browser.<br><br>
         Con un account conserviamo il <b>nome utente</b>, la <b>password in forma cifrata</b>, l’<b>avatar</b> scelto, l’elenco dei tuoi <b>amici</b> (le stelle), l’<b>email</b> se scegli di collegarla (solo per gli inviti alle partite e per recuperare la password: si toglie quando vuoi da Account), i <b>punti in classifica</b> e l’ora dell’ultimo collegamento, che serve a mostrare agli altri se sei online. Durante una partita online il server riceve i comandi che dai alle tue unità e i messaggi della chat della stanza: non vengono conservati dopo la fine della partita.<br><br>
         Usiamo un solo <b>cookie tecnico</b> per tenerti collegato; niente pubblicità, niente tracciamento, niente dati ceduti ad altri.</div></div></div></div>
+      ${P.p2p ? `<div class="group"><div class="group-title">Collegamento diretto nelle partite online</div><div class="boxed-list"><div class="row"><div class="row-text">
+        Per ridurre il ritardo, durante una partita online i dispositivi dei giocatori si scambiano i comandi direttamente tra loro. ${P.turn
+          ? `Quando il collegamento diretto non riesce i dati passano da un ponte${P.cloudflare ? ' gestito da <b>Cloudflare</b>, che li inoltra senza conservarli' : ''}.` : ''}
+        Per aprire questo collegamento il tuo <b>indirizzo IP</b> può essere visibile, a livello tecnico, ai dispositivi degli altri giocatori della stessa partita${P.cloudflare ? ' e a Cloudflare' : ''}. Non viene mostrato né conservato dal gioco.</div></div></div></div>` : ''}
       <div class="group"><div class="group-title">Donazioni (facoltative)</div><div class="boxed-list"><div class="row"><div class="row-text">
         Se c’è la voce «Sostieni WebFrontline» e scegli di donare, si apre il sito di PayPal in un’altra scheda. Il pagamento avviene lì, secondo l’informativa di PayPal: il gioco non riceve i dati della tua carta. Il titolare riceve da PayPal i dati della donazione (nome, email, importo), usati solo per la contabilità e non collegati al tuo account di gioco.</div></div></div></div>
       <div class="group"><div class="group-title">I tuoi diritti</div><div class="boxed-list"><div class="row"><div class="row-text">
@@ -692,6 +696,7 @@ screens.howto = () => {
       <ul>
         <li><b>Chat</b>: scrivi a tutti oppure solo alla tua squadra.</li>
         <li><b>Pausa</b>: vale per tutti i giocatori; chiunque può toglierla.</li>
+        <li><b>Collegamento diretto</b>: appena possibile i dispositivi si collegano tra loro e i comandi arrivano subito (lo dice un avviso in partita). Se non riesce, la partita continua passando dal sito, con un piccolo ritardo in più.</li>
         <li><b>Cade il collegamento?</b> La partita aspetta; se chiudi la pagina per sbaglio, riaprendola rientri da dove eri.</li>
         <li>Chi <b>esce</b> o non torna entro due minuti viene sostituito dalla CPU, così la partita continua.</li>
         <li>Si gioca con la stessa versione del gioco: se il gioco lo chiede, ricaricate tutti la pagina.</li>
@@ -836,7 +841,9 @@ Net.on(m => {
     case 'start': startOnline(m); break;
     case 'turn': if (S && S.mode === 'online') S.onTurn(m.n, m.c); break;
     case 'paused': if (S && S.mode === 'online') { S.paused = m.v; logMsg(m.v ? `Partita in pausa (${esc(m.by)}). Riprende da sola dopo 60 s.` : 'La partita riprende.'); } break;
-    case 'presence': if (app.room) app.room.slots = m.slots; break;
+    case 'presence': if (app.room) app.room.slots = m.slots; Net.p2p.onMsg(m); break;
+    case 'hub': case 'hubGo': case 'sig': case 'pc': Net.p2p.onMsg(m); break;
+    case 'direct': if (S && S.mode === 'online' && !S.g.over) logMsg(m.v ? 'Collegamento diretto attivo: i comandi arrivano subito.' : 'Collegamento diretto sospeso: si passa dal server.'); break;
     case 'invited': toast(m.mail ? `${m.name} non è online: gli è arrivato l’invito per email` : m.online === false ? `Invito mandato a ${m.name}: non è online, vale due minuti` : 'Invito mandato a ' + m.name, m.mail ? 4 : undefined); break;
     case 'desync': logMsg('⚠️ Le partite dei giocatori non coincidono più (turno ' + m.n + '). Controllate di avere la stessa versione.'); break;
     case 'recorded': logMsg('Risultato registrato in classifica.'); app.ranking = null; api('me').then(r => { if (r.user && app.user) app.user = r.user; }).catch(() => {}); break;
@@ -1169,19 +1176,20 @@ function startGame(opt) {
   if (opt.mode === 'online') localStorage.setItem('wf.resume', JSON.stringify({ code: opt.code, at: Date.now() }));
 }
 function startOnline(m) {
-  if (S && S.mode === 'online' && S.code === m.code && !S.g.over) {
+  if (S && S.mode === 'online' && S.code === m.code && !S.g.over && !S.resync) {
     // già in partita: ricollegamento dopo una caduta della linea (i turni persi arrivano nel registro)
-    if (m.log) { for (const [n, c] of m.log) if (n >= S.nextTurn) S.turnsIn.set(n, c); S.lastTurn = Math.max(S.lastTurn, m.n || 0); }
+    if (m.log) { for (const [n, c] of m.log) S.onTurn(n, c); S.onTurn(m.n || 0); }
     return;
   }
   const opt = { mode: 'online', setup: m.setup, me: m.you, speed: m.speed || 1, code: m.code };
   if (m.resume) { opt.rec = { turns: m.log || [] }; opt.until = (m.n || 0) * TURN_TICKS; }
   startGame(opt);
-  if (m.resume) { S.lastTurn = m.n || 0; for (const [n, c] of m.log || []) S.turnsIn.set(n, c); S.rec.turns = []; logMsg('Rientro nella partita…'); }
+  if (m.resume) { for (const [n, c] of m.log || []) S.onTurn(n, c); S.onTurn(m.n || 0); S.rec.turns = []; logMsg('Rientro nella partita…'); }
+  Net.p2p.start(S, app.user.id, !!(app.config && app.config.p2p));
 }
 function endGame() {
   tutEnd();
-  if (S && S.mode === 'online') { Net.send({ t: 'leave' }); localStorage.removeItem('wf.resume'); app.room = null; }
+  if (S && S.mode === 'online') { Net.p2p.stop(); Net.send({ t: 'leave' }); localStorage.removeItem('wf.resume'); app.room = null; }
   S = null; app.game = null;
   document.body.classList.remove('in-game');
   $('#hud').hidden = true; $('#menu').hidden = false;

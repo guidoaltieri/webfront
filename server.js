@@ -11,6 +11,7 @@
    Registrazioni: REGISTRATION=open (predefinito) | invite (con INVITE_CODES=ABCD-EFGH,…) | closed
    Email (inviti e recupero password): PUBLIC_URL, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM
    Donazioni: DONATE_URL (link PayPal, https)
+   Collegamento diretto (WebRTC): P2P=0 lo spegne; CF_TURN_KEY_ID + CF_TURN_TOKEN = ponte TURN di Cloudflare; ICE_SERVERS = elenco JSON
    Informativa privacy: PRIVACY_OWNER e PRIVACY_EMAIL (titolare e contatto)
    Dati:   cartella ./data (utenti, sessioni) – WF_DATA per cambiarla */
 
@@ -38,8 +39,31 @@ const MAIL_ON = !!SMTP.host || process.env.MAIL_LOG === '1';
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[A-Za-z]{2,24}$/;
 // link per le donazioni (es. https://paypal.me/nome): vuoto = la voce «Sostieni WebFrontline» non compare
 const DONATE = /^https:\/\/[^\s"'<>\\]{4,300}$/.test(process.env.DONATE_URL || '') ? process.env.DONATE_URL : '';
-const PRIVACY = { owner: String(process.env.PRIVACY_OWNER || ''), email: String(process.env.PRIVACY_EMAIL || '') };
+const PRIVACY = { owner: String(process.env.PRIVACY_OWNER || ''), email: String(process.env.PRIVACY_EMAIL || ''),
+  p2p: process.env.P2P !== '0', turn: !!(process.env.CF_TURN_KEY_ID && process.env.CF_TURN_TOKEN) || /turn/.test(process.env.ICE_SERVERS || ''), cloudflare: !!(process.env.CF_TURN_KEY_ID && process.env.CF_TURN_TOKEN) };
 const TICKS = 15, TURN_TICKS = 2;
+// collegamento diretto tra i giocatori (WebRTC): P2P=0 lo spegne. Server STUN/TURN: ICE_SERVERS in JSON, oppure il
+// ponte TURN di Cloudflare con CF_TURN_KEY_ID e CF_TURN_TOKEN (credenziali temporanee, come in WebSoccer)
+const P2P = process.env.P2P !== '0';
+const DEFAULT_ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+let ICE = DEFAULT_ICE;
+try { if (process.env.ICE_SERVERS) ICE = JSON.parse(process.env.ICE_SERVERS); } catch (e) { console.error('ICE_SERVERS non valido: uso il STUN predefinito'); }
+const CF_KEY = process.env.CF_TURN_KEY_ID || '', CF_TOKEN = process.env.CF_TURN_TOKEN || '';
+let cfIce = null, cfExp = 0;
+async function iceForPlayers() {
+  if (!CF_KEY || !CF_TOKEN) return ICE;
+  if (cfIce && cfExp > Date.now()) return cfIce;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_KEY)}/credentials/generate-ice-servers`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + CF_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }), signal: AbortSignal.timeout(8000) });
+    const b = await r.json();
+    // i browser bloccano la porta 53: si tolgono quegli indirizzi
+    const list = (Array.isArray(b.iceServers) ? b.iceServers : b.iceServers ? [b.iceServers] : []).map(x => ({ ...x, urls: [].concat(x.urls).filter(u => !/:53(\?|$)/.test(u)) })).filter(x => x.urls.length);
+    if (!r.ok || !list.length) throw new Error('risposta ' + r.status);
+    cfIce = list; cfExp = Date.now() + 12 * 3600e3;
+    return cfIce;
+  } catch (e) { console.error('Cloudflare TURN non disponibile:', e.message); return ICE; }
+}
 
 fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
 const SAVES = path.join(DATA, 'saves'), SAVE_KEYS = ['current', 'slots'], SAVE_MAX = 1500000;
@@ -236,7 +260,7 @@ async function api(req, res, url) {
   const route = url.pathname.slice(5);
   if (req.method !== 'GET' && !sameOrigin(req)) return send(res, 403, { error: 'Origine non valida' });
   try {
-    if (route === 'config' && req.method === 'GET') return send(res, 200, { registration: REG, build: BUILD, privacy: PRIVACY, donate: DONATE, mail: MAIL_ON });
+    if (route === 'config' && req.method === 'GET') return send(res, 200, { registration: REG, build: BUILD, privacy: PRIVACY, donate: DONATE, mail: MAIL_ON, p2p: P2P });
     if (route === 'me' && req.method === 'GET') { const me = currentUser(req); return send(res, 200, { user: me ? meOut(me) : null }); }
     if (route === 'register' && req.method === 'POST') {
       if (REG === 'closed') return send(res, 403, { error: 'Registrazioni chiuse' });
@@ -315,7 +339,8 @@ async function api(req, res, url) {
     // da qui in poi serve un account
     const u = currentUser(req);
     if (!u) return send(res, 401, { error: 'Serve un account: accedi o registrati.' });
-    if (route === 'sync' && req.method === 'POST') return send(res, 200, sync(u, await readBody(req)));
+    if (route === 'sync' && req.method === 'POST') return send(res, 200, sync(u, await readBody(req, 262144)));
+    if (route === 'ice' && req.method === 'GET') return send(res, 200, { ice: P2P ? await iceForPlayers() : [] });
     // salvataggi sull'account: la partita in corso («current») e gli slot («slots»); vince la copia più recente
     if (route === 'data') {
       const file = path.join(SAVES, u.id + '.json');
@@ -439,7 +464,7 @@ function cleanOpts(o, old) {
     speed: pick(+o.speed, [0.75, 1, 1.25, 1.5, 2], old.speed || 1), seed: (o.seed >>> 0) || old.seed || (crypto.randomBytes(4).readUInt32BE(0) >>> 0),
   };
 }
-const slotOut = s => ({ k: s.k, uid: s.uid || null, name: s.name || '', av: s.av || null, fac: s.fac, color: s.color, team: s.team, start: s.start, ai: s.ai, ready: !!s.ready, on: s.k !== 'human' || !!s.on });
+const slotOut = s => ({ pi: s.pi, gone: !!s.gone, k: s.k, uid: s.uid || null, name: s.name || '', av: s.av || null, fac: s.fac, color: s.color, team: s.team, start: s.start, ai: s.ai, ready: !!s.ready, on: s.k !== 'human' || !!s.on });
 const roomOut = r => ({ code: r.code, name: r.name, host: r.host, hostName: r.hostName, state: r.state, priv: !!r.priv, opts: r.opts, slots: r.slots.map(slotOut), chat: r.chat.filter(c => !c.team).slice(-40).map(chatOut) });
 const roomSummary = r => ({ code: r.code, name: r.name, hostName: r.hostName, state: r.state, used: r.slots.filter(s => s.k === 'human' || s.k === 'cpu').length, free: r.slots.filter(s => s.k === 'open').length, opts: { type: r.opts.type, size: r.opts.size } });
 const chatOut = c => ({ from: c.from, m: c.m, at: c.at, sys: c.sys ? 1 : 0, team: !!c.team });
@@ -461,12 +486,49 @@ function statusOf(uid) {
   return { st: r.state === 'play' && !s.gone ? 'play' : 'menu' };
 }
 
-/* ---------- turni ---------- */
-function lastTurn(r, now) { const g = r.game; return Math.max(0, Math.floor(((g.pauseAt || now) - g.t0) / g.ms)); }
+/* ---------- turni ----------
+   Di norma i turni li scandisce l'orologio del server. Con il collegamento diretto (WebRTC) li crea invece il
+   dispositivo di un giocatore, il «centro» (g.hub), che li manda subito agli altri e li riporta qui: il server tiene
+   il registro (g.hubN = ultimo turno chiuso) per chi rientra e per chi non ha il collegamento diretto, e riprende
+   lui a scandire i turni se il centro sparisce o rinuncia. */
+function lastTurn(r, now) { const g = r.game; return g.hub || g.wait ? g.hubN : Math.max(0, Math.floor(((g.pauseAt || now) - g.t0) / g.ms)); }
+function logCmd(g, n, cmd) { const e = g.log[g.log.length - 1]; if (e && e[0] === n) { if (e[1].length < 400) e[1].push(cmd); } else g.log.push([n, [cmd]]); }
 function pushCmd(r, cmd, now) {
-  const g = r.game, n = lastTurn(r, now) + 1, e = g.log[g.log.length - 1];
-  if (e && e[0] === n) { if (e[1].length < 400) e[1].push(cmd); } else g.log.push([n, [cmd]]);
+  const g = r.game;
+  if (g.hub || g.wait) { if (g.hq.length < 400) g.hq.push(cmd); return; }   // li mette in un turno il centro (o il server alla ripresa)
+  logCmd(g, lastTurn(r, now) + 1, cmd);
 }
+// chi può fare da centro: chi ospita se è in partita e collegato, altrimenti il primo giocatore collegato
+function hubCand(r) {
+  if (!P2P) return '';
+  const ok = s => s.k === 'human' && s.on && !s.gone;
+  const h = r.slots.find(s => ok(s) && s.uid === r.host) || r.slots.find(ok);
+  return h ? h.uid : '';
+}
+// il server riprende a scandire i turni dal turno n
+function hubResume(r, n, now) {
+  const g = r.game;
+  g.hub = ''; g.wait = null; g.hubN = n; g.rs = n; g.hv++;
+  g.t0 = (g.pauseAt || now) - n * g.ms;
+  const q = g.hq; g.hq = [];
+  for (const c of q) logCmd(g, n + 1, c);
+}
+function hubTouch(r, now) {
+  const g = r.game;
+  const cand = hubCand(r);
+  if (cand !== g.cand) { g.cand = cand; g.hv++; }
+  // il centro tace da 4 secondi, o non è più lui il candidato: si chiede a tutti fin dove sono arrivati
+  if (g.hub && (now - g.hubSeen > 4000 || g.hub !== cand)) { g.wait = { until: now + 2500, from: g.hubN, max: g.hubN, log: new Map(), got: new Set() }; g.hub = ''; g.hv++; }
+  if (g.wait) {
+    const need = r.slots.filter(s => s.k === 'human' && s.on && !s.gone);
+    if (now >= g.wait.until || need.every(s => g.wait.got.has(s.uid))) {
+      const w = g.wait;
+      for (const n of [...w.log.keys()].sort((a, b) => a - b)) if (n > g.hubN && n <= w.max) for (const c of w.log.get(n)) logCmd(g, n, c);
+      hubResume(r, w.max, now);
+    }
+  }
+}
+const okCmds = l => Array.isArray(l) && l.length <= 400 && l.every(c => c && typeof c === 'object' && Number.isInteger(c.p)) && JSON.stringify(l).length < 60000;
 function setPause(r, on, by, now) {
   const g = r.game;
   if (on === !!g.pauseAt) return;
@@ -495,6 +557,7 @@ function touchRoom(r, now) {
     if (g.pauseAt && now - g.pauseAt > PAUSE_MS) setPause(r, false, '', g.pauseAt + PAUSE_MS);
     for (const s of r.slots) if (s.k === 'human' && !s.on && !s.gone && now - s.seen > GONE_MS) { s.gone = true; r.rev++; pushCmd(r, { p: s.pi, c: 'drop' }, now); }
     if (now - g.startedAt > 2 * 3600e3) { closeRoom(r); return false; }   // limite di sicurezza: 2 ore
+    hubTouch(r, now);
   }
   const lastSeen = Math.max(...r.slots.filter(s => s.k === 'human').map(s => s.seen || 0), 0);
   if (now - lastSeen > (r.state === 'over' ? 10 * 60e3 : EMPTY_MS)) { closeRoom(r); return false; }
@@ -601,6 +664,53 @@ function onMessage(ctx, m) {
       pushCmd(r, cmd, now);
       break;
     }
+    // --- collegamento diretto: segnali per aprire il canale, e il centro che prende/lascia i turni ---
+    case 'sig': {
+      if (!P2P || !r || r.state !== 'play' || !seatOf(r, uid)) return;
+      const to = String(m.to || ''), t = seatOf(r, to), d = m.d;
+      if (!t || to === uid || !d || typeof d !== 'object' || JSON.stringify(d).length > 24000) return;
+      const q = r.game.sig[to] || (r.game.sig[to] = []);
+      if (q.length < 30) q.push({ from: uid, d });
+      break;
+    }
+    case 'hubOn': {
+      if (!r || r.state !== 'play') return;
+      const g = r.game;
+      hubTouch(r, now);
+      if (g.cand !== uid || g.hub || g.wait) return;
+      const n = lastTurn(r, now) + 1;   // il turno n si chiude qui: dal successivo li crea il centro
+      g.hub = uid; g.hubN = n; g.hubSeen = now; g.hv++;
+      say({ t: 'hubGo', n });
+      break;
+    }
+    case 'ht': {
+      if (!r || r.state !== 'play') return;
+      const g = r.game, to = m.n | 0;
+      if (g.hub !== uid) return;
+      g.hubSeen = now;
+      if (to <= g.hubN || to > g.hubN + 2000) return;
+      for (const e of Array.isArray(m.log) ? m.log.slice(0, 2000) : []) {
+        if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] <= g.hubN || e[0] > to || !okCmds(e[1])) continue;
+        for (const c of e[1]) logCmd(g, e[0], c);
+      }
+      g.hubN = to;
+      break;
+    }
+    case 'hubOff': {
+      if (!r || r.state !== 'play' || r.game.hub !== uid) return;
+      hubResume(r, r.game.hubN, now);
+      break;
+    }
+    case 'have': {
+      if (!r || r.state !== 'play' || !seatOf(r, uid)) return;
+      const w = r.game.wait; if (!w) return;
+      const n = m.n | 0;
+      if (n > w.max && n <= w.from + 2000) w.max = n;
+      for (const e of Array.isArray(m.log) ? m.log.slice(0, 2000) : []) if (Array.isArray(e) && Number.isInteger(e[0]) && e[0] > w.from && !w.log.has(e[0]) && okCmds(e[1])) w.log.set(e[0], e[1]);
+      w.got.add(uid);
+      hubTouch(r, now);
+      break;
+    }
     case 'hash': {
       if (!r || r.state !== 'play') return;
       const g = r.game, n = m.n | 0, h = m.h >>> 0;
@@ -665,7 +775,8 @@ function startGame(ctx, r) {
     opts: { credits: o.credits, crates: o.crates, sw: o.sw, units: o.units, fog: o.fog } };
   for (const s of playing) if (s.k === 'human') { s.gone = false; s.leftAt = 0; }
   // la partita parte fra poco più di un secondo: il tempo che tutti ricevano l'avvio
-  r.game = { id: crypto.randomBytes(4).toString('hex'), t0: ctx.now + 1500, ms: Math.round(TURN_TICKS * 1000 / (TICKS * o.speed)), pauseAt: 0, pauseBy: '', pz: 0, pauses: {}, log: [], hashes: {}, results: {}, startedAt: ctx.now, desync: 0, recorded: null };
+  r.game = { id: crypto.randomBytes(4).toString('hex'), t0: ctx.now + 1500, ms: Math.round(TURN_TICKS * 1000 / (TICKS * o.speed)), pauseAt: 0, pauseBy: '', pz: 0, pauses: {}, log: [], hashes: {}, results: {}, startedAt: ctx.now, desync: 0, recorded: null,
+    hub: '', hubN: 0, hubSeen: 0, hq: [], wait: null, hv: 0, cand: '', rs: 0, sig: {} };
   r.state = 'play'; r.rev++;
   sysChat(r, 'La partita comincia!');
 }
@@ -724,12 +835,18 @@ function sync(u, b) {
         else chatSince(c0.chat | 0);
       } else {
         const g = r.game, last = lastTurn(r, now);
-        Object.assign(cur, { g: g.id, turn: last, pz: g.pz, ds: g.desync ? 1 : 0, rec: g.recorded ? 1 : 0 });
+        Object.assign(cur, { g: g.id, turn: last, pz: g.pz, ds: g.desync ? 1 : 0, rec: g.recorded ? 1 : 0, hv: g.hv });
+        if (g.hub === uid) g.hubSeen = now;
+        const hubMsg = () => out.push({ t: 'hub', cand: g.cand, hub: g.hub, n: g.hubN, rs: g.rs, wait: g.wait ? g.wait.from : -1 });
+        // segnali in arrivo per aprire il canale diretto, e comandi che il centro deve mettere in un turno
+        if (g.sig[uid]) { for (const x of g.sig[uid]) out.push({ t: 'sig', from: x.from, d: x.d }); delete g.sig[uid]; }
+        if (g.hub === uid && g.hq.length) { out.push({ t: 'pc', c: g.hq }); g.hq = []; }
         if (!same || c0.g !== g.id) {
           // avvio, oppure rientro: tutta la partita fin qui
           out.push({ t: 'start', code: r.code, setup: r.setup, you: s.pi, speed: r.opts.speed, resume: last > 0, log: g.log.filter(e => e[0] <= last), n: last });
           out.push({ t: 'presence', slots: r.slots.map(slotOut) });
           if (g.pauseAt) out.push({ t: 'paused', v: true, by: g.pauseBy });
+          hubMsg();
         } else {
           const from = c0.turn | 0;
           let sent = from;
@@ -740,6 +857,7 @@ function sync(u, b) {
           if ((c0.pz | 0) !== g.pz) out.push({ t: 'paused', v: !!g.pauseAt, by: g.pauseBy });
           if (g.desync && !c0.ds) out.push({ t: 'desync', n: g.desync });
           if (g.recorded && !c0.rec) out.push({ t: 'recorded', winners: g.recorded });
+          if ((c0.hv | 0) !== g.hv) hubMsg();
         }
       }
     } else out.push({ t: 'gone', kicked: false });

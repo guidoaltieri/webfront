@@ -203,7 +203,7 @@ function wcq_clean_opts($o, $old = []) {
     ];
 }
 function wcq_slot_out($s) {
-    return ['k' => $s['k'], 'uid' => $s['uid'] ?: null, 'name' => (string) $s['name'], 'av' => isset($s['av']) ? $s['av'] : null, 'fac' => $s['fac'], 'color' => $s['color'], 'team' => $s['team'],
+    return ['pi' => isset($s['pi']) ? $s['pi'] : null, 'gone' => !empty($s['gone']), 'k' => $s['k'], 'uid' => $s['uid'] ?: null, 'name' => (string) $s['name'], 'av' => isset($s['av']) ? $s['av'] : null, 'fac' => $s['fac'], 'color' => $s['color'], 'team' => $s['team'],
         'start' => $s['start'], 'ai' => $s['ai'], 'ready' => !empty($s['ready']), 'on' => $s['k'] !== 'human' || !empty($s['on'])];
 }
 function wcq_chat_out($c) { return ['from' => $c['from'], 'm' => $c['m'], 'at' => $c['at'], 'sys' => empty($c['sys']) ? 0 : 1, 'team' => !empty($c['team'])]; }
@@ -228,9 +228,68 @@ function wcq_add_chat(&$r, $e) { $e['id'] = ++$r['chatId']; $r['chat'][] = $e; i
 function wcq_sys_chat(&$r, $m) { wcq_add_chat($r, ['from' => '', 'm' => $m, 'at' => wcq_ms(), 'sys' => 1]); }
 
 /* ---------- turni ---------- */
-function wcq_last_turn($r, $now) { $g = $r['game']; return max(0, (int) floor((($g['pauseAt'] ?: $now) - $g['t0']) / $g['ms'])); }
-// $json = un comando già in JSON; finisce nel primo turno non ancora chiuso
-function wcq_push_cmd(&$r, $json, $now) { $n = wcq_last_turn($r, $now) + 1; $r['_cmds'][$n][] = $json; }
+/* Di norma i turni li scandisce l'orologio del server. Con il collegamento diretto (WebRTC) li crea il dispositivo di
+ * un giocatore, il «centro» (game.hub), che li manda subito agli altri e li riporta qui: il server tiene il registro
+ * (hubN = ultimo turno chiuso) e riprende lui a scandire i turni se il centro sparisce o rinuncia. Come in server.js. */
+function wcq_p2p() { $o = get_option('webfrontline_settings'); return !is_array($o) || !isset($o['p2p']) || $o['p2p']; }
+function wcq_hub_init(&$g) { $g += ['hub' => '', 'hubN' => 0, 'hubSeen' => 0, 'hq' => [], 'wait' => null, 'hv' => 0, 'cand' => '', 'rs' => 0, 'sig' => []]; }
+function wcq_last_turn($r, $now) {
+    $g = $r['game'];
+    if (!empty($g['hub']) || !empty($g['wait'])) return (int) $g['hubN'];
+    return max(0, (int) floor((($g['pauseAt'] ?: $now) - $g['t0']) / $g['ms']));
+}
+// $json = un comando già in JSON; finisce nel primo turno non ancora chiuso (con il centro attivo lo sceglie lui)
+function wcq_push_cmd(&$r, $json, $now) {
+    if (!empty($r['game']['hub']) || !empty($r['game']['wait'])) { if (count($r['game']['hq']) < 400) { $r['game']['hq'][] = $json; $r['_dirty'] = true; } return; }
+    $n = wcq_last_turn($r, $now) + 1; $r['_cmds'][$n][] = $json;
+}
+// chi può fare da centro: chi ospita se è in partita e collegato, altrimenti il primo giocatore collegato
+function wcq_hub_cand($r) {
+    if (!wcq_p2p()) return '';
+    $first = '';
+    foreach ($r['slots'] as $s) if ($s['k'] === 'human' && !empty($s['on']) && empty($s['gone'])) { if ($s['uid'] === $r['host']) return $s['uid']; if ($first === '') $first = $s['uid']; }
+    return $first;
+}
+// il server riprende a scandire i turni dal turno n
+function wcq_hub_resume(&$r, $n, $now) {
+    $g = &$r['game'];
+    $g['hub'] = ''; $g['wait'] = null; $g['hubN'] = $n; $g['rs'] = $n; $g['hv']++;
+    $g['t0'] = ($g['pauseAt'] ?: $now) - $n * $g['ms'];
+    foreach ($g['hq'] as $json) $r['_cmds'][$n + 1][] = $json;
+    $g['hq'] = []; $r['_dirty'] = true;
+}
+function wcq_hub_touch(&$r, $now) {
+    wcq_hub_init($r['game']);
+    $g = &$r['game'];
+    $cand = wcq_hub_cand($r);
+    if ($cand !== $g['cand']) { $g['cand'] = $cand; $g['hv']++; $r['_dirty'] = true; }
+    // il centro tace da 4 secondi, o non è più lui il candidato: si chiede a tutti fin dove sono arrivati
+    if ($g['hub'] !== '' && ($now - $g['hubSeen'] > 4000 || $g['hub'] !== $cand)) {
+        $g['wait'] = ['until' => $now + 2500, 'from' => $g['hubN'], 'max' => $g['hubN'], 'log' => [], 'got' => []];
+        $g['hub'] = ''; $g['hv']++; $r['_dirty'] = true;
+    }
+    if (!empty($g['wait'])) {
+        $all = true;
+        foreach ($r['slots'] as $s) if ($s['k'] === 'human' && !empty($s['on']) && empty($s['gone']) && empty($g['wait']['got'][$s['uid']])) $all = false;
+        if ($now >= $g['wait']['until'] || $all) {
+            $w = $g['wait']; ksort($w['log']);
+            foreach ($w['log'] as $n => $list) if ($n > $g['hubN'] && $n <= $w['max']) foreach ($list as $json) $r['_cmds'][$n][] = $json;
+            unset($g);
+            wcq_hub_resume($r, $w['max'], $now);
+        }
+    }
+}
+// comandi di un turno mandati da un dispositivo (oggetti JSON): li restituisce come testi JSON, o null se non validi
+function wcq_cmd_list($list) {
+    if (!is_array($list) || count($list) > 400) return null;
+    $out = []; $len = 0;
+    foreach ($list as $c) {
+        if (!is_object($c) || !isset($c->p) || !is_int($c->p)) return null;
+        $j = wp_json_encode($c, JSON_UNESCAPED_UNICODE); if ($j === false) return null;
+        $len += strlen($j); $out[] = $j;
+    }
+    return $len < 60000 ? $out : null;
+}
 function wcq_flush_cmds(&$r) {
     global $wpdb;
     if (empty($r['_cmds'])) return;
@@ -278,6 +337,7 @@ function wcq_touch_room(&$r, $now) {
             wcq_push_cmd($r, wp_json_encode(['p' => $s['pi'], 'c' => 'drop']), $now);
         }
         if ($now - $r['game']['startedAt'] > 2 * 3600000) { wcq_room_close($r); return false; }
+        wcq_hub_touch($r, $now);
     }
     $last = 0; foreach ($r['slots'] as $s) if ($s['k'] === 'human') $last = max($last, (int) $s['seen']);
     if ($now - $last > ($r['state'] === 'over' ? 600000 : WCQ_EMPTY_MS)) { wcq_room_close($r); return false; }
@@ -456,6 +516,57 @@ function wcq_message(&$ctx, $m, $raw) {
             wcq_push_cmd($r, $json, $now);
             break;
         }
+        // --- collegamento diretto: segnali per aprire il canale, e il centro che prende/lascia i turni ---
+        case 'sig': {
+            if (!wcq_p2p() || $r['state'] !== 'play' || $me < 0) return;
+            wcq_hub_init($r['game']);
+            $to = isset($m['to']) ? (string) $m['to'] : ''; $d = isset($m['d']) && is_array($m['d']) ? $m['d'] : null;
+            if ($to === $uid || wcq_seat($r, $to) < 0 || !$d || strlen((string) wp_json_encode($d)) > 24000) return;
+            if (!isset($r['game']['sig'][$to])) $r['game']['sig'][$to] = [];
+            if (count($r['game']['sig'][$to]) < 30) { $r['game']['sig'][$to][] = ['from' => $uid, 'd' => $d]; $r['_dirty'] = true; }
+            break;
+        }
+        case 'hubOn': {
+            if ($r['state'] !== 'play') return;
+            wcq_hub_touch($r, $now);
+            if ($r['game']['cand'] !== $uid || $r['game']['hub'] !== '' || !empty($r['game']['wait'])) return;
+            $n = wcq_last_turn($r, $now) + 1;   // il turno n si chiude qui: dal successivo li crea il centro
+            $r['game']['hub'] = $uid; $r['game']['hubN'] = $n; $r['game']['hubSeen'] = $now; $r['game']['hv']++; $r['_dirty'] = true;
+            $say(['t' => 'hubGo', 'n' => $n]);
+            break;
+        }
+        case 'ht': {
+            if ($r['state'] !== 'play' || empty($r['game']['hub']) || $r['game']['hub'] !== $uid) return;
+            $hubN = (int) $r['game']['hubN']; $to = isset($m['n']) ? (int) $m['n'] : 0;
+            $r['game']['hubSeen'] = $now; $r['_dirty'] = true;
+            if ($to <= $hubN || $to > $hubN + 2000) return;
+            $log = is_object($raw) && isset($raw->log) && is_array($raw->log) ? array_slice($raw->log, 0, 2000) : [];
+            foreach ($log as $e) {
+                if (!is_array($e) || count($e) < 2 || !is_int($e[0]) || $e[0] <= $hubN || $e[0] > $to) continue;
+                $list = wcq_cmd_list($e[1]); if ($list === null) continue;
+                foreach ($list as $json) $r['_cmds'][$e[0]][] = $json;
+            }
+            $r['game']['hubN'] = $to;
+            break;
+        }
+        case 'hubOff': {
+            if ($r['state'] !== 'play' || empty($r['game']['hub']) || $r['game']['hub'] !== $uid) return;
+            wcq_hub_resume($r, (int) $r['game']['hubN'], $now);
+            break;
+        }
+        case 'have': {
+            if ($r['state'] !== 'play' || $me < 0 || empty($r['game']['wait'])) return;
+            $w = &$r['game']['wait']; $n = isset($m['n']) ? (int) $m['n'] : 0;
+            if ($n > $w['max'] && $n <= $w['from'] + 2000) $w['max'] = $n;
+            $log = is_object($raw) && isset($raw->log) && is_array($raw->log) ? array_slice($raw->log, 0, 2000) : [];
+            foreach ($log as $e) {
+                if (!is_array($e) || count($e) < 2 || !is_int($e[0]) || $e[0] <= $w['from'] || isset($w['log'][$e[0]])) continue;
+                $list = wcq_cmd_list($e[1]); if ($list !== null) $w['log'][$e[0]] = $list;
+            }
+            $w['got'][$uid] = 1; unset($w); $r['_dirty'] = true;
+            wcq_hub_touch($r, $now);
+            break;
+        }
         case 'hash': {
             if ($r['state'] !== 'play') return;
             $n = isset($m['n']) ? (int) $m['n'] : 0; $h = isset($m['h']) ? (string) (0 + $m['h']) : '0';
@@ -525,7 +636,8 @@ function wcq_start_game(&$ctx) {
         'players' => $players, 'opts' => ['credits' => $o['credits'], 'crates' => $o['crates'], 'sw' => $o['sw'], 'units' => $o['units'], 'fog' => $o['fog']]];
     // la partita parte fra poco più di un secondo: il tempo che tutti ricevano l'avvio
     $r['game'] = ['id' => bin2hex(random_bytes(4)), 't0' => $ctx['now'] + 1500, 'ms' => (int) round(WCQ_TURN_TICKS * 1000 / (WCQ_TICKS * $o['speed'])), 'pauseAt' => 0, 'pauseBy' => '', 'pz' => 0,
-        'pauses' => [], 'hashes' => [], 'results' => [], 'startedAt' => $ctx['now'], 'desync' => 0, 'recorded' => null];
+        'pauses' => [], 'hashes' => [], 'results' => [], 'startedAt' => $ctx['now'], 'desync' => 0, 'recorded' => null,
+        'hub' => '', 'hubN' => 0, 'hubSeen' => 0, 'hq' => [], 'wait' => null, 'hv' => 0, 'cand' => '', 'rs' => 0, 'sig' => []];
     $r['state'] = 'play'; $r['rev']++; $r['_dirty'] = true;
     wcq_sys_chat($r, 'La partita comincia!');
 }
@@ -605,14 +717,21 @@ function wcq_sync($id, $b, $raw) {
                     else $chatSince($num('chat'));
                 } else {
                     $inPlay = true;
+                    wcq_hub_init($r['game']);
                     $g = $r['game']; $last = wcq_last_turn($r, $now);
-                    $cur += ['g' => $g['id'], 'turn' => $last, 'pz' => $g['pz'], 'ds' => $g['desync'] ? 1 : 0, 'rec' => $g['recorded'] !== null ? 1 : 0];
+                    $cur += ['g' => $g['id'], 'turn' => $last, 'pz' => $g['pz'], 'ds' => $g['desync'] ? 1 : 0, 'rec' => $g['recorded'] !== null ? 1 : 0, 'hv' => $g['hv']];
+                    if ($g['hub'] === $uid && $now - $g['hubSeen'] > 1000) { $r['game']['hubSeen'] = $now; $r['_dirty'] = true; }
+                    $hubMsg = ['t' => 'hub', 'cand' => $g['cand'], 'hub' => $g['hub'], 'n' => (int) $g['hubN'], 'rs' => (int) $g['rs'], 'wait' => !empty($g['wait']) ? (int) $g['wait']['from'] : -1];
+                    // segnali in arrivo per aprire il canale diretto, e comandi che il centro deve mettere in un turno
+                    if (!empty($g['sig'][$uid])) { foreach ($g['sig'][$uid] as $x) $ctx['out'][] = ['t' => 'sig', 'from' => $x['from'], 'd' => $x['d']]; unset($r['game']['sig'][$uid]); $r['_dirty'] = true; }
+                    if ($g['hub'] === $uid && $g['hq']) { $ctx['out'][] = ['t' => 'pc', 'c' => array_map('json_decode', $g['hq'])]; $r['game']['hq'] = []; $r['_dirty'] = true; }
                     $slots = array_map('wcq_slot_out', $r['slots']);
                     if (!$same || !isset($c0['g']) || $c0['g'] !== $g['id']) {
                         // avvio, oppure rientro: tutta la partita fin qui
                         $ctx['out'][] = ['t' => 'start', 'code' => $r['code'], 'setup' => $r['setup'], 'you' => $seat['pi'], 'speed' => $r['opts']['speed'], 'resume' => $last > 0, 'log' => wcq_turns($r['code'], 0, $last), 'n' => $last];
                         $ctx['out'][] = ['t' => 'presence', 'slots' => $slots];
                         if ($g['pauseAt']) $ctx['out'][] = ['t' => 'paused', 'v' => true, 'by' => $g['pauseBy']];
+                        $ctx['out'][] = $hubMsg;
                     } else {
                         $from = $num('turn'); $sent = $from;
                         if ($last > $from) foreach (wcq_turns($r['code'], $from, $last) as $e) { $ctx['out'][] = ['t' => 'turn', 'n' => $e[0], 'c' => $e[1]]; $sent = $e[0]; }
@@ -622,6 +741,7 @@ function wcq_sync($id, $b, $raw) {
                         if ($num('pz') !== $g['pz']) $ctx['out'][] = ['t' => 'paused', 'v' => (bool) $g['pauseAt'], 'by' => $g['pauseBy']];
                         if ($g['desync'] && empty($c0['ds'])) $ctx['out'][] = ['t' => 'desync', 'n' => $g['desync']];
                         if ($g['recorded'] !== null && empty($c0['rec'])) $ctx['out'][] = ['t' => 'recorded', 'winners' => $g['recorded']];
+                        if ($num('hv') !== (int) $g['hv']) $ctx['out'][] = $hubMsg;
                     }
                 }
                 wcq_ctx_close($ctx);

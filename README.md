@@ -90,6 +90,10 @@ del sito, dal mittente scelto in Impostazioni → WebFrontline; con Node serve u
 Opzioni del server Node: `REGISTRATION=open|invite|closed`, `INVITE_CODES=AAAA-BBBB,…`, `PRIVACY_OWNER`,
 `PRIVACY_EMAIL`, `DONATE_URL`.
 
+Collegamento diretto tra i giocatori (WebRTC, riduce il ritardo dei comandi online): attivo di base, `P2P=0` lo spegne.
+Ponte TURN di Cloudflare (consigliato, gli stessi valori di WebSoccer): `CF_TURN_KEY_ID`, `CF_TURN_TOKEN`; in alternativa
+`ICE_SERVERS` con un elenco JSON di server STUN/TURN. Nel plugin WordPress gli stessi campi sono in Impostazioni → WebFrontline.
+
 ## Salvataggi
 La schermaglia in corso si salva da sola e si riprende con «Continua la partita» in cima al menù. In «Salva e carica»
 ci sono 6 slot; con un account i salvataggi seguono il giocatore su ogni dispositivo. I replay restano sul dispositivo.

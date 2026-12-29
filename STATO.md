@@ -181,6 +181,21 @@ minuti nel browser senza errori, telefono in orizzontale.
 
 - **Menù «Sfida i tuoi amici»** (come WebSoccer 1.43–1.44): al primo livello Modalità di gioco, Sfida i tuoi amici (guida, partite online, partita privata, cerca giocatori, classifica), Profilo, Salvataggi, Impostazioni, con icone colorate. Guida «Come funziona» (`screens.howto`) con schermate vere `img/guida-*.jpg`, rifatte con `tools/make-guide.cjs`.
 
+- **Collegamento diretto tra i giocatori (WebRTC) con ponte TURN di Cloudflare** (plugin 1.3.0), come in WebSoccer ma a
+  stella per 2–8 giocatori. Un giocatore fa da «centro» (lo sceglie il server: chi ospita, se collegato): riceve i
+  comandi sui canali diretti, chiude un turno ogni 133 ms e lo manda a tutti; ogni tanto riporta i turni al server
+  (`ht`), che tiene il registro per chi rientra. Il server resta l'arbitro e riprende lui i turni (`hubOff`, oppure
+  centro muto da 4 s → messaggio `hub` con `wait`, i giocatori rispondono `have` con i turni che hanno) quando il
+  centro sparisce, va in secondo piano o qualcuno non apre il canale: `api/sync` resta la riserva.
+  Segnali (`sig`) dentro `api/sync`; `GET api/ice` dà i server STUN/TURN (solo con l'accesso). Node: `P2P=0`,
+  `ICE_SERVERS`, `CF_TURN_KEY_ID`, `CF_TURN_TOKEN`. Plugin: «Collegamento diretto», «Ponte TURN di Cloudflare»
+  (stessi due valori di WebSoccer; il token non viene mai rimostrato), «Server STUN/TURN». Informativa aggiornata.
+  Codice: `P2P` in `js/net.js`; `hubTouch`/`hubResume` in `server.js`; `wcq_hub_*` in `wordpress/sync.php`.
+  Misure in locale (Chrome senza scheda grafica): ritardo dei comandi 0,07–0,24 s (prima 0,35–0,5 s).
+  Provato su Node e WordPress: 2 e 3 giocatori allineati, rientro dopo ricarica, centro in secondo piano, centro che
+  sparisce (la partita riparte in circa 6 s e un altro diventa centro), un giocatore senza WebRTC (si resta sul server).
+  **Non provato**: il ponte Cloudflare vero (da qui non è raggiungibile) e due telefoni su reti diverse.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

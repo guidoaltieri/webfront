@@ -44,6 +44,10 @@ Lockstep senza connessione permanente. Il client chiama `POST api/sync {cur, out
 (create, join, resume, leave, priv, slot, opts, chat, start, cmd, hash, pause, result, invite, decline), `cur` è un
 cursore opaco che rimanda indietro; la risposta è `{msgs, cur, invites?, declined?, online?}` con gli stessi tipi di
 messaggio di sempre (room, rooms, start, turn, chat, presence, paused, desync, recorded, err, left, invited, gone).
+**Collegamento diretto (WebRTC)**: sopra a questo, `P2P` in `js/net.js` apre canali diretti a stella verso un giocatore
+«centro» scelto dal server (messaggi `sig`, `hubOn`/`hubGo`, `ht`, `hubOff`, `hub`, `have`, `pc`; `GET api/ice` per i server
+STUN/TURN, ponte Cloudflare come in WebSoccer). Con il centro attivo i turni li crea lui e li riporta al server; se
+sparisce il server riprende a scandirli. `api/sync` resta sempre la riserva: vedi la nota in STATO.md prima di toccarlo.
 I turni non hanno un orologio sul server: l'ultimo turno chiuso è `floor(((pauseAt||ora) − t0)/133 ms)` e un comando
 finisce nel turno successivo. Ritmo delle richieste: 200 ms in partita, 1 s in stanza, 2,5 s nell'elenco, 20 s
 altrove. Il client tiene 2 turni di scorta (`s.starved`) per non scattare. Impronta `hash` ogni 30 turni (avviso

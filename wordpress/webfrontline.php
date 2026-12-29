@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebFrontline
  * Description: Il gioco WebFrontline a pagina intera: strategia in tempo reale, con account dei giocatori, amici, sfide, classifica e partite online. La pagina del gioco non usa il tema né mostra elementi di WordPress.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: WebFrontline
@@ -13,7 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('WEBFRONTLINE_DIR', __DIR__ . '/game');
-define('WEBFRONTLINE_VERSION', '1.2.0'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
+define('WEBFRONTLINE_VERSION', '1.3.0'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
 const WEBFRONTLINE_ROLE = 'webfrontline_player';
 const WEBFRONTLINE_DB = 1;
 
@@ -24,7 +24,7 @@ require_once __DIR__ . '/sync.php';
  * ------------------------------------------------------------------------- */
 function webfrontline_opt($key) {
     // di base il gioco è la home del sito e il resto del sito pubblico è nascosto
-    $defaults = ['slug' => 'webfrontline', 'front' => 1, 'only' => 1, 'reg' => 'open', 'fast' => 1, 'p_owner' => '', 'p_email' => '', 'donate' => '', 'mail_from' => ''];
+    $defaults = ['slug' => 'webfrontline', 'front' => 1, 'only' => 1, 'reg' => 'open', 'fast' => 1, 'p_owner' => '', 'p_email' => '', 'donate' => '', 'mail_from' => '', 'p2p' => 1, 'ice' => '', 'cf_key' => '', 'cf_token' => ''];
     $o = get_option('webfrontline_settings', []);
     return isset($o[$key]) ? $o[$key] : $defaults[$key];
 }
@@ -274,11 +274,16 @@ function webfrontline_api($route) {
     $tooMany = function () { return webfrontline_json(429, ['error' => 'Troppi tentativi: riprova tra qualche minuto.']); };
     $fail = function () use ($limKey, $fails) { set_transient($limKey, $fails + 1, 10 * MINUTE_IN_SECONDS); };
 
+    if ($route === 'ice' && $method === 'GET') {
+        if (!is_user_logged_in()) return webfrontline_json(401, ['error' => 'Non autenticato']);
+        return webfrontline_json(200, ['ice' => webfrontline_opt('p2p') ? webfrontline_ice_players() : []]);
+    }
     if ($route === 'config' && $method === 'GET') {
         $rt = webfrontline_opt('fast') ? (string) wp_parse_url(plugins_url('rt.php', __FILE__), PHP_URL_PATH) : '';
         return webfrontline_json(200, ['registration' => webfrontline_reg_mode(), 'build' => wcq_build(), 'rt' => $rt,
-            'privacy' => ['owner' => (string) webfrontline_opt('p_owner'), 'email' => (string) webfrontline_opt('p_email')],
-            'donate' => webfrontline_donate(), 'mail' => true]);
+            'privacy' => ['owner' => (string) webfrontline_opt('p_owner'), 'email' => (string) webfrontline_opt('p_email'), 'p2p' => (bool) webfrontline_opt('p2p'),
+                'turn' => webfrontline_has_turn(), 'cloudflare' => (bool) (webfrontline_opt('cf_key') && webfrontline_opt('cf_token'))],
+            'donate' => webfrontline_donate(), 'mail' => true, 'p2p' => (bool) webfrontline_opt('p2p')]);
     }
     if ($route === 'me' && $method === 'GET') { $u = webfrontline_current_user(); return webfrontline_json(200, ['user' => $u ? webfrontline_me_json($u) : null]); }
 
@@ -467,6 +472,38 @@ function webfrontline_api($route) {
 /* ---------------------------------------------------------------------------
  * Pannello: Impostazioni → WebFrontline
  * ------------------------------------------------------------------------- */
+/* ---------- collegamento diretto tra i giocatori (WebRTC): server STUN/TURN ---------- */
+function webfrontline_ice() {
+    $ice = json_decode((string) webfrontline_opt('ice'), true);
+    return is_array($ice) && $ice ? $ice : [['urls' => 'stun:stun.cloudflare.com:3478']];
+}
+function webfrontline_has_turn() { return (webfrontline_opt('cf_key') && webfrontline_opt('cf_token')) || strpos((string) webfrontline_opt('ice'), 'turn') !== false; }
+// per chi ha fatto l'accesso: con Cloudflare credenziali TURN temporanee (24 h, rinnovate ogni 12 h); il token resta sul sito
+function webfrontline_ice_players() {
+    $key = trim((string) webfrontline_opt('cf_key')); $token = trim((string) webfrontline_opt('cf_token'));
+    if ($key === '' || $token === '') return webfrontline_ice();
+    $cached = get_transient('webfrontline_cf_ice');
+    if (is_array($cached) && $cached) return $cached;
+    $r = wp_remote_post('https://rtc.live.cloudflare.com/v1/turn/keys/' . rawurlencode($key) . '/credentials/generate-ice-servers', [
+        'timeout' => 8, 'headers' => ['Authorization' => 'Bearer ' . $token, 'Content-Type' => 'application/json'], 'body' => wp_json_encode(['ttl' => 86400]),
+    ]);
+    $b = is_wp_error($r) ? null : json_decode(wp_remote_retrieve_body($r), true);
+    $list = [];
+    if (is_array($b) && isset($b['iceServers'])) {
+        $servers = isset($b['iceServers']['urls']) ? [$b['iceServers']] : $b['iceServers'];
+        foreach ((array) $servers as $x) {
+            if (!is_array($x) || empty($x['urls'])) continue;
+            // i browser bloccano la porta 53: si tolgono quegli indirizzi
+            $x['urls'] = array_values(array_filter((array) $x['urls'], function ($u) { return !preg_match('/:53(\?|$)/', (string) $u); }));
+            if ($x['urls']) $list[] = $x;
+        }
+    }
+    $code = is_wp_error($r) ? 0 : (int) wp_remote_retrieve_response_code($r);
+    if (($code !== 200 && $code !== 201) || !$list) return webfrontline_ice();
+    set_transient('webfrontline_cf_ice', $list, 12 * HOUR_IN_SECONDS);
+    return $list;
+}
+
 add_action('admin_menu', function () {
     add_options_page('WebFrontline', 'WebFrontline', 'manage_options', 'webfrontline', 'webfrontline_settings_page');
 });
@@ -475,7 +512,16 @@ add_action('admin_init', function () {
         $slug = sanitize_title(isset($in['slug']) ? $in['slug'] : 'webfrontline');
         if ($slug === '' || in_array($slug, ['wp-admin', 'wp-content', 'wp-includes', 'wp-json', 'feed'], true)) $slug = 'webfrontline';
         $reg = isset($in['reg']) && in_array($in['reg'], ['open', 'invite', 'closed'], true) ? $in['reg'] : 'open';
-        return ['slug' => $slug, 'front' => empty($in['front']) ? 0 : 1, 'only' => empty($in['only']) ? 0 : 1, 'reg' => $reg, 'fast' => empty($in['fast']) ? 0 : 1,
+        // ponte TURN: il token non viene mai rimostrato (campo vuoto = resta quello salvato; si cancella svuotando il Token ID)
+        $ice = trim(isset($in['ice']) ? (string) $in['ice'] : ''); $iceOk = $ice === '' || is_array(json_decode($ice, true));
+        if (!$iceOk) add_settings_error('webfrontline_settings', 'ice', 'Server STUN/TURN: il testo non è un JSON valido, ignorato.');
+        $cfKey = preg_replace('/[^A-Za-z0-9_\-]/', '', isset($in['cf_key']) ? (string) $in['cf_key'] : '');
+        $cfToken = trim(isset($in['cf_token']) ? (string) $in['cf_token'] : '');
+        if ($cfToken === '') $cfToken = (string) webfrontline_opt('cf_token');
+        if ($cfKey === '') $cfToken = '';
+        delete_transient('webfrontline_cf_ice');
+        return ['p2p' => empty($in['p2p']) ? 0 : 1, 'ice' => $iceOk ? $ice : '', 'cf_key' => $cfKey, 'cf_token' => $cfToken,
+            'slug' => $slug, 'front' => empty($in['front']) ? 0 : 1, 'only' => empty($in['only']) ? 0 : 1, 'reg' => $reg, 'fast' => empty($in['fast']) ? 0 : 1,
             'p_owner' => sanitize_text_field(isset($in['p_owner']) ? $in['p_owner'] : ''), 'p_email' => sanitize_email(isset($in['p_email']) ? $in['p_email'] : ''),
             'donate' => (function ($d) { $d = trim((string) $d); if ($d !== '' && !preg_match('#^https://[^\s"\'<>\\\\]{4,300}$#', $d)) { add_settings_error('webfrontline_settings', 'donate', 'Link per le donazioni: deve cominciare con https://, ignorato.'); return ''; } return $d; })(isset($in['donate']) ? $in['donate'] : ''),
             'mail_from' => (function ($e) { $e = trim((string) $e); if ($e !== '' && !is_email($e)) { add_settings_error('webfrontline_settings', 'mail_from', 'Mittente delle email: indirizzo non valido, ignorato.'); return ''; } return $e; })(isset($in['mail_from']) ? $in['mail_from'] : '')];
@@ -521,6 +567,18 @@ function webfrontline_settings_page() {
           <tr><th scope="row"><label for="wcq-don">Donazioni</label></th>
             <td><input id="wcq-don" type="url" name="webfrontline_settings[donate]" value="<?php echo esc_attr(webfrontline_opt('donate')); ?>" class="regular-text code" placeholder="https://paypal.me/tuonome">
               <p class="description">Il tuo link PayPal per le donazioni (PayPal.Me oppure il link di un pulsante «Dona»). Nel menù del gioco compare «Sostieni WebFrontline», che spiega che il gioco è gratuito e apre questo link. Vuoto = il pulsante non compare.</p></td></tr>
+          <tr><th scope="row">Collegamento diretto</th>
+            <td><label><input type="checkbox" name="webfrontline_settings[p2p]" value="1" <?php checked(webfrontline_opt('p2p')); ?>> Nelle partite online i dispositivi dei giocatori si collegano tra loro</label>
+              <p class="description">I comandi arrivano in circa un decimo di secondo invece di mezzo secondo. Se il collegamento non riesce, la partita continua passando dal sito come prima.</p></td></tr>
+          <tr><th scope="row">Ponte TURN di Cloudflare</th>
+            <td><p><label for="wcq-cfk">Turn Token ID</label><br><input id="wcq-cfk" name="webfrontline_settings[cf_key]" value="<?php echo esc_attr(webfrontline_opt('cf_key')); ?>" class="regular-text code" autocomplete="off"></p>
+              <p><label for="wcq-cft">API Token</label><br><input id="wcq-cft" name="webfrontline_settings[cf_token]" type="password" value="" class="regular-text code" autocomplete="new-password" placeholder="<?php echo webfrontline_opt('cf_token') ? '•••••••• salvato (lascia vuoto per non cambiarlo)' : ''; ?>"></p>
+              <p class="description">Consigliato: quando due dispositivi non riescono a collegarsi direttamente (dati mobili, alcuni router) i dati passano dal ponte. Sono gli stessi due valori usati per WebSoccer: dash.cloudflare.com → Realtime → TURN Server. Il sito genera credenziali temporanee per chi ha fatto l’accesso; il token non arriva mai ai giocatori. Per disattivarlo svuota il primo campo.
+              <?php if (webfrontline_opt('cf_key') && webfrontline_opt('cf_token')) { $t = webfrontline_ice_players(); $ok = false; foreach ($t as $x) if (strpos((string) wp_json_encode($x['urls']), 'turn') !== false) $ok = true; echo $ok ? '<br><strong style="color:#008a20">✔ Ponte attivo: credenziali ottenute da Cloudflare.</strong>' : '<br><strong style="color:#d63638">✘ Cloudflare non ha dato le credenziali: controlla i due valori.</strong>'; }
+                    elseif (webfrontline_opt('p2p') && !webfrontline_has_turn()) echo '<br><strong style="color:#996800">Senza ponte il collegamento diretto riesce solo su alcune reti, e i giocatori della stessa partita possono vedere l’indirizzo IP l’uno dell’altro (l’informativa lo dice).</strong>'; ?></p></td></tr>
+          <tr><th scope="row"><label for="wcq-ice">Server STUN/TURN</label></th>
+            <td><textarea id="wcq-ice" name="webfrontline_settings[ice]" rows="2" class="large-text code" placeholder='[{"urls":"turn:turn.esempio.it:3478","username":"utente","credential":"segreto"}]'><?php echo esc_textarea(webfrontline_opt('ice')); ?></textarea>
+              <p class="description">Facoltativo, in alternativa a Cloudflare: server fissi in formato JSON.</p></td></tr>
           <tr><th scope="row"><label for="wcq-mf">Mittente delle email</label></th>
             <td><input id="wcq-mf" type="email" name="webfrontline_settings[mail_from]" value="<?php echo esc_attr(webfrontline_opt('mail_from')); ?>" class="regular-text code" placeholder="info@<?php echo esc_attr(preg_replace('/^www\./', '', (string) wp_parse_url(home_url(), PHP_URL_HOST))); ?>">
               <p class="description">Le email del gioco (inviti alle partite e recupero della password) partono a nome «WebFrontline» da questo indirizzo. Vuoto = l’indirizzo predefinito di WordPress. Usa un indirizzo del dominio del sito, altrimenti i messaggi rischiano di finire nello spam.</p></td></tr>
