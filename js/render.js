@@ -682,7 +682,7 @@ const Renderer = (() => {
     // testi volanti
     texts = texts.filter(t => (t.life += dt) < 1.6);
     ctx.font = 'bold 8px Inter, sans-serif'; ctx.textAlign = 'center';
-    for (const t of texts) { const p = toS(t.x, t.y), y = p.y - t.life * 14; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(t.s, p.x + 1, y + 1); ctx.fillStyle = t.col; ctx.fillText(t.s, p.x, y); }
+    for (const t of texts) { const p = toS(t.x, t.y), y = p.y - t.life * 14; ctx.fillStyle = 'rgba(0,0,0,.6)'; const s = I18n.text(t.s); ctx.fillText(s, p.x + 1, y + 1); ctx.fillStyle = t.col; ctx.fillText(s, p.x, y); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawVignette();
     if (flash > 0) { ctx.fillStyle = `rgba(255,250,230,${flash})`; ctx.fillRect(0, 0, cam.w, cam.h); flash = Math.max(0, flash - dt * 0.8); }
@@ -832,7 +832,7 @@ const Renderer = (() => {
       ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#fff'; ctx.fillRect(rx, ry - 8, 1, 9); ctx.fillStyle = Sprites.css(Sprites.palOf(ci).T); ctx.fillRect(rx + 1, ry - 8, 5, 3);
     });
-    if (me >= 0 && b.o === me && g.players[me].prim && b.d.factory && g.players[me].prim[b.d.factory] === b.id && sel) late.push(() => { ctx.fillStyle = '#ffe680'; ctx.font = 'bold 7px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PRIMARIO', C.x, N.y + (b.w + b.h) * CELL / 2 - 3); });
+    if (me >= 0 && b.o === me && g.players[me].prim && b.d.factory && g.players[me].prim[b.d.factory] === b.id && sel) late.push(() => { ctx.fillStyle = '#ffe680'; ctx.font = 'bold 7px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(I18n.text('PRIMARIO'), C.x, N.y + (b.w + b.h) * CELL / 2 - 3); });
   }
   function drawUnit(u) {
     const d = u.d, ci = colorOf(u.o), P = toS(u._x, u._y, u._z || 0), x = Math.round(P.x), y = Math.round(P.y);
@@ -1031,7 +1031,7 @@ const Renderer = (() => {
       if (c === 'attack' || c === 'fire' || c === 'amove') { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.moveTo(x - 8, y); ctx.lineTo(x - 3, y); ctx.moveTo(x + 3, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y - 3); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 8); ctx.stroke(); if (c === 'amove') { ctx.fillStyle = '#ff5040'; ctx.fillText('A', x + 8, y - 6); } }
       else if (c === 'move' || c === 'harvest') { ctx.beginPath(); ctx.moveTo(x - 5, y - 3); ctx.lineTo(x, y + 2); ctx.lineTo(x + 5, y - 3); ctx.stroke(); }
       else if (c === 'no') { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.moveTo(x - 4, y + 4); ctx.lineTo(x + 4, y - 4); ctx.stroke(); }
-      else { ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.fillStyle = ctx.strokeStyle; ctx.font = 'bold 7px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText({ enter: 'Entra', capture: 'Cattura', deploy: 'Apri', sell: '$', repair: 'Ripara', spy: 'Infiltra', c4: 'Carica' }[c] || '', x + 8, y + 3); }
+      else { ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.fillStyle = ctx.strokeStyle; ctx.font = 'bold 7px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(I18n.text({ enter: 'Entra', capture: 'Cattura', deploy: 'Apri', sell: '$', repair: 'Ripara', spy: 'Infiltra', c4: 'Carica' }[c] || ''), x + 8, y + 3); }
     }
   }
 

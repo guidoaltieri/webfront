@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WebFrontline
  * Description: Il gioco WebFrontline a pagina intera: strategia in tempo reale, con account dei giocatori, amici, sfide, classifica e partite online. La pagina del gioco non usa il tema né mostra elementi di WordPress.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: WebFrontline
@@ -13,7 +13,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('WEBFRONTLINE_DIR', __DIR__ . '/game');
-define('WEBFRONTLINE_VERSION', '1.3.0'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
+define('WEBFRONTLINE_VERSION', '1.4.0'); // da aggiornare insieme a "Version" qui sopra a ogni nuova versione
 const WEBFRONTLINE_ROLE = 'webfrontline_player';
 const WEBFRONTLINE_DB = 1;
 
@@ -52,7 +52,7 @@ function webfrontline_valid_email($e) { return $e === '' || (strlen($e) <= 254 &
 function webfrontline_send_invite_mail($job) {
     $email = (string) get_user_meta((int) $job['to'], 'webfrontline_email', true);
     if ($email === '' || get_user_meta((int) $job['to'], 'webfrontline_mail_off', true)) return;
-    $m = wcq_invite_mail($job['from'], $job['room'], $job['code'], home_url(webfrontline_base_path()));
+    $m = wcq_invite_mail($job['from'], $job['room'], $job['code'], home_url(webfrontline_base_path()), (string) get_user_meta((int) $job['to'], 'webfrontline_lang', true));
     $alt = function ($ph) use ($m) { $ph->AltBody = $m['text']; };
     add_action('phpmailer_init', $alt);
     webfrontline_mail($email, $m['subject'], $m['html'], ['Content-Type: text/html; charset=UTF-8']);
@@ -245,7 +245,7 @@ function webfrontline_user_json($u) {
         'mail' => !wcq_umeta($u->ID, 'webfrontline_mail_off'), 'stats' => wcq_stats($u->ID)];
 }
 // solo per il proprio profilo: anche l'email (inviti e recupero della password)
-function webfrontline_me_json($u) { return webfrontline_user_json($u) + ['email' => (string) get_user_meta($u->ID, 'webfrontline_email', true)]; }
+function webfrontline_me_json($u) { return webfrontline_user_json($u) + ['email' => (string) get_user_meta($u->ID, 'webfrontline_email', true), 'lang' => (string) get_user_meta($u->ID, 'webfrontline_lang', true)]; }
 function webfrontline_rank_row($x) { return ['id' => wcq_uid($x->ID), 'username' => $x->user_login, 'avatar' => wcq_avatar_of($x->ID)] + wcq_stats($x->ID); }
 function webfrontline_read_body($max = 65536) {
     $raw = file_get_contents('php://input', false, null, 0, $max + 1);
@@ -340,7 +340,8 @@ function webfrontline_api($route) {
             update_user_meta($u->ID, 'webfrontline_reset_hash', hash('sha256', $token));
             update_user_meta($u->ID, 'webfrontline_reset_exp', time() + HOUR_IN_SECONDS);
             $link = add_query_arg('reset', $token, home_url(webfrontline_base_path()));
-            webfrontline_mail($email, 'WebFrontline: nuova password', "Ciao {$u->user_login},\n\nqualcuno (speriamo tu) ha chiesto di cambiare la password del tuo account WebFrontline.\nPer sceglierne una nuova apri questo link entro un'ora:\n\n{$link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n");
+            $lang = isset($b['lang']) && wcq_lang_ok($b['lang']) ? $b['lang'] : (string) get_user_meta($u->ID, 'webfrontline_lang', true);   // lingua della pagina, altrimenti dell'account
+            webfrontline_mail($email, wcq_mail_tx($lang, 'resetSubject'), wcq_mail_tx($lang, 'resetText', ['name' => $u->user_login, 'link' => $link]));
         }
         return webfrontline_json(200, ['ok' => true]);
     }
@@ -408,6 +409,7 @@ function webfrontline_api($route) {
         if (isset($b['rank']) && is_bool($b['rank'])) wcq_umeta_set($id, 'webfrontline_rank_hidden', $b['rank'] ? null : '1');
         if (isset($b['online']) && is_bool($b['online'])) wcq_umeta_set($id, 'webfrontline_online_hidden', $b['online'] ? null : '1');
         if (isset($b['mail']) && is_bool($b['mail'])) wcq_umeta_set($id, 'webfrontline_mail_off', $b['mail'] ? null : '1');
+        if (isset($b['lang']) && wcq_lang_ok($b['lang'])) update_user_meta($id, 'webfrontline_lang', $b['lang']);
         return webfrontline_json(200, ['user' => webfrontline_me_json($u)]);
     }
     // schermaglia contro la CPU finita: vale come una partita online contro sole CPU (conta il livello più alto).

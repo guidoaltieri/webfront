@@ -1,0 +1,50 @@
+{
+ "it": {
+  "tag": "strategia in tempo reale",
+  "kicker": "Invito",
+  "title": "{from} ti ha invitato a una partita",
+  "line": "ti aspetta nella partita «{room}» su WebFrontline.",
+  "how": "Entra nel gioco con il tuo account: se la partita è ancora aperta ci entri subito, altrimenti lo trovi tra i giocatori e puoi sfidarlo tu.",
+  "btn": "Entra in battaglia",
+  "code": "Codice della partita:",
+  "why": "Ricevi questa email perché hai collegato questo indirizzo al tuo account WebFrontline. Per non ricevere più gli avvisi degli inviti: nel gioco, Account → «Email per gli inviti».",
+  "resetSubject": "WebFrontline: nuova password",
+  "resetText": "Ciao {name},\n\nqualcuno (speriamo tu) ha chiesto di cambiare la password del tuo account WebFrontline.\nPer sceglierne una nuova apri questo link entro un'ora:\n\n{link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n"
+ },
+ "en": {
+  "tag": "real-time strategy",
+  "kicker": "Invitation",
+  "title": "{from} invited you to a game",
+  "line": "is waiting for you in the game “{room}” on WebFrontline.",
+  "how": "Open the game with your account: if the game is still open you join straight away, otherwise you will find them among the players and can challenge them yourself.",
+  "btn": "Join the battle",
+  "code": "Game code:",
+  "why": "You are receiving this email because you linked this address to your WebFrontline account. To stop invitation emails: in the game, Account → “Invitation emails”.",
+  "resetSubject": "WebFrontline: new password",
+  "resetText": "Hi {name},\n\nsomeone (hopefully you) asked to change the password of your WebFrontline account.\nTo choose a new one, open this link within one hour:\n\n{link}\n\nIf it was not you, ignore this email: your password stays the same.\n"
+ },
+ "pt": {
+  "tag": "estratégia em tempo real",
+  "kicker": "Convite",
+  "title": "{from} convidou-te para uma partida",
+  "line": "está à tua espera na partida «{room}» no WebFrontline.",
+  "how": "Entra no jogo com a tua conta: se a partida ainda estiver aberta entras de imediato, caso contrário encontras essa pessoa entre os jogadores e podes desafiá-la tu.",
+  "btn": "Entrar na batalha",
+  "code": "Código da partida:",
+  "why": "Recebes este email porque associaste este endereço à tua conta WebFrontline. Para deixares de receber os avisos de convites: no jogo, Conta → «Emails de convites».",
+  "resetSubject": "WebFrontline: nova palavra-passe",
+  "resetText": "Olá {name},\n\nalguém (esperamos que tu) pediu para alterar a palavra-passe da tua conta WebFrontline.\nPara escolheres uma nova, abre esta ligação dentro de uma hora:\n\n{link}\n\nSe não foste tu, ignora este email: a palavra-passe continua a mesma.\n"
+ },
+ "es": {
+  "tag": "estrategia en tiempo real",
+  "kicker": "Invitación",
+  "title": "{from} te ha invitado a una partida",
+  "line": "te espera en la partida «{room}» de WebFrontline.",
+  "how": "Entra en el juego con tu cuenta: si la partida sigue abierta entras al momento; si no, lo encontrarás entre los jugadores y podrás retarlo tú.",
+  "btn": "Entrar en batalla",
+  "code": "Código de la partida:",
+  "why": "Recibes este correo porque vinculaste esta dirección a tu cuenta de WebFrontline. Para dejar de recibir los avisos de invitaciones: en el juego, Cuenta → «Correos de invitaciones».",
+  "resetSubject": "WebFrontline: nueva contraseña",
+  "resetText": "Hola {name}:\n\nalguien (esperamos que tú) ha pedido cambiar la contraseña de tu cuenta de WebFrontline.\nPara elegir una nueva, abre este enlace antes de una hora:\n\n{link}\n\nSi no has sido tú, ignora este correo: la contraseña sigue siendo la misma.\n"
+ }
+}

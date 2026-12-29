@@ -257,7 +257,7 @@ screens.auth = mode => {
         btn.disabled = true;
         try {
           const r = await api(mode, { username, password, invite: needInvite ? f.invite.value : '', privacy: reg ? '1' : undefined, avatar: reg ? myAvatar() : undefined, email: reg ? email : undefined });
-          app.user = r.user; app.guest = false; Net.connect(); app.stack = [{ name: 'home' }]; render(); toast('Benvenuto, ' + r.user.username + '!');
+          app.user = r.user; syncLang(); app.guest = false; Net.connect(); app.stack = [{ name: 'home' }]; render(); toast('Benvenuto, ' + r.user.username + '!');
           if (reg) go('avatar', { first: true });
           afterLogin();
         } catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Server non raggiungibile.' : x.message; btn.disabled = false; }
@@ -336,7 +336,7 @@ function forgotDialog(name) {
     <div class="boxed-list" style="text-align:left"><label class="row entry-row"><span class="lbl">Nome utente</span><input class="entry" id="fgName" autocomplete="username" maxlength="20" autocapitalize="off" value="${esc(name || '')}"></label></div><p class="form-error" id="fgErr"></p>`, [
     { label: 'Mandami il link', cls: 'suggested', fn: async dd => {
       const n = $('#fgName').value.trim(); if (!n) return void ($('#fgErr').textContent = 'Scrivi il nome utente.');
-      try { await api('password/forgot', { username: n }); dd.close(); actionsDialog('<h2>Controlla la posta</h2><p>Se l’account esiste e ha un’email collegata, il link è in arrivo: guarda anche nella cartella dello spam.</p><p class="dim small">Se non avevi collegato un’email, la password può reimpostarla solo chi gestisce il sito.</p>', [{ label: 'Ho capito', cls: 'suggested', fn: x => x.close() }]); }
+      try { await api('password/forgot', { username: n, lang: I18n.lang }); dd.close(); actionsDialog('<h2>Controlla la posta</h2><p>Se l’account esiste e ha un’email collegata, il link è in arrivo: guarda anche nella cartella dello spam.</p><p class="dim small">Se non avevi collegato un’email, la password può reimpostarla solo chi gestisce il sito.</p>', [{ label: 'Ho capito', cls: 'suggested', fn: x => x.close() }]); }
       catch (e) { $('#fgErr').textContent = e.message; }
     } },
     { label: 'Annulla', fn: dd => dd.close() },
@@ -776,7 +776,7 @@ screens.room = () => {
       ${mapOptsHTML(r.opts, r.opts, r.opts.speed, !host)}
       <div class="start-row">${host ? '<button class="btn pill suggested" id="rStart">Inizia la partita</button>' : ''}<button class="btn pill" id="rLeave">Esci dalla stanza</button></div>`,
     bind(v) {
-      v.querySelector('#cpLink').onclick = () => { (navigator.share && app.touch ? navigator.share({ title: 'WebFrontline', text: 'Giochiamo a WebFrontline!', url: link }) : navigator.clipboard.writeText(link)).then(() => toast('Link copiato')).catch(() => prompt('Copia il link', link)); };
+      v.querySelector('#cpLink').onclick = () => { (navigator.share && app.touch ? navigator.share({ title: 'WebFrontline', text: I18n.text('Giochiamo a WebFrontline!'), url: link }) : navigator.clipboard.writeText(link)).then(() => toast('Link copiato')).catch(() => prompt('Copia il link', link)); };
       v.querySelectorAll('.prow').forEach(row => {
         const i = +row.dataset.i;
         row.querySelectorAll('[data-f]').forEach(el => el.onchange = () => {
@@ -801,7 +801,7 @@ screens.room = () => {
     },
   };
 };
-const chatLine = c => c.sys ? `<div class="sys">${esc(c.m)}</div>` : `<div><b>${esc(c.from)}:</b>${esc(c.m)}</div>`;
+const chatLine = c => c.sys ? `<div class="sys">${esc(c.m)}</div>` : `<div><b data-raw>${esc(c.from)}:</b><span data-raw>${esc(c.m)}</span></div>`;
 function leaveRoom() { if (app.room) Net.send({ t: 'leave' }); app.room = null; }
 
 Net.on(m => {
@@ -826,7 +826,7 @@ Net.on(m => {
     }
     case 'chat':
       if (app.room) { app.room.chat.push(m); const ch = $('#rChat'); if (ch) { ch.insertAdjacentHTML('beforeend', chatLine(m)); ch.scrollTop = ch.scrollHeight; } }
-      if (app.game) logMsg(m.sys ? m.m : `<span class="who">${esc(m.from)}${m.team ? ' (squadra)' : ''}:</span> ${esc(m.m)}`, !m.sys);
+      if (app.game) logMsg(m.sys ? m.m : `<span class="who"><span data-raw>${esc(m.from)}</span>${m.team ? ' (squadra)' : ''}:</span> <span data-raw>${esc(m.m)}</span>`, !m.sys);
       break;
     case 'gone':
       app.room = null;
@@ -918,7 +918,7 @@ function slotsGet() {
   while (s.length < SLOT_N) s.push(null);
   return s.slice(0, SLOT_N);
 }
-const saveDate = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const saveDate = t => new Date(t).toLocaleString(I18n.locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const playing = () => !!(S && app.game && S.mode === 'local' && !app.game.opt.tutorial && !S.g.over);
 async function snap(s) {
   // oltre ai comandi (servono al replay) si salva la fotografia esatta della partita: al caricamento si riparte
@@ -1021,7 +1021,7 @@ function slotsDialog() {
 }
 screens.replays = () => {
   const reps = store.get('replays');
-  const d = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const d = t => new Date(t).toLocaleString(I18n.locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return {
     title: 'Replay delle partite',
     html: `<div class="group"><div class="group-desc">Le ultime 10 battaglie si registrano da sole; quelle fissate restano. I replay stanno solo su questo dispositivo.</div><div class="boxed-list">
@@ -1083,12 +1083,17 @@ screens.ranking = () => {
     },
   };
 };
+// la lingua dell'account sta anche sul server: le email (inviti, nuova password) arrivano in quella lingua
+function syncLang() { if (app.user && app.user.lang !== I18n.lang) api('profile', { lang: I18n.lang }).then(r => { if (app.user && r.user) app.user.lang = r.user.lang; }).catch(() => {}); }
 screens.settings = () => ({
   title: 'Impostazioni',
   html: `<div class="group"><div class="group-title">Audio</div><div class="boxed-list">
     <div class="row"><div class="row-text">Effetti</div><input type="range" min="0" max="1" step="0.05" data-v="sfx" value="${prefs.sfx}"></div>
     <div class="row"><div class="row-text">Musica</div><input type="range" min="0" max="1" step="0.05" data-v="music" value="${prefs.music}"></div>
     <div class="row"><div class="row-text">Voce degli annunci<div class="row-sub">Usa la sintesi vocale del dispositivo</div></div><input type="range" min="0" max="1" step="0.1" data-v="voice" value="${prefs.voice}"></div>
+  </div></div>
+  <div class="group"><div class="group-title">Lingua</div><div class="boxed-list">
+    <div class="row"><div class="row-text">Lingua del gioco<div class="row-sub">Il cambio ricarica la pagina.</div></div><select class="dropdown small" id="langSel" data-raw>${I18n.LANGS.map(([k, n]) => `<option value="${k}" ${k === I18n.lang ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   </div></div>
   <div class="group"><div class="group-title">Visuale e comandi</div><div class="boxed-list">
     <div class="row"><div class="row-text">Grafica<div class="row-sub">La pixel art è più leggera: provala se il gioco va a scatti. Il cambio ricarica la pagina.</div></div><select class="dropdown small" id="gfxSel"><option value="real" ${prefs.gfx !== 'pixel' ? 'selected' : ''}>Realistica</option><option value="pixel" ${prefs.gfx === 'pixel' ? 'selected' : ''}>Pixel art</option></select></div>
@@ -1100,6 +1105,7 @@ screens.settings = () => ({
   </div></div>
   ${app.user ? '<div class="center"><button class="btn flat destructive-text" id="delAcc">Elimina l\'account</button></div>' : ''}`,
   bind(v) {
+    v.querySelector('#langSel').onchange = e => I18n.set(e.target.value);
     v.querySelector('#gfxSel').onchange = e => { prefs.gfx = e.target.value; savePrefs(); location.reload(); };
     v.querySelectorAll('[data-v]').forEach(el => el.oninput = () => { prefs[el.dataset.v] = +el.value; SFX.setVolume(el.dataset.v, +el.value); savePrefs(); });
     v.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { prefs[el.dataset.f] = el.dataset.f === 'bars' ? el.value : +el.value; savePrefs(); applyPrefs(); });
@@ -1380,12 +1386,12 @@ function updateSide() {
 function updateEco() {
   const p = myPlayer();
   if (!p) { $('#cash').textContent = '—'; return; }
-  $('#cash').textContent = Math.floor(p.credits).toLocaleString('it-IT');
+  $('#cash').textContent = Math.floor(p.credits).toLocaleString(I18n.locale());
   // deposito: i crediti oltre la capienza non si possono incassare, servono i silos
   const full = p.cap > 0 && p.credits >= p.cap, hasRef = (p.cnt.raffineria || 0) > 0;
   $('#store').hidden = !p.cap;
   $('#sfill').style.width = Math.min(100, p.credits / Math.max(1, p.cap) * 100) + '%';
-  $('#stext').textContent = full ? (hasRef ? 'Deposito PIENO: costruisci un silo' : 'Deposito pieno') : `Deposito ${Math.floor(p.credits).toLocaleString('it-IT')} / ${p.cap.toLocaleString('it-IT')}`;
+  $('#stext').textContent = full ? (hasRef ? 'Deposito PIENO: costruisci un silo' : 'Deposito pieno') : `Deposito ${Math.floor(p.credits).toLocaleString(I18n.locale())} / ${p.cap.toLocaleString(I18n.locale())}`;
   $('#store').classList.toggle('full', full && hasRef);
   const sb = document.querySelector('.bb[data-t=silo]'); if (sb) sb.classList.toggle('need', full && hasRef);
   const max = Math.max(p.power, p.drain, 100);
@@ -2040,7 +2046,7 @@ async function boot() {
   startDemo();
   requestAnimationFrame(frame);
   if (!IS_FILE) {
-    try { app.config = await api('config'); app.server = true; Net.fast = app.config.rt; const me = await api('me'); app.user = me.user; } catch (e) { app.server = false; }
+    try { app.config = await api('config'); app.server = true; Net.fast = app.config.rt; const me = await api('me'); app.user = me.user; syncLang(); } catch (e) { app.server = false; }
     // link d'invito alla registrazione: ?invito=ABCD-EFGH
     const inv = new URLSearchParams(location.search).get('invito');
     if (inv) { app.inviteCode = inv.toUpperCase().slice(0, 9); history.replaceState(null, '', location.pathname); }

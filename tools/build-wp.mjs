@@ -15,6 +15,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'game'), { recursive: true });
 for (const f of ['webfrontline.php', 'sync.php', 'rt.php', 'uninstall.php']) copyto(path.join(root, 'wordpress', f), path.join(out, f));
 for (const f of ['index.html', 'manifest.webmanifest', 'sw.js']) copyto(path.join(root, f), path.join(out, 'game', f));
+copyto(path.join(root, 'i18n', 'mail.json'), path.join(out, 'mail-text.json'));   // testi delle email (letti da sync.php)
 for (const d of ['js', 'css', 'img']) {
   for (const f of fs.readdirSync(path.join(root, d)).sort()) {
     const p = path.join(root, d, f);

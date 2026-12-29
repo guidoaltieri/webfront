@@ -113,10 +113,11 @@ const SFX = (() => {
   function pickVoice() {
     if (!('speechSynthesis' in window)) return null;
     const vs = speechSynthesis.getVoices();
-    return vs.find(v => /^it/i.test(v.lang) && /female|donna|alice|elsa|federica/i.test(v.name)) || vs.find(v => /^it/i.test(v.lang)) || null;
+    const L = I18n.lang, of = v => v.lang.slice(0, 2).toLowerCase() === L;
+    return vs.find(v => of(v) && /female|donna|alice|elsa|federica|samantha|joana|monica|mónica/i.test(v.name)) || vs.find(of) || null;
   }
   function say(key, extra) {
-    const txt = extra || SAY[key] || key;
+    const txt = I18n.text(extra || SAY[key] || key);
     const now = performance.now();
     if (now - (sayLast.get(txt) || -1e9) < 4000) return;
     sayLast.set(txt, now);
@@ -126,7 +127,7 @@ const SFX = (() => {
       if (!voice) voice = pickVoice();
       if (speechSynthesis.pending || speechSynthesis.speaking) { if (key !== 'baseAttack' && key !== 'nukeLaunch') return; speechSynthesis.cancel(); }
       const u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'it-IT'; if (voice) u.voice = voice; u.rate = 1.08; u.pitch = 0.9; u.volume = vol.voice;
+      u.lang = I18n.locale(); if (voice) u.voice = voice; u.rate = 1.08; u.pitch = 0.9; u.volume = vol.voice;
       setTimeout(() => speechSynthesis.speak(u), 90);
     } catch (e) { /* ignora */ }
   }

@@ -196,6 +196,22 @@ minuti nel browser senza errori, telefono in orizzontale.
   sparisce (la partita riparte in circa 6 s e un altro diventa centro), un giocatore senza WebRTC (si resta sul server).
   **Non provato**: il ponte Cloudflare vero (da qui non è raggiungibile) e due telefoni su reti diverse.
 
+- **Lingue: italiano, inglese, portoghese e spagnolo** (plugin 1.4.0), con lo stesso sistema di WebSoccer. Il gioco
+  resta scritto in italiano: `js/i18n.js` (`I18n`, caricato per primo) traduce testi e attributi mentre compaiono
+  (MutationObserver) con il dizionario `js/lang-<xx>.js`, generato da `node tools/i18n.mjs` a partire da
+  `i18n/<xx>.json` («testo italiano → traduzione», segnaposto `{0}`…). `i18n/source.json` = i testi estratti (1.155);
+  `--mancanti xx` elenca quelli da tradurre. Le frasi composte a pezzi nel codice hanno modelli a parte nei dizionari
+  («Partita di {0}», «{0} di Concordia»…): dopo aver aggiunto testi, rifare il giro con `wf.i18nDebug` in localStorage
+  e `I18n.missing()`. Scelta: Preferenze → Lingua (`wf.lang`; la prima volta dalla lingua del browser, altrimenti
+  inglese); il cambio ricarica la pagina. Scritte disegnate sul campo e voce degli annunci con `I18n.text`, date con
+  `I18n.locale()`. Testi scritti dai giocatori (chat, nomi) marcati `data-raw` per non tradurli.
+  **Email nella lingua di chi le riceve**: testi in `i18n/mail.json` (letti da `server.js` e, come `mail-text.json`,
+  dal plugin); la lingua dell'account sta sul server (`u.lang` / user meta `webfrontline_lang`, mandata con
+  `api/profile {lang}`); `api/password/forgot` accetta `lang`.
+  Provato: giro di tutte le schermate e di una schermaglia nelle tre lingue su computer e telefono (nessun testo
+  rimasto in italiano tra quelli visitati), email in pt/es/en, prove generali con il gioco in inglese.
+  **Non verificato da un madrelingua**; la pagina delle impostazioni in WordPress resta in italiano.
+
 ## Da fare / idee
 - La CPU non costruisce navi né mezzi da sbarco (le usa solo l'umano).
 - Campagna a missioni, editor di mappe, comandi da gamepad.

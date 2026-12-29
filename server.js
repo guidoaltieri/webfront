@@ -131,7 +131,7 @@ const USER_RE = /^[A-Za-z0-9_.-]{3,20}$/;
 const AV_RE = /^[a-z0-9_-]{1,20}$/;
 const userOut = u => ({ id: u.id, username: u.username, avatar: u.avatar || null, rank: !u.rankHidden, online: !u.hideOnline, mail: !u.mailOff, stats: u.stats || null });
 // solo per il proprio profilo: anche l'email (inviti e recupero della password)
-const meOut = u => ({ ...userOut(u), email: u.email || '' });
+const meOut = u => ({ ...userOut(u), email: u.email || '', lang: u.lang || '' });
 
 /* ---------- email (inviti e recupero della password): client SMTP minimo con i soli moduli standard ---------- */
 function sendMail(to, subject, text, html) {
@@ -180,31 +180,32 @@ function sendMail(to, subject, text, html) {
 
 /* ---------- email degli inviti: stesso testo e stessa grafica nel plugin (wcq_invite_mail) ---------- */
 const escH = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function inviteMail(from, room, code) {
+// testi delle email nelle lingue del gioco (i18n/mail.json, lo stesso file che usa il plugin): ognuno riceve nella sua
+const MAIL_TX = JSON.parse(fs.readFileSync(path.join(__dirname, 'i18n', 'mail.json'), 'utf8'));
+const LANGS = Object.keys(MAIL_TX);
+const mailTx = (lang, k, v = {}) => String((MAIL_TX[lang] || MAIL_TX.it)[k] || MAIL_TX.it[k]).replace(/\{(\w+)\}/g, (_, n) => (v[n] == null ? '' : v[n]));
+function inviteMail(from, room, code, lang) {
   const base = PUBLIC_URL.replace(/\/?$/, '/');
   const link = base + '?partita=' + code;
-  const title = `${from} ti ha invitato a una partita`;
-  const line = `ti aspetta nella partita «${room}» su WebFrontline.`;
-  const how = 'Entra nel gioco con il tuo account: se la partita è ancora aperta ci entri subito, altrimenti lo trovi tra i giocatori e puoi sfidarlo tu.';
-  const btn = 'Entra in battaglia';
-  const why = 'Ricevi questa email perché hai collegato questo indirizzo al tuo account WebFrontline. Per non ricevere più gli avvisi degli inviti: nel gioco, Account → «Email per gli inviti».';
+  const tx = (k, v) => mailTx(lang, k, v);
+  const title = tx('title', { from }), line = tx('line', { room }), how = tx('how'), btn = tx('btn'), why = tx('why');
   const text = `${title}\n\n${from} ${line}\n${how}\n\n${link}\n\n--\n${why}\n`;
   const font = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-  const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escH(title)}</title></head>
+  const html = `<!DOCTYPE html><html lang="${LANGS.includes(lang) ? lang : 'it'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escH(title)}</title></head>
 <body style="margin:0;padding:0;background:#e6e9ee">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6e9ee"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.12)">
 <tr><td align="center" bgcolor="#1f2a3a" style="padding:34px 20px 28px;background:#1f2a3a;background-image:repeating-linear-gradient(135deg,#223046 0,#223046 26px,#1c2636 26px,#1c2636 52px);border-bottom:4px solid #e84a32">
 <img src="${escH(base)}img/icon-192.png" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px;margin:0 auto 14px;image-rendering:pixelated">
 <div style="font-family:'Courier New',Courier,monospace;font-size:30px;line-height:34px;font-weight:bold;letter-spacing:4px;text-shadow:3px 3px 0 #0d131c"><span style="color:#5b8fe8">WEB</span><span style="color:#e84a32">FRONTLINE</span></div>
-<div style="${font};font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale</div></td></tr>
+<div style="${font};font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">${escH(tx('tag'))}</div></td></tr>
 <tr><td align="center" style="padding:30px 28px 8px;${font};color:#1e1e22">
-<div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; Invito</div>
+<div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; ${escH(tx('kicker'))}</div>
 <h1 style="margin:10px 0 12px;font-size:23px;line-height:30px;font-weight:800;color:#1e1e22">${escH(title)}</h1>
 <p style="margin:0 0 6px;font-size:16px;line-height:24px;color:#3d3d44"><b>${escH(from)}</b> ${escH(line)}</p>
 <p style="margin:0;font-size:15px;line-height:23px;color:#6b6b73">${escH(how)}</p></td></tr>
 <tr><td align="center" style="padding:22px 28px 8px"><a href="${escH(link)}" style="display:inline-block;background:#3a6ac0;color:#ffffff;${font};font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;padding:14px 34px;border-radius:999px">${escH(btn)} &rarr;</a></td></tr>
-<tr><td align="center" style="padding:6px 28px 28px;${font};font-size:13px;line-height:20px;color:#6b6b73">Codice della partita: <b style="font-family:'Courier New',Courier,monospace;font-size:15px;letter-spacing:2px;color:#1e1e22">${escH(code)}</b></td></tr>
+<tr><td align="center" style="padding:6px 28px 28px;${font};font-size:13px;line-height:20px;color:#6b6b73">${escH(tx('code'))} <b style="font-family:'Courier New',Courier,monospace;font-size:15px;letter-spacing:2px;color:#1e1e22">${escH(code)}</b></td></tr>
 <tr><td align="center" style="padding:16px 28px 22px;background:#f5f6f8;border-top:1px solid #e1e4e9;${font};font-size:12px;line-height:18px;color:#8a8a92">${escH(why)}</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject: 'WebFrontline: ' + title, text, html };
@@ -220,7 +221,7 @@ function notifyInvite(from, to, room, code) {
   const k = 'ch:' + from.id + '>' + to.id;
   if (mailCount(k, 3600e3) || mailCount('to:' + to.id, 86400e3) >= 6 || mailCount('from:' + from.id, 3600e3) >= 30) return false;
   mailMark(k); mailMark('to:' + to.id); mailMark('from:' + from.id);
-  const m = inviteMail(from.username, room, code);
+  const m = inviteMail(from.username, room, code, to.lang);
   sendMail(to.email, m.subject, m.text, m.html).catch(e => console.error('Email non inviata:', e.message));
   return true;
 }
@@ -302,7 +303,8 @@ async function api(req, res, url) {
         u.reset = { hash: tokenKey(token), exp: Date.now() + 3600e3 };
         saveUsers();
         const link = PUBLIC_URL.replace(/\/?$/, '/') + '?reset=' + token;
-        sendMail(u.email, 'WebFrontline: nuova password', `Ciao ${u.username},\n\nqualcuno (speriamo tu) ha chiesto di cambiare la password del tuo account WebFrontline.\nPer sceglierne una nuova apri questo link entro un'ora:\n\n${link}\n\nSe non sei stato tu, ignora questa email: la password resta quella di prima.\n`)
+        const lang = LANGS.includes(b.lang) ? b.lang : u.lang;   // lingua della pagina da cui si chiede, altrimenti quella dell'account
+        sendMail(u.email, mailTx(lang, 'resetSubject'), mailTx(lang, 'resetText', { name: u.username, link }))
           .catch(e => console.error('Email non inviata:', e.message));
       }
       return send(res, 200, { ok: true });
@@ -373,6 +375,7 @@ async function api(req, res, url) {
       if (typeof b.rank === 'boolean') u.rankHidden = !b.rank;
       if (typeof b.online === 'boolean') u.hideOnline = !b.online;
       if (typeof b.mail === 'boolean') u.mailOff = !b.mail;
+      if (typeof b.lang === 'string' && LANGS.includes(b.lang)) u.lang = b.lang;
       saveUsers();
       return send(res, 200, { user: meOut(u) });
     }

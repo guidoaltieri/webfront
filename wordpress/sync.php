@@ -41,32 +41,38 @@ function wcq_umeta_set($id, $k, $v) {
     wp_cache_delete($id, 'user_meta');
 }
 /* ---------- email degli inviti: stesso testo e stessa grafica del server Node (inviteMail) ---------- */
-function wcq_invite_mail($from, $room, $code, $base) {
+// testi delle email nelle lingue del gioco: mail-text.json è la copia di i18n/mail.json fatta da tools/build-wp
+function wcq_mail_all() { static $t = null; if ($t === null) { $t = json_decode((string) @file_get_contents(__DIR__ . '/mail-text.json'), true); if (!is_array($t) || empty($t['it'])) $t = ['it' => []]; } return $t; }
+function wcq_lang_ok($l) { return is_string($l) && $l !== '' && isset(wcq_mail_all()[$l]); }
+function wcq_mail_tx($lang, $k, $v = []) {
+    $all = wcq_mail_all(); $t = isset($all[$lang][$k]) ? $all[$lang][$k] : (isset($all['it'][$k]) ? $all['it'][$k] : '');
+    foreach ($v as $n => $x) $t = str_replace('{' . $n . '}', (string) $x, $t);
+    return $t;
+}
+function wcq_invite_mail($from, $room, $code, $base, $lang = 'it') {
     $link = $base . (strpos($base, '?') === false ? '?' : '&') . 'partita=' . $code;
     $icon = rtrim($base, '/') . '/img/icon-192.png';
-    $title = "$from ti ha invitato a una partita";
-    $line = "ti aspetta nella partita «{$room}» su WebFrontline.";
-    $how = 'Entra nel gioco con il tuo account: se la partita è ancora aperta ci entri subito, altrimenti lo trovi tra i giocatori e puoi sfidarlo tu.';
-    $btn = 'Entra in battaglia';
-    $why = 'Ricevi questa email perché hai collegato questo indirizzo al tuo account WebFrontline. Per non ricevere più gli avvisi degli inviti: nel gioco, Account → «Email per gli inviti».';
+    if (!wcq_lang_ok($lang)) $lang = 'it';
+    $title = wcq_mail_tx($lang, 'title', ['from' => $from]); $line = wcq_mail_tx($lang, 'line', ['room' => $room]);
+    $how = wcq_mail_tx($lang, 'how'); $btn = wcq_mail_tx($lang, 'btn'); $why = wcq_mail_tx($lang, 'why');
     $text = "$title\n\n$from $line\n$how\n\n$link\n\n--\n$why\n";
     $e = function ($x) { return htmlspecialchars((string) $x, ENT_QUOTES, 'UTF-8'); };
     $font = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-    $html = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $e($title) . '</title></head>
+    $html = '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $e($title) . '</title></head>
 <body style="margin:0;padding:0;background:#e6e9ee">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6e9ee"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.12)">
 <tr><td align="center" bgcolor="#1f2a3a" style="padding:34px 20px 28px;background:#1f2a3a;background-image:repeating-linear-gradient(135deg,#223046 0,#223046 26px,#1c2636 26px,#1c2636 52px);border-bottom:4px solid #e84a32">
 <img src="' . $e($icon) . '" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px;margin:0 auto 14px;image-rendering:pixelated">
 <div style="font-family:\'Courier New\',Courier,monospace;font-size:30px;line-height:34px;font-weight:bold;letter-spacing:4px;text-shadow:3px 3px 0 #0d131c"><span style="color:#5b8fe8">WEB</span><span style="color:#e84a32">FRONTLINE</span></div>
-<div style="' . $font . ';font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">strategia in tempo reale</div></td></tr>
+<div style="' . $font . ';font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;color:#c3cede;margin-top:8px">' . $e(wcq_mail_tx($lang, 'tag')) . '</div></td></tr>
 <tr><td align="center" style="padding:30px 28px 8px;' . $font . ';color:#1e1e22">
-<div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; Invito</div>
+<div style="font-size:13px;line-height:18px;letter-spacing:1.5px;text-transform:uppercase;color:#c0392b;font-weight:bold">&#9876; ' . $e(wcq_mail_tx($lang, 'kicker')) . '</div>
 <h1 style="margin:10px 0 12px;font-size:23px;line-height:30px;font-weight:800;color:#1e1e22">' . $e($title) . '</h1>
 <p style="margin:0 0 6px;font-size:16px;line-height:24px;color:#3d3d44"><b>' . $e($from) . '</b> ' . $e($line) . '</p>
 <p style="margin:0;font-size:15px;line-height:23px;color:#6b6b73">' . $e($how) . '</p></td></tr>
 <tr><td align="center" style="padding:22px 28px 8px"><a href="' . $e($link) . '" style="display:inline-block;background:#3a6ac0;color:#ffffff;' . $font . ';font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;padding:14px 34px;border-radius:999px">' . $e($btn) . ' &rarr;</a></td></tr>
-<tr><td align="center" style="padding:6px 28px 28px;' . $font . ';font-size:13px;line-height:20px;color:#6b6b73">Codice della partita: <b style="font-family:\'Courier New\',Courier,monospace;font-size:15px;letter-spacing:2px;color:#1e1e22">' . $e($code) . '</b></td></tr>
+<tr><td align="center" style="padding:6px 28px 28px;' . $font . ';font-size:13px;line-height:20px;color:#6b6b73">' . $e(wcq_mail_tx($lang, 'code')) . ' <b style="font-family:\'Courier New\',Courier,monospace;font-size:15px;letter-spacing:2px;color:#1e1e22">' . $e($code) . '</b></td></tr>
 <tr><td align="center" style="padding:16px 28px 22px;background:#f5f6f8;border-top:1px solid #e1e4e9;' . $font . ';font-size:12px;line-height:18px;color:#8a8a92">' . $e($why) . '</td></tr>
 </table></td></tr></table></body></html>';
     return ['subject' => 'WebFrontline: ' . $title, 'text' => $text, 'html' => $html];

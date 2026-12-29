@@ -1,0 +1,7243 @@
+[
+ {
+  "s": "Indietro",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Menù (Esc)",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Barra laterale",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Energia: prodotta / consumata",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Deposito: crediti che puoi tenere. Si allarga con i silos.",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Vendi (V)",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Ripara (R)",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Scrivi un messaggio…",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Radar non attivo",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "A tutti",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "Alla squadra",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "In attesa…",
+  "at": [
+   "index.html"
+  ]
+ },
+ {
+  "s": "torretta",
+  "at": [
+   "js/ai.js:16",
+   "js/ai.js:16",
+   "js/ai.js:16"
+  ]
+ },
+ {
+  "s": "centrale",
+  "at": [
+   "js/ai.js:21",
+   "js/ai.js:21",
+   "js/ai.js:22"
+  ]
+ },
+ {
+  "s": "raffineria",
+  "at": [
+   "js/ai.js:21",
+   "js/ai.js:21",
+   "js/ai.js:22"
+  ]
+ },
+ {
+  "s": "caserma",
+  "at": [
+   "js/ai.js:21",
+   "js/data.js:78",
+   "js/data.js:80"
+  ]
+ },
+ {
+  "s": "officina",
+  "at": [
+   "js/ai.js:21",
+   "js/ai.js:23",
+   "js/data.js:97"
+  ]
+ },
+ {
+  "s": "riparazioni",
+  "at": [
+   "js/ai.js:22",
+   "js/data.js:97",
+   "js/data.js:109"
+  ]
+ },
+ {
+  "s": "tecnologico",
+  "at": [
+   "js/ai.js:22",
+   "js/data.js:88",
+   "js/data.js:113"
+  ]
+ },
+ {
+  "s": "eliporto",
+  "at": [
+   "js/ai.js:23",
+   "js/ai.js:23",
+   "js/data.js:120"
+  ]
+ },
+ {
+  "s": "aeroporto",
+  "at": [
+   "js/ai.js:23",
+   "js/ai.js:23",
+   "js/data.js:122"
+  ]
+ },
+ {
+  "s": "portale",
+  "at": [
+   "js/ai.js:24",
+   "js/data.js:212"
+  ]
+ },
+ {
+  "s": "stasi",
+  "at": [
+   "js/ai.js:24",
+   "js/data.js:212"
+  ]
+ },
+ {
+  "s": "silo",
+  "at": [
+   "js/ai.js:25",
+   "js/ai.js:102",
+   "js/ai.js:102"
+  ]
+ },
+ {
+  "s": "cantiere",
+  "at": [
+   "js/ai.js:48",
+   "js/ai.js:118",
+   "js/data.js:97"
+  ]
+ },
+ {
+  "s": "move",
+  "at": [
+   "js/ai.js:59",
+   "js/ai.js:194",
+   "js/ai.js:200"
+  ]
+ },
+ {
+  "s": "place",
+  "at": [
+   "js/ai.js:148",
+   "js/engine.js:208",
+   "js/engine.js:214"
+  ]
+ },
+ {
+  "s": "raccoglitore",
+  "at": [
+   "js/ai.js:165",
+   "js/ai.js:165",
+   "js/ai.js:166"
+  ]
+ },
+ {
+  "s": "geniere",
+  "at": [
+   "js/ai.js:175",
+   "js/data.js:214",
+   "js/engine.js:54"
+  ]
+ },
+ {
+  "s": "falco",
+  "at": [
+   "js/ai.js:182",
+   "js/data.js:216",
+   "js/render.js:869"
+  ]
+ },
+ {
+  "s": "corvo",
+  "at": [
+   "js/ai.js:182",
+   "js/data.js:216",
+   "js/render.js:882"
+  ]
+ },
+ {
+  "s": "amove",
+  "at": [
+   "js/ai.js:195",
+   "js/ai.js:211",
+   "js/ai.js:223"
+  ]
+ },
+ {
+  "s": "nuke",
+  "at": [
+   "js/ai.js:255",
+   "js/data.js:168",
+   "js/engine.js:344"
+  ]
+ },
+ {
+  "s": "concordia",
+  "at": [
+   "js/avatars.js:7",
+   "js/avatars.js:56"
+  ]
+ },
+ {
+  "s": "dominio",
+  "at": [
+   "js/avatars.js:8",
+   "js/avatars.js:56"
+  ]
+ },
+ {
+  "s": "mercenari",
+  "at": [
+   "js/avatars.js:9",
+   "js/avatars.js:56"
+  ]
+ },
+ {
+  "s": "Elmetto",
+  "at": [
+   "js/avatars.js:12"
+  ]
+ },
+ {
+  "s": "Basco",
+  "at": [
+   "js/avatars.js:12"
+  ]
+ },
+ {
+  "s": "Ufficiale",
+  "at": [
+   "js/avatars.js:12"
+  ]
+ },
+ {
+  "s": "Carrista",
+  "at": [
+   "js/avatars.js:12"
+  ]
+ },
+ {
+  "s": "Pilota",
+  "at": [
+   "js/avatars.js:12"
+  ]
+ },
+ {
+  "s": "Incursore",
+  "at": [
+   "js/avatars.js:12",
+   "js/data.js:88"
+  ]
+ },
+ {
+  "s": "di Concordia",
+  "at": [
+   "js/avatars.js:13"
+  ]
+ },
+ {
+  "s": "del Dominio",
+  "at": [
+   "js/avatars.js:13"
+  ]
+ },
+ {
+  "s": "mercenario",
+  "at": [
+   "js/avatars.js:13"
+  ]
+ },
+ {
+  "s": "Stella",
+  "at": [
+   "js/avatars.js:32"
+  ]
+ },
+ {
+  "s": "Scudo",
+  "at": [
+   "js/avatars.js:33"
+  ]
+ },
+ {
+  "s": "Fulmine",
+  "at": [
+   "js/avatars.js:34"
+  ]
+ },
+ {
+  "s": "Ingranaggio",
+  "at": [
+   "js/avatars.js:35"
+  ]
+ },
+ {
+  "s": "Razzo",
+  "at": [
+   "js/avatars.js:36"
+  ]
+ },
+ {
+  "s": "Aquila",
+  "at": [
+   "js/avatars.js:37"
+  ]
+ },
+ {
+  "s": "insegne",
+  "at": [
+   "js/avatars.js:46",
+   "js/avatars.js:56"
+  ]
+ },
+ {
+  "s": "Concordia",
+  "at": [
+   "js/avatars.js:56",
+   "js/data.js:8",
+   "js/ui.js:471"
+  ]
+ },
+ {
+  "s": "Dominio",
+  "at": [
+   "js/avatars.js:56",
+   "js/data.js:9",
+   "js/ui.js:471"
+  ]
+ },
+ {
+  "s": "Mercenari",
+  "at": [
+   "js/avatars.js:56"
+  ]
+ },
+ {
+  "s": "Insegne",
+  "at": [
+   "js/avatars.js:56"
+  ]
+ },
+ {
+  "s": "Tecnologia, mobilità, precisione",
+  "at": [
+   "js/data.js:8"
+  ]
+ },
+ {
+  "s": "Acciaio, potenza di fuoco, superarmi",
+  "at": [
+   "js/data.js:9"
+  ]
+ },
+ {
+  "s": "Blu",
+  "at": [
+   "js/data.js:13"
+  ]
+ },
+ {
+  "s": "rosso",
+  "at": [
+   "js/data.js:14"
+  ]
+ },
+ {
+  "s": "Rosso",
+  "at": [
+   "js/data.js:14"
+  ]
+ },
+ {
+  "s": "verde",
+  "at": [
+   "js/data.js:15",
+   "js/ui.js:676"
+  ]
+ },
+ {
+  "s": "Verde",
+  "at": [
+   "js/data.js:15"
+  ]
+ },
+ {
+  "s": "giallo",
+  "at": [
+   "js/data.js:16"
+  ]
+ },
+ {
+  "s": "Giallo",
+  "at": [
+   "js/data.js:16"
+  ]
+ },
+ {
+  "s": "arancio",
+  "at": [
+   "js/data.js:17"
+  ]
+ },
+ {
+  "s": "Arancio",
+  "at": [
+   "js/data.js:17"
+  ]
+ },
+ {
+  "s": "viola",
+  "at": [
+   "js/data.js:18"
+  ]
+ },
+ {
+  "s": "Viola",
+  "at": [
+   "js/data.js:18"
+  ]
+ },
+ {
+  "s": "azzurro",
+  "at": [
+   "js/data.js:19"
+  ]
+ },
+ {
+  "s": "Azzurro",
+  "at": [
+   "js/data.js:19"
+  ]
+ },
+ {
+  "s": "rosa",
+  "at": [
+   "js/data.js:20"
+  ]
+ },
+ {
+  "s": "Rosa",
+  "at": [
+   "js/data.js:20"
+  ]
+ },
+ {
+  "s": "rifle",
+  "at": [
+   "js/data.js:44",
+   "js/data.js:52",
+   "js/sound.js:54"
+  ]
+ },
+ {
+  "s": "fire",
+  "at": [
+   "js/data.js:48",
+   "js/data.js:64",
+   "js/engine.js:168"
+  ]
+ },
+ {
+  "s": "flame",
+  "at": [
+   "js/data.js:48",
+   "js/data.js:48",
+   "js/data.js:64"
+  ]
+ },
+ {
+  "s": "bite",
+  "at": [
+   "js/data.js:49",
+   "js/data.js:49",
+   "js/engine.js:668"
+  ]
+ },
+ {
+  "s": "missile",
+  "at": [
+   "js/data.js:59",
+   "js/engine.js:690",
+   "js/engine.js:693"
+  ]
+ },
+ {
+  "s": "Fante",
+  "at": [
+   "js/data.js:78"
+  ]
+ },
+ {
+  "s": "fucile",
+  "at": [
+   "js/data.js:78"
+  ]
+ },
+ {
+  "s": "Fanteria di base, economica. Efficace contro altra fanteria.",
+  "at": [
+   "js/data.js:79"
+  ]
+ },
+ {
+  "s": "Razziere",
+  "at": [
+   "js/data.js:80"
+  ]
+ },
+ {
+  "s": "razzo",
+  "at": [
+   "js/data.js:80"
+  ]
+ },
+ {
+  "s": "Lanciarazzi: buono contro mezzi corazzati e aerei.",
+  "at": [
+   "js/data.js:81"
+  ]
+ },
+ {
+  "s": "Geniere",
+  "at": [
+   "js/data.js:82"
+  ]
+ },
+ {
+  "s": "Cattura gli edifici nemici e neutrali, ripara i propri entrando.",
+  "at": [
+   "js/data.js:83"
+  ]
+ },
+ {
+  "s": "Medico",
+  "at": [
+   "js/data.js:84"
+  ]
+ },
+ {
+  "s": "cura",
+  "at": [
+   "js/data.js:84",
+   "js/engine.js:886"
+  ]
+ },
+ {
+  "s": "Cura la fanteria amica vicina.",
+  "at": [
+   "js/data.js:85"
+  ]
+ },
+ {
+  "s": "Infiltrato",
+  "at": [
+   "js/data.js:86"
+  ]
+ },
+ {
+  "s": "Travestito: il nemico non gli spara. Entrando in una raffineria ruba metà dei crediti, negli altri edifici spia le basi nemiche.",
+  "at": [
+   "js/data.js:87"
+  ]
+ },
+ {
+  "s": "cecchino",
+  "at": [
+   "js/data.js:88"
+  ]
+ },
+ {
+  "s": "Eroe: elimina la fanteria da lontano e fa saltare gli edifici con una carica. Uno solo per volta.",
+  "at": [
+   "js/data.js:89"
+  ]
+ },
+ {
+  "s": "Cane da guardia",
+  "at": [
+   "js/data.js:90"
+  ]
+ },
+ {
+  "s": "morso",
+  "at": [
+   "js/data.js:90"
+  ]
+ },
+ {
+  "s": "Velocissimo, elimina la fanteria con un balzo e scopre gli infiltrati.",
+  "at": [
+   "js/data.js:91"
+  ]
+ },
+ {
+  "s": "Lanciafiamme",
+  "at": [
+   "js/data.js:92"
+  ]
+ },
+ {
+  "s": "fiamma",
+  "at": [
+   "js/data.js:92"
+  ]
+ },
+ {
+  "s": "Brucia fanteria ed edifici a distanza ravvicinata.",
+  "at": [
+   "js/data.js:93"
+  ]
+ },
+ {
+  "s": "Raccoglitore",
+  "at": [
+   "js/data.js:95"
+  ]
+ },
+ {
+  "s": "Raccoglie minerale e cristalli e li porta alla raffineria.",
+  "at": [
+   "js/data.js:96"
+  ]
+ },
+ {
+  "s": "Mezzo da cantiere",
+  "at": [
+   "js/data.js:97"
+  ]
+ },
+ {
+  "s": "Si apre in un cantiere: serve per costruire una nuova base.",
+  "at": [
+   "js/data.js:98"
+  ]
+ },
+ {
+  "s": "Esploratore",
+  "at": [
+   "js/data.js:99"
+  ]
+ },
+ {
+  "s": "Veloce mezzo da ricognizione con mitragliatrice.",
+  "at": [
+   "js/data.js:100"
+  ]
+ },
+ {
+  "s": "Carro leggero",
+  "at": [
+   "js/data.js:101",
+   "js/ui.js:1957"
+  ]
+ },
+ {
+  "s": "Carro agile ed economico.",
+  "at": [
+   "js/data.js:102"
+  ]
+ },
+ {
+  "s": "Carro medio",
+  "at": [
+   "js/data.js:103"
+  ]
+ },
+ {
+  "s": "Il carro armato principale della Concordia.",
+  "at": [
+   "js/data.js:104"
+  ]
+ },
+ {
+  "s": "Artiglieria",
+  "at": [
+   "js/data.js:105"
+  ]
+ },
+ {
+  "s": "obice",
+  "at": [
+   "js/data.js:105"
+  ]
+ },
+ {
+  "s": "Tiro curvo a lunga gittata. Fragile.",
+  "at": [
+   "js/data.js:106"
+  ]
+ },
+ {
+  "s": "Blindato",
+  "at": [
+   "js/data.js:107"
+  ]
+ },
+ {
+  "s": "mitra",
+  "at": [
+   "js/data.js:107",
+   "js/data.js:175"
+  ]
+ },
+ {
+  "s": "Trasporta 5 soldati. Premi D per farli scendere.",
+  "at": [
+   "js/data.js:108"
+  ]
+ },
+ {
+  "s": "Posamine",
+  "at": [
+   "js/data.js:109"
+  ]
+ },
+ {
+  "s": "Posa mine anticarro invisibili al nemico (D). Si ricarica alle riparazioni.",
+  "at": [
+   "js/data.js:110"
+  ]
+ },
+ {
+  "s": "Carro pesante",
+  "at": [
+   "js/data.js:111"
+  ]
+ },
+ {
+  "s": "Doppio cannone e corazza spessa.",
+  "at": [
+   "js/data.js:112"
+  ]
+ },
+ {
+  "s": "Colosso",
+  "at": [
+   "js/data.js:113"
+  ]
+ },
+ {
+  "s": "Carro gigante con due cannoni e missili contraerei. Si ripara da solo fino a metà.",
+  "at": [
+   "js/data.js:114"
+  ]
+ },
+ {
+  "s": "Lanciamissili",
+  "at": [
+   "js/data.js:115"
+  ]
+ },
+ {
+  "s": "Un grande missile a lunghissima gittata, lento a ricaricare.",
+  "at": [
+   "js/data.js:116"
+  ]
+ },
+ {
+  "s": "Contraerea mobile",
+  "at": [
+   "js/data.js:117"
+  ]
+ },
+ {
+  "s": "Cannoni a tiro rapido contro gli aerei.",
+  "at": [
+   "js/data.js:118"
+  ]
+ },
+ {
+  "s": "Falco",
+  "at": [
+   "js/data.js:120"
+  ]
+ },
+ {
+  "s": "heli",
+  "at": [
+   "js/data.js:120",
+   "js/data.js:160",
+   "js/engine.js:69"
+  ]
+ },
+ {
+  "s": "hellfire",
+  "at": [
+   "js/data.js:120"
+  ]
+ },
+ {
+  "s": "Elicottero d'attacco con 6 missili. Torna all'eliporto per ricaricare.",
+  "at": [
+   "js/data.js:121"
+  ]
+ },
+ {
+  "s": "Corvo",
+  "at": [
+   "js/data.js:122"
+  ]
+ },
+ {
+  "s": "bombe",
+  "at": [
+   "js/data.js:122"
+  ]
+ },
+ {
+  "s": "Cacciabombardiere: tre bombe pesanti, poi torna all'aeroporto.",
+  "at": [
+   "js/data.js:123"
+  ]
+ },
+ {
+  "s": "Motovedetta",
+  "at": [
+   "js/data.js:125"
+  ]
+ },
+ {
+  "s": "cariche",
+  "at": [
+   "js/data.js:125"
+  ]
+ },
+ {
+  "s": "Nave veloce: cannone e bombe di profondità contro i sottomarini.",
+  "at": [
+   "js/data.js:126"
+  ]
+ },
+ {
+  "s": "Incrociatore",
+  "at": [
+   "js/data.js:127"
+  ]
+ },
+ {
+  "s": "Bombarda la costa da lontanissimo. Non vede i sottomarini.",
+  "at": [
+   "js/data.js:128"
+  ]
+ },
+ {
+  "s": "Sottomarino",
+  "at": [
+   "js/data.js:129"
+  ]
+ },
+ {
+  "s": "siluro",
+  "at": [
+   "js/data.js:129"
+  ]
+ },
+ {
+  "s": "Invisibile quando è immerso. Siluri devastanti contro le navi.",
+  "at": [
+   "js/data.js:130"
+  ]
+ },
+ {
+  "s": "Mezzo da sbarco",
+  "at": [
+   "js/data.js:131"
+  ]
+ },
+ {
+  "s": "Trasporta 5 unità di terra. Accostalo alla riva e premi D.",
+  "at": [
+   "js/data.js:132"
+  ]
+ },
+ {
+  "s": "Cantiere",
+  "at": [
+   "js/data.js:140"
+  ]
+ },
+ {
+  "s": "Il cuore della base: costruisce gli altri edifici.",
+  "at": [
+   "js/data.js:141"
+  ]
+ },
+ {
+  "s": "Centrale elettrica",
+  "at": [
+   "js/data.js:142",
+   "js/ui.js:1942",
+   "js/ui.js:1961"
+  ]
+ },
+ {
+  "s": "Produce 100 di energia.",
+  "at": [
+   "js/data.js:143"
+  ]
+ },
+ {
+  "s": "Centrale avanzata",
+  "at": [
+   "js/data.js:144"
+  ]
+ },
+ {
+  "s": "Produce 200 di energia.",
+  "at": [
+   "js/data.js:145"
+  ]
+ },
+ {
+  "s": "Raffineria",
+  "at": [
+   "js/data.js:146",
+   "js/ui.js:1946"
+  ]
+ },
+ {
+  "s": "Trasforma il minerale in crediti e ne tiene in deposito 2000. Arriva con un raccoglitore.",
+  "at": [
+   "js/data.js:147"
+  ]
+ },
+ {
+  "s": "Silo",
+  "at": [
+   "js/data.js:148",
+   "js/ui.js:1221",
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": "Allarga il deposito di 1500 crediti. A depositi pieni il minerale raccolto va perso: costruiscine quando la barra Deposito è piena.",
+  "at": [
+   "js/data.js:149"
+  ]
+ },
+ {
+  "s": "Caserma",
+  "at": [
+   "js/data.js:150",
+   "js/ui.js:1948"
+  ]
+ },
+ {
+  "s": "Addestra la fanteria.",
+  "at": [
+   "js/data.js:151"
+  ]
+ },
+ {
+  "s": "Officina mezzi",
+  "at": [
+   "js/data.js:152",
+   "js/ui.js:1956"
+  ]
+ },
+ {
+  "s": "Costruisce i veicoli.",
+  "at": [
+   "js/data.js:153"
+  ]
+ },
+ {
+  "s": "Radar",
+  "at": [
+   "js/data.js:154",
+   "js/ui.js:1963"
+  ]
+ },
+ {
+  "s": "Mostra la minimappa. Serve energia.",
+  "at": [
+   "js/data.js:155"
+  ]
+ },
+ {
+  "s": "Officina riparazioni",
+  "at": [
+   "js/data.js:156"
+  ]
+ },
+ {
+  "s": "Ripara i veicoli parcheggiati accanto e ricarica i posamine.",
+  "at": [
+   "js/data.js:157"
+  ]
+ },
+ {
+  "s": "Centro tecnologico",
+  "at": [
+   "js/data.js:158"
+  ]
+ },
+ {
+  "s": "Sblocca le armi più avanzate. Per la Concordia: satellite spia.",
+  "at": [
+   "js/data.js:159"
+  ]
+ },
+ {
+  "s": "Eliporto",
+  "at": [
+   "js/data.js:160"
+  ]
+ },
+ {
+  "s": "Produce e ricarica un elicottero.",
+  "at": [
+   "js/data.js:161"
+  ]
+ },
+ {
+  "s": "Aeroporto",
+  "at": [
+   "js/data.js:162"
+  ]
+ },
+ {
+  "s": "Produce e ricarica un aereo. Paracadutisti a disposizione.",
+  "at": [
+   "js/data.js:163"
+  ]
+ },
+ {
+  "s": "Cantiere navale",
+  "at": [
+   "js/data.js:164"
+  ]
+ },
+ {
+  "s": "Costruisce le navi. Va messo in acqua.",
+  "at": [
+   "js/data.js:165"
+  ]
+ },
+ {
+  "s": "Portale quantico",
+  "at": [
+   "js/data.js:166"
+  ]
+ },
+ {
+  "s": "Teletrasporta fino a 5 veicoli in qualsiasi punto della mappa.",
+  "at": [
+   "js/data.js:167"
+  ]
+ },
+ {
+  "s": "Silo missilistico",
+  "at": [
+   "js/data.js:168"
+  ]
+ },
+ {
+  "s": "concrete",
+  "at": [
+   "js/data.js:168",
+   "js/data.js:173",
+   "js/data.js:175"
+  ]
+ },
+ {
+  "s": "Lancia un missile devastante.",
+  "at": [
+   "js/data.js:169"
+  ]
+ },
+ {
+  "s": "Generatore di stasi",
+  "at": [
+   "js/data.js:170"
+  ]
+ },
+ {
+  "s": "Rende invulnerabili per 20 secondi le unità in una zona.",
+  "at": [
+   "js/data.js:171"
+  ]
+ },
+ {
+  "s": "Muro",
+  "at": [
+   "js/data.js:173"
+  ]
+ },
+ {
+  "s": "Blocca il passaggio.",
+  "at": [
+   "js/data.js:174"
+  ]
+ },
+ {
+  "s": "Bunker",
+  "at": [
+   "js/data.js:175"
+  ]
+ },
+ {
+  "s": "Mitragliatrice contro la fanteria.",
+  "at": [
+   "js/data.js:176"
+  ]
+ },
+ {
+  "s": "Torretta",
+  "at": [
+   "js/data.js:177"
+  ]
+ },
+ {
+  "s": "Cannone anticarro.",
+  "at": [
+   "js/data.js:178"
+  ]
+ },
+ {
+  "s": "Batteria contraerea",
+  "at": [
+   "js/data.js:179"
+  ]
+ },
+ {
+  "s": "Abbatte gli aerei. Serve energia.",
+  "at": [
+   "js/data.js:180"
+  ]
+ },
+ {
+  "s": "Generatore di disturbo",
+  "at": [
+   "js/data.js:181"
+  ]
+ },
+ {
+  "s": "Nasconde la base al nemico (raggio 9 celle).",
+  "at": [
+   "js/data.js:182"
+  ]
+ },
+ {
+  "s": "Torre lanciafiamme",
+  "at": [
+   "js/data.js:183"
+  ]
+ },
+ {
+  "s": "Brucia tutto ciò che si avvicina.",
+  "at": [
+   "js/data.js:184"
+  ]
+ },
+ {
+  "s": "Torre ad arco",
+  "at": [
+   "js/data.js:185"
+  ]
+ },
+ {
+  "s": "arco",
+  "at": [
+   "js/data.js:185"
+  ]
+ },
+ {
+  "s": "Fulmini devastanti. Senza energia non spara.",
+  "at": [
+   "js/data.js:186"
+  ]
+ },
+ {
+  "s": "Postazione SAM",
+  "at": [
+   "js/data.js:187"
+  ]
+ },
+ {
+  "s": "Missili terra-aria. Serve energia.",
+  "at": [
+   "js/data.js:188"
+  ]
+ },
+ {
+  "s": "Pozzo di petrolio",
+  "at": [
+   "js/data.js:190"
+  ]
+ },
+ {
+  "s": "Edificio neutrale: catturalo con un geniere per avere crediti continui.",
+  "at": [
+   "js/data.js:191"
+  ]
+ },
+ {
+  "s": "Satellite spia",
+  "at": [
+   "js/data.js:196"
+  ]
+ },
+ {
+  "s": "Svela una vasta zona della mappa per 30 secondi.",
+  "at": [
+   "js/data.js:196"
+  ]
+ },
+ {
+  "s": "Teletrasporto",
+  "at": [
+   "js/data.js:197"
+  ]
+ },
+ {
+  "s": "Scegli fino a 5 veicoli, poi il punto d'arrivo.",
+  "at": [
+   "js/data.js:197"
+  ]
+ },
+ {
+  "s": "Paracadutisti",
+  "at": [
+   "js/data.js:198"
+  ]
+ },
+ {
+  "s": "Cinque fanti paracadutati dove vuoi.",
+  "at": [
+   "js/data.js:198"
+  ]
+ },
+ {
+  "s": "Missile atomico",
+  "at": [
+   "js/data.js:199"
+  ]
+ },
+ {
+  "s": "Distrugge tutto in un ampio raggio.",
+  "at": [
+   "js/data.js:199"
+  ]
+ },
+ {
+  "s": "Campo di stasi",
+  "at": [
+   "js/data.js:200"
+  ]
+ },
+ {
+  "s": "Unità ed edifici invulnerabili per 20 secondi.",
+  "at": [
+   "js/data.js:200"
+  ]
+ },
+ {
+  "s": "Edifici",
+  "at": [
+   "js/data.js:205",
+   "js/ui.js:1942"
+  ]
+ },
+ {
+  "s": "Difese",
+  "at": [
+   "js/data.js:205"
+  ]
+ },
+ {
+  "s": "Fanteria",
+  "at": [
+   "js/data.js:205",
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": "Veicoli",
+  "at": [
+   "js/data.js:206",
+   "js/ui.js:1957"
+  ]
+ },
+ {
+  "s": "Aerei",
+  "at": [
+   "js/data.js:206"
+  ]
+ },
+ {
+  "s": "Navi",
+  "at": [
+   "js/data.js:206"
+  ]
+ },
+ {
+  "s": "muro",
+  "at": [
+   "js/data.js:213"
+  ]
+ },
+ {
+  "s": "disturbo",
+  "at": [
+   "js/data.js:213"
+  ]
+ },
+ {
+  "s": "fante",
+  "at": [
+   "js/data.js:214",
+   "js/engine.js:50",
+   "js/engine.js:50"
+  ]
+ },
+ {
+  "s": "razziere",
+  "at": [
+   "js/data.js:214",
+   "js/engine.js:53",
+   "js/engine.js:53"
+  ]
+ },
+ {
+  "s": "cane",
+  "at": [
+   "js/data.js:214",
+   "js/render.js:517",
+   "js/render.js:853"
+  ]
+ },
+ {
+  "s": "lanciafiamme",
+  "at": [
+   "js/data.js:214"
+  ]
+ },
+ {
+  "s": "medico",
+  "at": [
+   "js/data.js:214"
+  ]
+ },
+ {
+  "s": "infiltrato",
+  "at": [
+   "js/data.js:214"
+  ]
+ },
+ {
+  "s": "incursore",
+  "at": [
+   "js/data.js:214"
+  ]
+ },
+ {
+  "s": "blindato",
+  "at": [
+   "js/data.js:215"
+  ]
+ },
+ {
+  "s": "artiglieria",
+  "at": [
+   "js/data.js:215",
+   "js/engine.js:54",
+   "js/engine.js:888"
+  ]
+ },
+ {
+  "s": "contraerea",
+  "at": [
+   "js/data.js:215",
+   "js/engine.js:53",
+   "js/engine.js:888"
+  ]
+ },
+ {
+  "s": "lanciamissili",
+  "at": [
+   "js/data.js:215",
+   "js/engine.js:54",
+   "js/engine.js:888"
+  ]
+ },
+ {
+  "s": "colosso",
+  "at": [
+   "js/data.js:215"
+  ]
+ },
+ {
+  "s": "posamine",
+  "at": [
+   "js/data.js:215"
+  ]
+ },
+ {
+  "s": "motovedetta",
+  "at": [
+   "js/data.js:217"
+  ]
+ },
+ {
+  "s": "sottomarino",
+  "at": [
+   "js/data.js:217"
+  ]
+ },
+ {
+  "s": "incrociatore",
+  "at": [
+   "js/data.js:217"
+  ]
+ },
+ {
+  "s": "normale",
+  "at": [
+   "js/engine.js:15",
+   "js/engine.js:231",
+   "js/ui.js:403"
+  ]
+ },
+ {
+  "s": "Giocatore",
+  "at": [
+   "js/engine.js:31",
+   "js/ui.js:1266"
+  ]
+ },
+ {
+  "s": "pozzo",
+  "at": [
+   "js/engine.js:37",
+   "js/ui.js:1147"
+  ]
+ },
+ {
+  "s": "base",
+  "at": [
+   "js/engine.js:49",
+   "js/ui.js:483",
+   "js/ui.js:1742"
+  ]
+ },
+ {
+  "s": "idle",
+  "at": [
+   "js/engine.js:169",
+   "js/engine.js:238",
+   "js/engine.js:964"
+  ]
+ },
+ {
+  "s": "ha lasciato la partita: comanda la CPU.",
+  "at": [
+   "js/engine.js:231"
+  ]
+ },
+ {
+  "s": "tele",
+  "at": [
+   "js/engine.js:336",
+   "js/engine.js:339",
+   "js/render.js:537"
+  ]
+ },
+ {
+  "s": "para",
+  "at": [
+   "js/engine.js:343",
+   "js/engine.js:360"
+  ]
+ },
+ {
+  "s": "bdie",
+  "at": [
+   "js/engine.js:524",
+   "js/render.js:524"
+  ]
+ },
+ {
+  "s": "soldi",
+  "at": [
+   "js/engine.js:885"
+  ]
+ },
+ {
+  "s": "crate",
+  "at": [
+   "js/engine.js:885",
+   "js/engine.js:895",
+   "js/render.js:533"
+  ]
+ },
+ {
+  "s": "crediti",
+  "at": [
+   "js/engine.js:885"
+  ]
+ },
+ {
+  "s": "unita",
+  "at": [
+   "js/engine.js:890"
+  ]
+ },
+ {
+  "s": "mappa",
+  "at": [
+   "js/engine.js:892",
+   "js/ui.js:691"
+  ]
+ },
+ {
+  "s": "corazza",
+  "at": [
+   "js/engine.js:893"
+  ]
+ },
+ {
+  "s": "trappola",
+  "at": [
+   "js/engine.js:894"
+  ]
+ },
+ {
+  "s": "Cura",
+  "at": [
+   "js/engine.js:895"
+  ]
+ },
+ {
+  "s": "Unità in regalo",
+  "at": [
+   "js/engine.js:895"
+  ]
+ },
+ {
+  "s": "Mappa svelata",
+  "at": [
+   "js/engine.js:895"
+  ]
+ },
+ {
+  "s": "Corazza rinforzata",
+  "at": [
+   "js/engine.js:895"
+  ]
+ },
+ {
+  "s": "Trappola!",
+  "at": [
+   "js/engine.js:895"
+  ]
+ },
+ {
+  "s": "capture",
+  "at": [
+   "js/engine.js:1109",
+   "js/render.js:536",
+   "js/render.js:536"
+  ]
+ },
+ {
+  "s": "brutale",
+  "at": [
+   "js/engine.js:1192",
+   "js/ui.js:2012",
+   "js/ui.js:2012"
+  ]
+ },
+ {
+  "s": "circle",
+  "at": [
+   "js/engine.js:1221",
+   "js/engine.js:1246",
+   "js/engine.js:1253"
+  ]
+ },
+ {
+  "s": "si è arreso.",
+  "at": [
+   "js/engine.js:1320"
+  ]
+ },
+ {
+  "s": "è stato sconfitto.",
+  "at": [
+   "js/engine.js:1320"
+  ]
+ },
+ {
+  "s": "Map",
+  "at": [
+   "js/engine.js:1414"
+  ]
+ },
+ {
+  "s": "Set",
+  "at": [
+   "js/engine.js:1415"
+  ]
+ },
+ {
+  "s": "salvataggio non valido",
+  "at": [
+   "js/engine.js:1435"
+  ]
+ },
+ {
+  "s": "chiuso",
+  "at": [
+   "js/net.js:15",
+   "js/net.js:59",
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "Content-Type",
+  "at": [
+   "js/net.js:31",
+   "js/ui.js:41"
+  ]
+ },
+ {
+  "s": "senza linea",
+  "at": [
+   "js/net.js:40"
+  ]
+ },
+ {
+  "s": "aperto",
+  "at": [
+   "js/net.js:43",
+   "js/net.js:43",
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "gone",
+  "at": [
+   "js/net.js:49",
+   "js/ui.js:831"
+  ]
+ },
+ {
+  "s": "info",
+  "at": [
+   "js/net.js:55",
+   "js/ui.js:838"
+  ]
+ },
+ {
+  "s": "connessione",
+  "at": [
+   "js/net.js:58"
+  ]
+ },
+ {
+  "s": "live",
+  "at": [
+   "js/net.js:234"
+  ]
+ },
+ {
+  "s": "presence",
+  "at": [
+   "js/net.js:277",
+   "js/ui.js:844"
+  ]
+ },
+ {
+  "s": "have",
+  "at": [
+   "js/net.js:298"
+  ]
+ },
+ {
+  "s": "resume",
+  "at": [
+   "js/net.js:300",
+   "js/ui.js:657"
+  ]
+ },
+ {
+  "s": "inverno",
+  "at": [
+   "js/render.js:177",
+   "js/render.js:288",
+   "js/ui.js:2011"
+  ]
+ },
+ {
+  "s": "temperato",
+  "at": [
+   "js/render.js:227",
+   "js/ui.js:468",
+   "js/ui.js:1977"
+  ]
+ },
+ {
+  "s": "deserto",
+  "at": [
+   "js/render.js:231",
+   "js/render.js:278",
+   "js/ui.js:2011"
+  ]
+ },
+ {
+  "s": "smoke",
+  "at": [
+   "js/render.js:475",
+   "js/render.js:917",
+   "js/render.js:940"
+  ]
+ },
+ {
+  "s": "core",
+  "at": [
+   "js/render.js:485",
+   "js/render.js:981"
+  ]
+ },
+ {
+  "s": "Catturato!",
+  "at": [
+   "js/render.js:536"
+  ]
+ },
+ {
+  "s": "Carica piazzata!",
+  "at": [
+   "js/render.js:542"
+  ]
+ },
+ {
+  "s": "Infiltrazione riuscita",
+  "at": [
+   "js/render.js:543"
+  ]
+ },
+ {
+  "s": "bold 8px Inter, sans-serif",
+  "at": [
+   "js/render.js:684"
+  ]
+ },
+ {
+  "s": "bold 7px Inter, sans-serif",
+  "at": [
+   "js/render.js:835",
+   "js/render.js:1034"
+  ]
+ },
+ {
+  "s": "wake",
+  "at": [
+   "js/render.js:857",
+   "js/render.js:928",
+   "js/render.js:945"
+  ]
+ },
+ {
+  "s": "bold 6px Inter, sans-serif",
+  "at": [
+   "js/render.js:894"
+  ]
+ },
+ {
+  "s": "Entra",
+  "at": [
+   "js/render.js:1034",
+   "js/ui.js:687",
+   "js/ui.js:721"
+  ]
+ },
+ {
+  "s": "Cattura",
+  "at": [
+   "js/render.js:1034"
+  ]
+ },
+ {
+  "s": "Apri",
+  "at": [
+   "js/render.js:1034",
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Ripara",
+  "at": [
+   "js/render.js:1034",
+   "js/ui.js:1450",
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "Infiltra",
+  "at": [
+   "js/render.js:1034"
+  ]
+ },
+ {
+  "s": "Carica",
+  "at": [
+   "js/render.js:1034",
+   "js/ui.js:979",
+   "js/ui.js:996"
+  ]
+ },
+ {
+  "s": "sine",
+  "at": [
+   "js/sound.js:39",
+   "js/sound.js:59",
+   "js/sound.js:60"
+  ]
+ },
+ {
+  "s": "triangle",
+  "at": [
+   "js/sound.js:56",
+   "js/sound.js:86",
+   "js/sound.js:88"
+  ]
+ },
+ {
+  "s": "radio",
+  "at": [
+   "js/sound.js:94",
+   "js/sound.js:124",
+   "js/ui.js:643"
+  ]
+ },
+ {
+  "s": "Costruzione completata",
+  "at": [
+   "js/sound.js:107"
+  ]
+ },
+ {
+  "s": "Unità pronta",
+  "at": [
+   "js/sound.js:107"
+  ]
+ },
+ {
+  "s": "Energia insufficiente",
+  "at": [
+   "js/sound.js:107"
+  ]
+ },
+ {
+  "s": "Crediti insufficienti",
+  "at": [
+   "js/sound.js:107"
+  ]
+ },
+ {
+  "s": "La base è sotto attacco",
+  "at": [
+   "js/sound.js:108"
+  ]
+ },
+ {
+  "s": "Unità sotto attacco",
+  "at": [
+   "js/sound.js:108"
+  ]
+ },
+ {
+  "s": "Servono silos",
+  "at": [
+   "js/sound.js:108"
+  ]
+ },
+ {
+  "s": "Crediti rubati",
+  "at": [
+   "js/sound.js:108"
+  ]
+ },
+ {
+  "s": "Lancio di missile rilevato",
+  "at": [
+   "js/sound.js:109"
+  ]
+ },
+ {
+  "s": "Missione compiuta",
+  "at": [
+   "js/sound.js:109"
+  ]
+ },
+ {
+  "s": "Missione fallita",
+  "at": [
+   "js/sound.js:109"
+  ]
+ },
+ {
+  "s": "Impossibile costruire qui",
+  "at": [
+   "js/sound.js:109"
+  ]
+ },
+ {
+  "s": "Edificio catturato",
+  "at": [
+   "js/sound.js:110"
+  ]
+ },
+ {
+  "s": "Edificio perso",
+  "at": [
+   "js/sound.js:110"
+  ]
+ },
+ {
+  "s": "Rinforzi arrivati",
+  "at": [
+   "js/sound.js:110"
+  ]
+ },
+ {
+  "s": "Scegli il bersaglio",
+  "at": [
+   "js/sound.js:110"
+  ]
+ },
+ {
+  "s": "Dm",
+  "at": [
+   "js/sound.js:175",
+   "js/sound.js:175",
+   "js/sound.js:175"
+  ]
+ },
+ {
+  "s": "Bb",
+  "at": [
+   "js/sound.js:175",
+   "js/sound.js:175"
+  ]
+ },
+ {
+  "s": "Gm",
+  "at": [
+   "js/sound.js:175",
+   "js/sound.js:175"
+  ]
+ },
+ {
+  "s": "Em",
+  "at": [
+   "js/sound.js:200",
+   "js/sound.js:200",
+   "js/sound.js:200"
+  ]
+ },
+ {
+  "s": "Am",
+  "at": [
+   "js/sound.js:200"
+  ]
+ },
+ {
+  "s": "assente",
+  "at": [
+   "js/sound.js:240"
+  ]
+ },
+ {
+  "s": "file:",
+  "at": [
+   "js/ui.js:8"
+  ]
+ },
+ {
+  "s": "Comandante",
+  "at": [
+   "js/ui.js:11",
+   "js/ui.js:405",
+   "js/ui.js:1113"
+  ]
+ },
+ {
+  "s": "wide",
+  "at": [
+   "js/ui.js:29",
+   "js/ui.js:95"
+  ]
+ },
+ {
+  "s": "Annulla",
+  "at": [
+   "js/ui.js:36",
+   "js/ui.js:342",
+   "js/ui.js:358"
+  ]
+ },
+ {
+  "s": "Errore",
+  "at": [
+   "js/ui.js:43"
+  ]
+ },
+ {
+  "s": "Facile",
+  "at": [
+   "js/ui.js:48"
+  ]
+ },
+ {
+  "s": "Normale",
+  "at": [
+   "js/ui.js:48",
+   "js/ui.js:484",
+   "js/ui.js:1101"
+  ]
+ },
+ {
+  "s": "Difficile",
+  "at": [
+   "js/ui.js:48"
+  ]
+ },
+ {
+  "s": "Brutale",
+  "at": [
+   "js/ui.js:48"
+  ]
+ },
+ {
+  "s": "Per imparare: il primo attacco arriva dopo circa 12 minuti, con pochi soldati alla volta. La CPU tiene un esercito piccolo e non usa aerei né superarmi.",
+  "at": [
+   "js/ui.js:49"
+  ]
+ },
+ {
+  "s": "Una partita equilibrata: primo attacco dopo circa 7 minuti, ondate medie.",
+  "at": [
+   "js/ui.js:50"
+  ]
+ },
+ {
+  "s": "La CPU costruisce in fretta, difende bene la base e attacca presto con ondate grandi.",
+  "at": [
+   "js/ui.js:51"
+  ]
+ },
+ {
+  "s": "Per esperti: attacchi dopo 3 minuti, ondate enormi e la CPU ricava il 25% in più dal minerale.",
+  "at": [
+   "js/ui.js:52"
+  ]
+ },
+ {
+  "s": "WebFrontline",
+  "at": [
+   "js/ui.js:94",
+   "js/ui.js:405",
+   "js/ui.js:779"
+  ]
+ },
+ {
+  "s": "ospite",
+  "at": [
+   "js/ui.js:159",
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "profile",
+  "at": [
+   "js/ui.js:166",
+   "js/ui.js:331",
+   "js/ui.js:617"
+  ]
+ },
+ {
+  "s": "Il tuo avatar",
+  "at": [
+   "js/ui.js:169",
+   "js/ui.js:429"
+  ]
+ },
+ {
+  "s": "Ospite",
+  "at": [
+   "js/ui.js:169"
+  ]
+ },
+ {
+  "s": "Lo vedono anche gli altri giocatori nelle stanze, nell’elenco e in classifica.",
+  "at": [
+   "js/ui.js:171"
+  ]
+ },
+ {
+  "s": "Accedendo con un account lo vedranno anche gli altri giocatori.",
+  "at": [
+   "js/ui.js:171"
+  ]
+ },
+ {
+  "s": "Benvenuto! Scegli un avatar per il tuo profilo: potrai cambiarlo quando vuoi dal tuo nome in alto.",
+  "at": [
+   "js/ui.js:172"
+  ]
+ },
+ {
+  "s": "Fatto",
+  "at": [
+   "js/ui.js:176"
+  ]
+ },
+ {
+  "s": "Sostieni WebFrontline",
+  "at": [
+   "js/ui.js:187",
+   "js/ui.js:413"
+  ]
+ },
+ {
+  "s": "WebFrontline è",
+  "at": [
+   "js/ui.js:187"
+  ]
+ },
+ {
+  "s": "Tenerlo online però ha dei costi: il server, il dominio e i servizi che fanno funzionare le partite online. Se il gioco ti diverte e ti va di dare una mano",
+  "at": [
+   "js/ui.js:187"
+  ]
+ },
+ {
+  "s": "ogni donazione è ben accetta",
+  "at": [
+   "js/ui.js:187"
+  ]
+ },
+ {
+  "s": "anche piccola. Grazie!",
+  "at": [
+   "js/ui.js:187"
+  ]
+ },
+ {
+  "s": "«Dona» apre PayPal in un’altra scheda: il pagamento avviene sul sito di PayPal, il gioco non vede e non conserva i dati della tua carta. Donare non dà vantaggi nel gioco.",
+  "at": [
+   "js/ui.js:187"
+  ]
+ },
+ {
+  "s": "Dona con PayPal",
+  "at": [
+   "js/ui.js:191"
+  ]
+ },
+ {
+  "s": "noopener,noreferrer",
+  "at": [
+   "js/ui.js:191"
+  ]
+ },
+ {
+  "s": "Non ora",
+  "at": [
+   "js/ui.js:192"
+  ]
+ },
+ {
+  "s": "Serve il server del gioco: avvia «node server.js»",
+  "at": [
+   "js/ui.js:198"
+  ]
+ },
+ {
+  "s": "Benvenuto",
+  "at": [
+   "js/ui.js:200",
+   "js/ui.js:260"
+  ]
+ },
+ {
+  "s": "Strategia in tempo reale. Costruisci, raccogli, conquista.",
+  "at": [
+   "js/ui.js:201"
+  ]
+ },
+ {
+  "s": "Privacy e regole d’uso",
+  "at": [
+   "js/ui.js:201",
+   "js/ui.js:271"
+  ]
+ },
+ {
+  "s": "Accedi",
+  "at": [
+   "js/ui.js:203",
+   "js/ui.js:222",
+   "js/ui.js:235"
+  ]
+ },
+ {
+  "s": "Per giocare online, sfidare gli amici e salire in classifica",
+  "at": [
+   "js/ui.js:203"
+  ]
+ },
+ {
+  "s": "Registrati",
+  "at": [
+   "js/ui.js:204",
+   "js/ui.js:222",
+   "js/ui.js:236"
+  ]
+ },
+ {
+  "s": "Le registrazioni sono chiuse",
+  "at": [
+   "js/ui.js:204"
+  ]
+ },
+ {
+  "s": "Su invito: serve il codice che hai ricevuto",
+  "at": [
+   "js/ui.js:204"
+  ]
+ },
+ {
+  "s": "Bastano un nome e una password",
+  "at": [
+   "js/ui.js:204"
+  ]
+ },
+ {
+  "s": "Gioca come ospite",
+  "at": [
+   "js/ui.js:205"
+  ]
+ },
+ {
+  "s": "Solo contro la CPU, su questo dispositivo",
+  "at": [
+   "js/ui.js:205"
+  ]
+ },
+ {
+  "s": "Crea il tuo account",
+  "at": [
+   "js/ui.js:223"
+  ]
+ },
+ {
+  "s": "Bentornato!",
+  "at": [
+   "js/ui.js:223"
+  ]
+ },
+ {
+  "s": "Nome utente",
+  "at": [
+   "js/ui.js:223",
+   "js/ui.js:335"
+  ]
+ },
+ {
+  "s": "Password{0}",
+  "at": [
+   "js/ui.js:223"
+  ]
+ },
+ {
+  "s": "Le iscrizioni sono su invito: inserisci il codice che hai ricevuto.",
+  "at": [
+   "js/ui.js:224"
+  ]
+ },
+ {
+  "s": "Con un account giochi online, compari tra i giocatori e in classifica.",
+  "at": [
+   "js/ui.js:224"
+  ]
+ },
+ {
+  "s": "Accedi per giocare online e ritrovare i tuoi amici.",
+  "at": [
+   "js/ui.js:224"
+  ]
+ },
+ {
+  "s": "ABCD-EFGH",
+  "at": [
+   "js/ui.js:227"
+  ]
+ },
+ {
+  "s": "Codice di invito",
+  "at": [
+   "js/ui.js:227"
+  ]
+ },
+ {
+  "s": "Ripeti la password",
+  "at": [
+   "js/ui.js:230",
+   "js/ui.js:348"
+  ]
+ },
+ {
+  "s": "Ho letto l’",
+  "at": [
+   "js/ui.js:230"
+  ]
+ },
+ {
+  "s": "informativa privacy",
+  "at": [
+   "js/ui.js:230"
+  ]
+ },
+ {
+  "s": "accetto le",
+  "at": [
+   "js/ui.js:230"
+  ]
+ },
+ {
+  "s": "regole d’uso",
+  "at": [
+   "js/ui.js:230"
+  ]
+ },
+ {
+  "s": "per gli inviti e per recuperare la password",
+  "at": [
+   "js/ui.js:231"
+  ]
+ },
+ {
+  "s": "Email (facoltativa)",
+  "at": [
+   "js/ui.js:231"
+  ]
+ },
+ {
+  "s": "Crea account",
+  "at": [
+   "js/ui.js:235"
+  ]
+ },
+ {
+  "s": "Hai già un account?",
+  "at": [
+   "js/ui.js:236"
+  ]
+ },
+ {
+  "s": "Non hai un account?",
+  "at": [
+   "js/ui.js:236"
+  ]
+ },
+ {
+  "s": "Password dimenticata?",
+  "at": [
+   "js/ui.js:237"
+  ]
+ },
+ {
+  "s": "Il nome utente deve avere 3–20 caratteri: lettere, numeri, punto, trattino o trattino basso.",
+  "at": [
+   "js/ui.js:250",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "La password deve avere almeno 8 caratteri.",
+  "at": [
+   "js/ui.js:251",
+   "js/ui.js:353",
+   "server.js"
+  ]
+ },
+ {
+  "s": "Le due password non coincidono.",
+  "at": [
+   "js/ui.js:252",
+   "js/ui.js:354"
+  ]
+ },
+ {
+  "s": "Per registrarti devi accettare l’informativa privacy e le regole d’uso.",
+  "at": [
+   "js/ui.js:253",
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Indirizzo email non valido (puoi anche lasciarlo vuoto).",
+  "at": [
+   "js/ui.js:255",
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Inserisci la password.",
+  "at": [
+   "js/ui.js:256"
+  ]
+ },
+ {
+  "s": "Failed to fetch",
+  "at": [
+   "js/ui.js:263"
+  ]
+ },
+ {
+  "s": "Server non raggiungibile.",
+  "at": [
+   "js/ui.js:263"
+  ]
+ },
+ {
+  "s": "Quali dati raccogliamo",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Per giocare da ospite non serve nulla: preferenze, replay e salvataggi restano nel tuo browser.",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Con un account conserviamo il",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "nome utente",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "password in forma cifrata",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "scelto, l’elenco dei tuoi",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "amici",
+  "at": [
+   "js/ui.js:272",
+   "js/ui.js:389"
+  ]
+ },
+ {
+  "s": "(le stelle), l’",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "se scegli di collegarla (solo per gli inviti alle partite e per recuperare la password: si toglie quando vuoi da Account), i",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "punti in classifica",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "e l’ora dell’ultimo collegamento, che serve a mostrare agli altri se sei online. Durante una partita online il server riceve i comandi che dai alle tue unità e i messaggi della chat della stanza: non vengono conservati dopo la fine della partita.",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Usiamo un solo",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "cookie tecnico",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "per tenerti collegato; niente pubblicità, niente tracciamento, niente dati ceduti ad altri.",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Donazioni (facoltative)",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Se c’è la voce «Sostieni WebFrontline» e scegli di donare, si apre il sito di PayPal in un’altra scheda. Il pagamento avviene lì, secondo l’informativa di PayPal: il gioco non riceve i dati della tua carta. Il titolare riceve da PayPal i dati della donazione (nome, email, importo), usati solo per la contabilità e non collegati al tuo account di gioco.",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "I tuoi diritti",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Puoi nascondere il tuo stato online e il tuo nome in classifica, e puoi",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "eliminare l’account",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "quando vuoi (menù Giocatori → Account): tutti i dati vengono cancellati subito.",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Regole d’uso",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Scegli un nome che non offenda nessuno, in chat comportati come vorresti che gli altri si comportassero con te, non usare trucchi o programmi che alterano le partite. Chi gestisce il sito può rimuovere gli account che non rispettano queste regole. Devi avere almeno 14 anni.",
+  "at": [
+   "js/ui.js:272"
+  ]
+ },
+ {
+  "s": "Collegamento diretto nelle partite online",
+  "at": [
+   "js/ui.js:276"
+  ]
+ },
+ {
+  "s": "Per ridurre il ritardo, durante una partita online i dispositivi dei giocatori si scambiano i comandi direttamente tra loro.",
+  "at": [
+   "js/ui.js:276"
+  ]
+ },
+ {
+  "s": "Per aprire questo collegamento il tuo",
+  "at": [
+   "js/ui.js:276"
+  ]
+ },
+ {
+  "s": "indirizzo IP",
+  "at": [
+   "js/ui.js:276"
+  ]
+ },
+ {
+  "s": "può essere visibile, a livello tecnico, ai dispositivi degli altri giocatori della stessa partita{0}. Non viene mostrato né conservato dal gioco.",
+  "at": [
+   "js/ui.js:276"
+  ]
+ },
+ {
+  "s": "gestito da",
+  "at": [
+   "js/ui.js:278"
+  ]
+ },
+ {
+  "s": "Cloudflare",
+  "at": [
+   "js/ui.js:278"
+  ]
+ },
+ {
+  "s": "che li inoltra senza conservarli",
+  "at": [
+   "js/ui.js:278"
+  ]
+ },
+ {
+  "s": "Quando il collegamento diretto non riesce i dati passano da un ponte",
+  "at": [
+   "js/ui.js:278"
+  ]
+ },
+ {
+  "s": "e a Cloudflare",
+  "at": [
+   "js/ui.js:279"
+  ]
+ },
+ {
+  "s": "contatto:",
+  "at": [
+   "js/ui.js:284"
+  ]
+ },
+ {
+  "s": "Titolare del trattamento:",
+  "at": [
+   "js/ui.js:284"
+  ]
+ },
+ {
+  "s": "{0} punti · {1} vinte su {2} partite online",
+  "at": [
+   "js/ui.js:300"
+  ]
+ },
+ {
+  "s": "{0} punti",
+  "at": [
+   "js/ui.js:300"
+  ]
+ },
+ {
+  "s": "{0} vinte su {1} partite online",
+  "at": [
+   "js/ui.js:300"
+  ]
+ },
+ {
+  "s": "Nessuna partita online giocata finora",
+  "at": [
+   "js/ui.js:300"
+  ]
+ },
+ {
+  "s": "Chiudi",
+  "at": [
+   "js/ui.js:301",
+   "js/ui.js:327",
+   "js/ui.js:953"
+  ]
+ },
+ {
+  "s": "Cambia avatar",
+  "at": [
+   "js/ui.js:302"
+  ]
+ },
+ {
+  "s": "Cambia password",
+  "at": [
+   "js/ui.js:303",
+   "js/ui.js:363"
+  ]
+ },
+ {
+  "s": "Email e avvisi",
+  "at": [
+   "js/ui.js:304",
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "Collega un’email",
+  "at": [
+   "js/ui.js:304"
+  ]
+ },
+ {
+  "s": "Esci dall’account",
+  "at": [
+   "js/ui.js:305"
+  ]
+ },
+ {
+  "s": "Elimina account",
+  "at": [
+   "js/ui.js:306"
+  ]
+ },
+ {
+  "s": "Email per gli inviti",
+  "at": [
+   "js/ui.js:314",
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "L’email è facoltativa: serve per",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "recuperare la password",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "e per avvisarti quando un giocatore ti",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "invita a una partita",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "mentre non hai il gioco aperto. Non la vede nessun altro.",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "Email (vuota = nessuna)",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "Password, per conferma",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "Un messaggio quando ti invitano e non sei nel gioco: al massimo 6 al giorno",
+  "at": [
+   "js/ui.js:314"
+  ]
+ },
+ {
+  "s": "Salva",
+  "at": [
+   "js/ui.js:319"
+  ]
+ },
+ {
+  "s": "Indirizzo email non valido.",
+  "at": [
+   "js/ui.js:321",
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Email salvata",
+  "at": [
+   "js/ui.js:324"
+  ]
+ },
+ {
+  "s": "Email tolta",
+  "at": [
+   "js/ui.js:324"
+  ]
+ },
+ {
+  "s": "Riceverai gli inviti per email",
+  "at": [
+   "js/ui.js:331"
+  ]
+ },
+ {
+  "s": "Niente più email per gli inviti",
+  "at": [
+   "js/ui.js:331"
+  ]
+ },
+ {
+  "s": "Password dimenticata",
+  "at": [
+   "js/ui.js:335"
+  ]
+ },
+ {
+  "s": "Scrivi il tuo nome utente: se all’account è collegata un’email, ti mandiamo un link per scegliere una nuova password (vale un’ora).",
+  "at": [
+   "js/ui.js:335"
+  ]
+ },
+ {
+  "s": "Mandami il link",
+  "at": [
+   "js/ui.js:337"
+  ]
+ },
+ {
+  "s": "Scrivi il nome utente.",
+  "at": [
+   "js/ui.js:338"
+  ]
+ },
+ {
+  "s": "Controlla la posta",
+  "at": [
+   "js/ui.js:339"
+  ]
+ },
+ {
+  "s": "Se l’account esiste e ha un’email collegata, il link è in arrivo: guarda anche nella cartella dello spam.",
+  "at": [
+   "js/ui.js:339"
+  ]
+ },
+ {
+  "s": "Se non avevi collegato un’email, la password può reimpostarla solo chi gestisce il sito.",
+  "at": [
+   "js/ui.js:339"
+  ]
+ },
+ {
+  "s": "Ho capito",
+  "at": [
+   "js/ui.js:339"
+  ]
+ },
+ {
+  "s": "Scegli una nuova password",
+  "at": [
+   "js/ui.js:348"
+  ]
+ },
+ {
+  "s": "Dopo il cambio tutti i dispositivi dovranno accedere di nuovo.",
+  "at": [
+   "js/ui.js:348"
+  ]
+ },
+ {
+  "s": "Nuova password (almeno 8 caratteri)",
+  "at": [
+   "js/ui.js:348",
+   "js/ui.js:363"
+  ]
+ },
+ {
+  "s": "Salva la password",
+  "at": [
+   "js/ui.js:351"
+  ]
+ },
+ {
+  "s": "Password cambiata: ora puoi accedere",
+  "at": [
+   "js/ui.js:355"
+  ]
+ },
+ {
+  "s": "Dopo il cambio gli altri dispositivi dovranno accedere di nuovo.",
+  "at": [
+   "js/ui.js:363"
+  ]
+ },
+ {
+  "s": "Password attuale",
+  "at": [
+   "js/ui.js:363"
+  ]
+ },
+ {
+  "s": "Cambia",
+  "at": [
+   "js/ui.js:366"
+  ]
+ },
+ {
+  "s": "Password cambiata",
+  "at": [
+   "js/ui.js:367"
+  ]
+ },
+ {
+  "s": "Eliminare l’account?",
+  "at": [
+   "js/ui.js:375"
+  ]
+ },
+ {
+  "s": "Nome, avatar, amici e punti in classifica vengono cancellati subito e non si possono recuperare. Replay e salvataggi restano su questo dispositivo.",
+  "at": [
+   "js/ui.js:375"
+  ]
+ },
+ {
+  "s": "Scrivi la password per confermare",
+  "at": [
+   "js/ui.js:375"
+  ]
+ },
+ {
+  "s": "Elimina per sempre",
+  "at": [
+   "js/ui.js:377"
+  ]
+ },
+ {
+  "s": "Account eliminato",
+  "at": [
+   "js/ui.js:378",
+   "js/ui.js:1118"
+  ]
+ },
+ {
+  "s": "amico",
+  "at": [
+   "js/ui.js:389"
+  ]
+ },
+ {
+  "s": "Partita di",
+  "at": [
+   "js/ui.js:391"
+  ]
+ },
+ {
+  "s": "Apri il gioco dal server per giocare online",
+  "at": [
+   "js/ui.js:393"
+  ]
+ },
+ {
+  "s": "invito",
+  "at": [
+   "js/ui.js:400",
+   "js/ui.js:683",
+   "js/ui.js:2051"
+  ]
+ },
+ {
+  "s": "inviti",
+  "at": [
+   "js/ui.js:400"
+  ]
+ },
+ {
+  "s": "Ospite su questo dispositivo",
+  "at": [
+   "js/ui.js:405"
+  ]
+ },
+ {
+  "s": "Senza server: solo contro la CPU",
+  "at": [
+   "js/ui.js:405"
+  ]
+ },
+ {
+  "s": "Account",
+  "at": [
+   "js/ui.js:406",
+   "js/ui.js:430"
+  ]
+ },
+ {
+  "s": "Accedi o registrati",
+  "at": [
+   "js/ui.js:407",
+   "js/ui.js:421",
+   "js/ui.js:430"
+  ]
+ },
+ {
+  "s": "Strategia in tempo reale",
+  "at": [
+   "js/ui.js:408"
+  ]
+ },
+ {
+  "s": "2 fazioni · {0} unità · {1} edifici · fino a 8 giocatori tra persone e CPU",
+  "at": [
+   "js/ui.js:408"
+  ]
+ },
+ {
+  "s": "{0} unità",
+  "at": [
+   "js/ui.js:408",
+   "js/ui.js:1456"
+  ]
+ },
+ {
+  "s": "{0} edifici",
+  "at": [
+   "js/ui.js:408"
+  ]
+ },
+ {
+  "s": "fino a 8 giocatori tra persone e CPU",
+  "at": [
+   "js/ui.js:408"
+  ]
+ },
+ {
+  "s": "Continua la partita",
+  "at": [
+   "js/ui.js:410",
+   "js/ui.js:1006"
+  ]
+ },
+ {
+  "s": "continue",
+  "at": [
+   "js/ui.js:410",
+   "js/ui.js:452",
+   "js/ui.js:1006"
+  ]
+ },
+ {
+  "s": "Il gioco è gratis: una donazione aiuta a tenerlo online",
+  "at": [
+   "js/ui.js:413"
+  ]
+ },
+ {
+  "s": "Modalità di gioco",
+  "at": [
+   "js/ui.js:416"
+  ]
+ },
+ {
+  "s": "Schermaglia contro la CPU e tutorial",
+  "at": [
+   "js/ui.js:416"
+  ]
+ },
+ {
+  "s": "Schermaglia",
+  "at": [
+   "js/ui.js:417",
+   "js/ui.js:516"
+  ]
+ },
+ {
+  "s": "Tu contro la CPU: fino a 7 avversari o alleati",
+  "at": [
+   "js/ui.js:417"
+  ]
+ },
+ {
+  "s": "Tutorial",
+  "at": [
+   "js/ui.js:418",
+   "js/ui.js:1989"
+  ]
+ },
+ {
+  "s": "Partita guidata: le prime mosse passo per passo",
+  "at": [
+   "js/ui.js:418"
+  ]
+ },
+ {
+  "s": "Sfida i tuoi amici",
+  "at": [
+   "js/ui.js:419",
+   "js/ui.js:674"
+  ]
+ },
+ {
+  "s": "Partite online, giocatori e classifica",
+  "at": [
+   "js/ui.js:419"
+  ]
+ },
+ {
+  "s": "Come funziona",
+  "at": [
+   "js/ui.js:420",
+   "js/ui.js:666"
+  ]
+ },
+ {
+  "s": "Trova i tuoi amici, invitali e gioca insieme: la guida passo per passo",
+  "at": [
+   "js/ui.js:420"
+  ]
+ },
+ {
+  "s": "Per giocare online serve un account (è gratis)",
+  "at": [
+   "js/ui.js:421"
+  ]
+ },
+ {
+  "s": "Gioca",
+  "at": [
+   "js/ui.js:422"
+  ]
+ },
+ {
+  "s": "Partite online",
+  "at": [
+   "js/ui.js:423",
+   "js/ui.js:671",
+   "js/ui.js:687"
+  ]
+ },
+ {
+  "s": "Entra in una partita aperta o creane una: umani e CPU, a squadre o tutti contro tutti",
+  "at": [
+   "js/ui.js:423"
+  ]
+ },
+ {
+  "s": "Partita privata",
+  "at": [
+   "js/ui.js:424",
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "Una stanza solo per chi inviti tu o per chi ha il codice",
+  "at": [
+   "js/ui.js:424"
+  ]
+ },
+ {
+  "s": "Amici e avversari",
+  "at": [
+   "js/ui.js:425"
+  ]
+ },
+ {
+  "s": "Cerca giocatori",
+  "at": [
+   "js/ui.js:426",
+   "js/ui.js:674",
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "Chi è online, i tuoi amici e le sfide",
+  "at": [
+   "js/ui.js:426"
+  ]
+ },
+ {
+  "s": "Classifica",
+  "at": [
+   "js/ui.js:427",
+   "js/ui.js:669",
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "Punti per le partite vinte, online e contro la CPU",
+  "at": [
+   "js/ui.js:427"
+  ]
+ },
+ {
+  "s": "Profilo",
+  "at": [
+   "js/ui.js:428"
+  ]
+ },
+ {
+  "s": "Il tuo avatar e l’account",
+  "at": [
+   "js/ui.js:428"
+  ]
+ },
+ {
+  "s": "Il disegno che ti rappresenta nelle stanze e in classifica",
+  "at": [
+   "js/ui.js:429"
+  ]
+ },
+ {
+  "s": "{0} · email, password, esci",
+  "at": [
+   "js/ui.js:430"
+  ]
+ },
+ {
+  "s": "email, password, esci",
+  "at": [
+   "js/ui.js:430"
+  ]
+ },
+ {
+  "s": "Serve un account per giocare online e comparire in classifica",
+  "at": [
+   "js/ui.js:430"
+  ]
+ },
+ {
+  "s": "Salvataggi e replay",
+  "at": [
+   "js/ui.js:431"
+  ]
+ },
+ {
+  "s": "Partite da riprendere e battaglie da rivedere",
+  "at": [
+   "js/ui.js:431"
+  ]
+ },
+ {
+  "s": "Salva e carica",
+  "at": [
+   "js/ui.js:432",
+   "js/ui.js:1003",
+   "js/ui.js:1016"
+  ]
+ },
+ {
+  "s": "slot occupato",
+  "at": [
+   "js/ui.js:432"
+  ]
+ },
+ {
+  "s": "slot occupati",
+  "at": [
+   "js/ui.js:432"
+  ]
+ },
+ {
+  "s": "{0} slot per le tue schermaglie",
+  "at": [
+   "js/ui.js:432"
+  ]
+ },
+ {
+  "s": "Replay delle partite",
+  "at": [
+   "js/ui.js:433",
+   "js/ui.js:1026"
+  ]
+ },
+ {
+  "s": "battaglia",
+  "at": [
+   "js/ui.js:433"
+  ]
+ },
+ {
+  "s": "battaglie",
+  "at": [
+   "js/ui.js:433"
+  ]
+ },
+ {
+  "s": "{0} {1} da rivedere",
+  "at": [
+   "js/ui.js:433"
+  ]
+ },
+ {
+  "s": "Ogni partita finita viene registrata",
+  "at": [
+   "js/ui.js:433"
+  ]
+ },
+ {
+  "s": "Impostazioni",
+  "at": [
+   "js/ui.js:434",
+   "js/ui.js:1089"
+  ]
+ },
+ {
+  "s": "Difficoltà ({0}), preferenze e guida",
+  "at": [
+   "js/ui.js:434"
+  ]
+ },
+ {
+  "s": "Difficoltà della CPU",
+  "at": [
+   "js/ui.js:434",
+   "js/ui.js:518"
+  ]
+ },
+ {
+  "s": "Vale per le prossime schermaglie",
+  "at": [
+   "js/ui.js:434"
+  ]
+ },
+ {
+  "s": "Preferenze",
+  "at": [
+   "js/ui.js:437"
+  ]
+ },
+ {
+  "s": "Audio e musica, zoom, barre dell’energia, scorrimento",
+  "at": [
+   "js/ui.js:437"
+  ]
+ },
+ {
+  "s": "Come si gioca",
+  "at": [
+   "js/ui.js:438",
+   "js/ui.js:1126"
+  ]
+ },
+ {
+  "s": "Comandi, economia, fazioni e unità",
+  "at": [
+   "js/ui.js:438"
+  ]
+ },
+ {
+  "s": "pianura",
+  "at": [
+   "js/ui.js:468",
+   "js/ui.js:1977",
+   "js/ui.js:2011"
+  ]
+ },
+ {
+  "s": "media",
+  "at": [
+   "js/ui.js:468"
+  ]
+ },
+ {
+  "s": "A caso",
+  "at": [
+   "js/ui.js:471"
+  ]
+ },
+ {
+  "s": "Nessuna squadra",
+  "at": [
+   "js/ui.js:472"
+  ]
+ },
+ {
+  "s": "Squadra 1",
+  "at": [
+   "js/ui.js:472"
+  ]
+ },
+ {
+  "s": "Squadra 2",
+  "at": [
+   "js/ui.js:472"
+  ]
+ },
+ {
+  "s": "Squadra 3",
+  "at": [
+   "js/ui.js:472"
+  ]
+ },
+ {
+  "s": "Squadra 4",
+  "at": [
+   "js/ui.js:472"
+  ]
+ },
+ {
+  "s": "Mappa",
+  "at": [
+   "js/ui.js:475",
+   "js/ui.js:930"
+  ]
+ },
+ {
+  "s": "Tipo",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Dimensione",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Ambiente",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Seme della mappa",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Regole",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Crediti iniziali",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Forze iniziali",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Velocità",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Superarmi",
+  "at": [
+   "js/ui.js:475",
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Casse con sorprese",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Nebbia di guerra",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "Spenta: ciò che hai esplorato resta visibile",
+  "at": [
+   "js/ui.js:475"
+  ]
+ },
+ {
+  "s": "type",
+  "at": [
+   "js/ui.js:476",
+   "js/ui.js:493"
+  ]
+ },
+ {
+  "s": "casuale",
+  "at": [
+   "js/ui.js:476",
+   "js/ui.js:478"
+  ]
+ },
+ {
+  "s": "Casuale",
+  "at": [
+   "js/ui.js:476",
+   "js/ui.js:478"
+  ]
+ },
+ {
+  "s": "theme",
+  "at": [
+   "js/ui.js:478",
+   "js/ui.js:493"
+  ]
+ },
+ {
+  "s": "Solo mezzo da cantiere",
+  "at": [
+   "js/ui.js:483"
+  ]
+ },
+ {
+  "s": "Piccolo reparto",
+  "at": [
+   "js/ui.js:483"
+  ]
+ },
+ {
+  "s": "Esercito",
+  "at": [
+   "js/ui.js:483"
+  ]
+ },
+ {
+  "s": "Lenta",
+  "at": [
+   "js/ui.js:484",
+   "js/ui.js:1101"
+  ]
+ },
+ {
+  "s": "Veloce",
+  "at": [
+   "js/ui.js:484",
+   "js/ui.js:1101"
+  ]
+ },
+ {
+  "s": "Molto veloce",
+  "at": [
+   "js/ui.js:484"
+  ]
+ },
+ {
+  "s": "Rapidissima",
+  "at": [
+   "js/ui.js:484"
+  ]
+ },
+ {
+  "s": "Togli",
+  "at": [
+   "js/ui.js:513"
+  ]
+ },
+ {
+  "s": "Giocatori",
+  "at": [
+   "js/ui.js:517",
+   "js/ui.js:579",
+   "js/ui.js:593"
+  ]
+ },
+ {
+  "s": "＋ Aggiungi CPU",
+  "at": [
+   "js/ui.js:517"
+  ]
+ },
+ {
+  "s": "Stessa squadra = alleati. Le CPU giocano tra loro come giocatori veri.",
+  "at": [
+   "js/ui.js:517"
+  ]
+ },
+ {
+  "s": "Inizia la battaglia",
+  "at": [
+   "js/ui.js:517"
+  ]
+ },
+ {
+  "s": "Livelli diversi per ogni CPU: li scegli qui sotto, accanto a ciascuna.",
+  "at": [
+   "js/ui.js:520"
+  ]
+ },
+ {
+  "s": "Iniziare una nuova battaglia?",
+  "at": [
+   "js/ui.js:541"
+  ]
+ },
+ {
+  "s": "La partita in corso verrà sostituita. Se vuoi tenerla, salvala prima in uno slot da «Salva e carica».",
+  "at": [
+   "js/ui.js:541"
+  ]
+ },
+ {
+  "s": "Inizia",
+  "at": [
+   "js/ui.js:541"
+  ]
+ },
+ {
+  "s": "Servono almeno due squadre diverse",
+  "at": [
+   "js/ui.js:543"
+  ]
+ },
+ {
+  "s": "players?t=",
+  "at": [
+   "js/ui.js:561"
+  ]
+ },
+ {
+  "s": "in una stanza",
+  "at": [
+   "js/ui.js:565"
+  ]
+ },
+ {
+  "s": "in partita",
+  "at": [
+   "js/ui.js:565"
+  ]
+ },
+ {
+  "s": "Stato nascosto",
+  "at": [
+   "js/ui.js:566"
+  ]
+ },
+ {
+  "s": "Online{0}",
+  "at": [
+   "js/ui.js:566"
+  ]
+ },
+ {
+  "s": "Non in linea",
+  "at": [
+   "js/ui.js:566"
+  ]
+ },
+ {
+  "s": "Accedi o registrati per {0}.",
+  "at": [
+   "js/ui.js:568"
+  ]
+ },
+ {
+  "s": "Apri il gioco dal server per usare questa parte.",
+  "at": [
+   "js/ui.js:568"
+  ]
+ },
+ {
+  "s": "Serve un account",
+  "at": [
+   "js/ui.js:568"
+  ]
+ },
+ {
+  "s": "vedere gli altri giocatori e sfidarli",
+  "at": [
+   "js/ui.js:579"
+  ]
+ },
+ {
+  "s": "Togli dagli amici",
+  "at": [
+   "js/ui.js:588"
+  ]
+ },
+ {
+  "s": "Aggiungi agli amici",
+  "at": [
+   "js/ui.js:588"
+  ]
+ },
+ {
+  "s": "Unisciti",
+  "at": [
+   "js/ui.js:589"
+  ]
+ },
+ {
+  "s": "nella stanza",
+  "at": [
+   "js/ui.js:590"
+  ]
+ },
+ {
+  "s": "Invita",
+  "at": [
+   "js/ui.js:590",
+   "js/ui.js:606",
+   "js/ui.js:627"
+  ]
+ },
+ {
+  "s": "Sfida",
+  "at": [
+   "js/ui.js:590",
+   "js/ui.js:606",
+   "js/ui.js:676"
+  ]
+ },
+ {
+  "s": "Invita nella tua stanza",
+  "at": [
+   "js/ui.js:593"
+  ]
+ },
+ {
+  "s": "Chi gioca a WebFrontline",
+  "at": [
+   "js/ui.js:593"
+  ]
+ },
+ {
+  "s": "Nome del giocatore",
+  "at": [
+   "js/ui.js:594"
+  ]
+ },
+ {
+  "s": "Mostra quando sono online",
+  "at": [
+   "js/ui.js:594",
+   "js/ui.js:594"
+  ]
+ },
+ {
+  "s": "Cerca",
+  "at": [
+   "js/ui.js:594",
+   "js/ui.js:674"
+  ]
+ },
+ {
+  "s": "Se lo spegni gli altri vedono «Stato nascosto»",
+  "at": [
+   "js/ui.js:594"
+  ]
+ },
+ {
+  "s": "«{0}» {1}: se il giocatore ha il gioco aperto lo vede entro pochi secondi, altrimenti l’invito vale due minuti.",
+  "at": [
+   "js/ui.js:594"
+  ]
+ },
+ {
+  "s": "Caricamento…",
+  "at": [
+   "js/ui.js:597",
+   "js/ui.js:1054"
+  ]
+ },
+ {
+  "s": "Amici",
+  "at": [
+   "js/ui.js:597",
+   "js/ui.js:675"
+  ]
+ },
+ {
+  "s": "Tutti i giocatori · {0}",
+  "at": [
+   "js/ui.js:597"
+  ]
+ },
+ {
+  "s": "Tutti i giocatori",
+  "at": [
+   "js/ui.js:597"
+  ]
+ },
+ {
+  "s": "Tocca la stella accanto a un giocatore per averlo sempre qui in cima.",
+  "at": [
+   "js/ui.js:599"
+  ]
+ },
+ {
+  "s": "Nessun altro giocatore.",
+  "at": [
+   "js/ui.js:602"
+  ]
+ },
+ {
+  "s": "manda l’invito a entrare nella tua stanza",
+  "at": [
+   "js/ui.js:606"
+  ]
+ },
+ {
+  "s": "crea una stanza privata e manda l’invito",
+  "at": [
+   "js/ui.js:606"
+  ]
+ },
+ {
+  "s": "Aggiunto agli amici",
+  "at": [
+   "js/ui.js:613"
+  ]
+ },
+ {
+  "s": "Tolto dagli amici",
+  "at": [
+   "js/ui.js:613"
+  ]
+ },
+ {
+  "s": "Scegli dai giocatori iscritti",
+  "at": [
+   "js/ui.js:628"
+  ]
+ },
+ {
+  "s": "Tutti i giocatori, con chi è online in cima",
+  "at": [
+   "js/ui.js:628"
+  ]
+ },
+ {
+  "s": "Nessun amico online in questo momento: invita chi vuoi dall’elenco",
+  "at": [
+   "js/ui.js:628"
+  ]
+ },
+ {
+  "s": "ha rifiutato l’invito",
+  "at": [
+   "js/ui.js:638"
+  ]
+ },
+ {
+  "s": "ti invita a giocare (codice {0}).",
+  "at": [
+   "js/ui.js:644"
+  ]
+ },
+ {
+  "s": "ti invita a giocare: trovi l’invito in Partite online",
+  "at": [
+   "js/ui.js:645"
+  ]
+ },
+ {
+  "s": "Ti sfidano!",
+  "at": [
+   "js/ui.js:646"
+  ]
+ },
+ {
+  "s": "ti invita nella stanza «{0}».",
+  "at": [
+   "js/ui.js:646"
+  ]
+ },
+ {
+  "s": "Accetta",
+  "at": [
+   "js/ui.js:647",
+   "js/ui.js:680"
+  ]
+ },
+ {
+  "s": "Rifiuta",
+  "at": [
+   "js/ui.js:648"
+  ]
+ },
+ {
+  "s": "decline",
+  "at": [
+   "js/ui.js:648"
+  ]
+ },
+ {
+  "s": "partita",
+  "at": [
+   "js/ui.js:654",
+   "js/ui.js:2062"
+  ]
+ },
+ {
+  "s": "Partita in corso",
+  "at": [
+   "js/ui.js:657"
+  ]
+ },
+ {
+  "s": "Eri in una partita online. Vuoi rientrare?",
+  "at": [
+   "js/ui.js:657"
+  ]
+ },
+ {
+  "s": "Rientra",
+  "at": [
+   "js/ui.js:657"
+  ]
+ },
+ {
+  "s": "Giocare con gli amici",
+  "at": [
+   "js/ui.js:666"
+  ]
+ },
+ {
+  "s": "Con un",
+  "at": [
+   "js/ui.js:667"
+  ]
+ },
+ {
+  "s": "(è gratis) puoi giocare con i tuoi amici, ognuno dal suo PC o telefono, fino a",
+  "at": [
+   "js/ui.js:667"
+  ]
+ },
+ {
+  "s": "tra persone e CPU: tutti contro tutti oppure a squadre. Le partite si giocano dal vivo, con il gioco aperto per tutti.",
+  "at": [
+   "js/ui.js:667"
+  ]
+ },
+ {
+  "s": "Sfida un amico",
+  "at": [
+   "js/ui.js:669"
+  ]
+ },
+ {
+  "s": "La stanza",
+  "at": [
+   "js/ui.js:669"
+  ]
+ },
+ {
+  "s": "game",
+  "at": [
+   "js/ui.js:669",
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "In partita",
+  "at": [
+   "js/ui.js:669",
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Una partita contro un amico",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "Trova il tuo amico e sfidalo",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "Oppure mandagli un codice",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "Con",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "crei una stanza che non compare nell’elenco pubblico. In alto c’è il",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "codice di cinque lettere",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "Copia il link d’invito",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "lo mandi su WhatsApp o dove vuoi (sul telefono si apre il menù di condivisione). Il tuo amico apre il link, oppure va in",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "e scrive il codice.",
+  "at": [
+   "js/ui.js:671"
+  ]
+ },
+ {
+  "s": "In",
+  "at": [
+   "js/ui.js:674"
+  ]
+ },
+ {
+  "s": "apri",
+  "at": [
+   "js/ui.js:674"
+  ]
+ },
+ {
+  "s": "e scrivi il suo nome nella casella",
+  "at": [
+   "js/ui.js:674"
+  ]
+ },
+ {
+  "s": "Tocca la",
+  "at": [
+   "js/ui.js:675"
+  ]
+ },
+ {
+  "s": "stella",
+  "at": [
+   "js/ui.js:675"
+  ]
+ },
+ {
+  "s": ": finisce tra gli",
+  "at": [
+   "js/ui.js:675"
+  ]
+ },
+ {
+  "s": "in cima alla lista, e la prossima volta lo trovi subito.",
+  "at": [
+   "js/ui.js:675"
+  ]
+ },
+ {
+  "s": "Guarda il pallino:",
+  "at": [
+   "js/ui.js:676"
+  ]
+ },
+ {
+  "s": "vuol dire che ha il gioco aperto adesso. Tocca",
+  "at": [
+   "js/ui.js:676"
+  ]
+ },
+ {
+  "s": "cerca",
+  "at": [
+   "js/ui.js:678"
+  ]
+ },
+ {
+  "s": "Cerca giocatori: il tuo amico è online, tocca «Sfida»",
+  "at": [
+   "js/ui.js:678"
+  ]
+ },
+ {
+  "s": "Il gioco crea una",
+  "at": [
+   "js/ui.js:680"
+  ]
+ },
+ {
+  "s": "stanza privata",
+  "at": [
+   "js/ui.js:680"
+  ]
+ },
+ {
+  "s": "e manda l’invito. Al tuo amico compare la finestra",
+  "at": [
+   "js/ui.js:680"
+  ]
+ },
+ {
+  "s": "«Ti sfidano!»",
+  "at": [
+   "js/ui.js:680"
+  ]
+ },
+ {
+  "s": ": gli basta toccare",
+  "at": [
+   "js/ui.js:680"
+  ]
+ },
+ {
+  "s": "Se non ha il gioco aperto gli arriva un’",
+  "at": [
+   "js/ui.js:681"
+  ]
+ },
+ {
+  "s": "con il pulsante per entrare (se ha messo l’email nell’account e non ha spento gli avvisi).",
+  "at": [
+   "js/ui.js:681"
+  ]
+ },
+ {
+  "s": "Quello che vede il tuo amico",
+  "at": [
+   "js/ui.js:683"
+  ]
+ },
+ {
+  "s": "codice",
+  "at": [
+   "js/ui.js:686"
+  ]
+ },
+ {
+  "s": "Il codice e il link da mandare",
+  "at": [
+   "js/ui.js:686"
+  ]
+ },
+ {
+  "s": "La stanza: posti, squadre e CPU",
+  "at": [
+   "js/ui.js:687"
+  ]
+ },
+ {
+  "s": "Vuoi giocare con sconosciuti? In",
+  "at": [
+   "js/ui.js:687"
+  ]
+ },
+ {
+  "s": "trovi l’elenco delle stanze pubbliche con posti liberi: tocca",
+  "at": [
+   "js/ui.js:687"
+  ]
+ },
+ {
+  "s": "Chi crea la stanza è l’",
+  "at": [
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": ": per ogni posto decide se è",
+  "at": [
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "(ci può entrare una persona)",
+  "at": [
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "o occupato da una",
+  "at": [
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "e a che livello.",
+  "at": [
+   "js/ui.js:689"
+  ]
+ },
+ {
+  "s": "Ognuno sceglie la sua",
+  "at": [
+   "js/ui.js:690"
+  ]
+ },
+ {
+  "s": "fazione",
+  "at": [
+   "js/ui.js:690"
+  ]
+ },
+ {
+  "s": "colore",
+  "at": [
+   "js/ui.js:690"
+  ]
+ },
+ {
+  "s": "squadra",
+  "at": [
+   "js/ui.js:690"
+  ]
+ },
+ {
+  "s": ": chi ha lo stesso numero di squadra è alleato, «—» vuol dire tutti contro tutti.",
+  "at": [
+   "js/ui.js:690"
+  ]
+ },
+ {
+  "s": "L’ospite sceglie",
+  "at": [
+   "js/ui.js:691"
+  ]
+ },
+ {
+  "s": "crediti iniziali e le altre regole. Quando tutti hanno segnato",
+  "at": [
+   "js/ui.js:691"
+  ]
+ },
+ {
+  "s": "pronto",
+  "at": [
+   "js/ui.js:691",
+   "js/ui.js:752",
+   "js/ui.js:1210"
+  ]
+ },
+ {
+  "s": "tocca",
+  "at": [
+   "js/ui.js:691",
+   "js/ui.js:1942"
+  ]
+ },
+ {
+  "s": "Inizia la partita",
+  "at": [
+   "js/ui.js:691",
+   "js/ui.js:777"
+  ]
+ },
+ {
+  "s": "stanza",
+  "at": [
+   "js/ui.js:693"
+  ]
+ },
+ {
+  "s": "La stanza: due amici e una CPU",
+  "at": [
+   "js/ui.js:693"
+  ]
+ },
+ {
+  "s": "Chat",
+  "at": [
+   "js/ui.js:695",
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": ": scrivi a tutti oppure solo alla tua squadra.",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Pausa",
+  "at": [
+   "js/ui.js:695",
+   "js/ui.js:1286"
+  ]
+ },
+ {
+  "s": ": vale per tutti i giocatori; chiunque può toglierla.",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Collegamento diretto",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": ": appena possibile i dispositivi si collegano tra loro e i comandi arrivano subito (lo dice un avviso in partita). Se non riesce, la partita continua passando dal sito, con un piccolo ritardo in più.",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Cade il collegamento?",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "La partita aspetta; se chiudi la pagina per sbaglio, riaprendola rientri da dove eri.",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Chi",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "esce",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "o non torna entro due minuti viene sostituito dalla CPU, così la partita continua.",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Si gioca con la stessa versione del gioco: se il gioco lo chiede, ricaricate tutti la pagina.",
+  "at": [
+   "js/ui.js:695"
+  ]
+ },
+ {
+  "s": "Classifica e privacy",
+  "at": [
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "Vincere contro altri giocatori dà",
+  "at": [
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "più 5 per ogni avversario umano oltre il primo. Contro le CPU conta il livello: da 5 a 14 punti.",
+  "at": [
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "Una sconfitta toglie la metà. Valgono le partite di almeno due minuti.",
+  "at": [
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "Nella schermata",
+  "at": [
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "puoi scegliere di non comparire; in",
+  "at": [
+   "js/ui.js:704"
+  ]
+ },
+ {
+  "s": "Online",
+  "at": [
+   "js/ui.js:719"
+  ]
+ },
+ {
+  "s": "Inviti ricevuti",
+  "at": [
+   "js/ui.js:720"
+  ]
+ },
+ {
+  "s": "Partite aperte",
+  "at": [
+   "js/ui.js:720"
+  ]
+ },
+ {
+  "s": "Entra con un codice",
+  "at": [
+   "js/ui.js:720"
+  ]
+ },
+ {
+  "s": "Crea una partita",
+  "at": [
+   "js/ui.js:720"
+  ]
+ },
+ {
+  "s": "Crea una partita privata",
+  "at": [
+   "js/ui.js:720"
+  ]
+ },
+ {
+  "s": "Nella stanza puoi aggiungere CPU, formare squadre (anche umani + CPU contro altri) e invitare gli amici. Una partita privata non compare in questo elenco: ci entra solo chi inviti o chi ha il codice.",
+  "at": [
+   "js/ui.js:720"
+  ]
+ },
+ {
+  "s": "Ti invita in «{0}»",
+  "at": [
+   "js/ui.js:721"
+  ]
+ },
+ {
+  "s": "Enter",
+  "at": [
+   "js/ui.js:734",
+   "js/ui.js:790",
+   "js/ui.js:1812"
+  ]
+ },
+ {
+  "s": "Nessuna partita aperta. Creane una!",
+  "at": [
+   "js/ui.js:739"
+  ]
+ },
+ {
+  "s": "{0} · {1} {2} · {3} giocatori · {4} posti liberi",
+  "at": [
+   "js/ui.js:740"
+  ]
+ },
+ {
+  "s": "{0} giocatori",
+  "at": [
+   "js/ui.js:740"
+  ]
+ },
+ {
+  "s": "{0} posti liberi",
+  "at": [
+   "js/ui.js:740"
+  ]
+ },
+ {
+  "s": "Mappa casuale",
+  "at": [
+   "js/ui.js:741"
+  ]
+ },
+ {
+  "s": "Stanza",
+  "at": [
+   "js/ui.js:745"
+  ]
+ },
+ {
+  "s": "Collegamento…",
+  "at": [
+   "js/ui.js:745"
+  ]
+ },
+ {
+  "s": "Non collegato",
+  "at": [
+   "js/ui.js:752"
+  ]
+ },
+ {
+  "s": "(ospita)",
+  "at": [
+   "js/ui.js:752"
+  ]
+ },
+ {
+  "s": "non pronto",
+  "at": [
+   "js/ui.js:752"
+  ]
+ },
+ {
+  "s": "Posto libero",
+  "at": [
+   "js/ui.js:754"
+  ]
+ },
+ {
+  "s": "Chiuso",
+  "at": [
+   "js/ui.js:754",
+   "js/ui.js:755"
+  ]
+ },
+ {
+  "s": "Aperto",
+  "at": [
+   "js/ui.js:755"
+  ]
+ },
+ {
+  "s": "Non pronto",
+  "at": [
+   "js/ui.js:763"
+  ]
+ },
+ {
+  "s": "Pronto",
+  "at": [
+   "js/ui.js:763"
+  ]
+ },
+ {
+  "s": "?partita=",
+  "at": [
+   "js/ui.js:766"
+  ]
+ },
+ {
+  "s": "Scrivi…",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Codice della partita",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Copia il link d'invito",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Stanza privata",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Invita gli amici",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Invia",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Esci dalla stanza",
+  "at": [
+   "js/ui.js:769"
+  ]
+ },
+ {
+  "s": "Non compare tra le partite aperte: entra solo chi inviti o chi ha il codice",
+  "at": [
+   "js/ui.js:771"
+  ]
+ },
+ {
+  "s": "Compare tra le partite aperte: può entrare chiunque",
+  "at": [
+   "js/ui.js:771"
+  ]
+ },
+ {
+  "s": "Giochiamo a WebFrontline!",
+  "at": [
+   "js/ui.js:779"
+  ]
+ },
+ {
+  "s": "Link copiato",
+  "at": [
+   "js/ui.js:779"
+  ]
+ },
+ {
+  "s": "Copia il link",
+  "at": [
+   "js/ui.js:779"
+  ]
+ },
+ {
+  "s": "leave",
+  "at": [
+   "js/ui.js:805",
+   "js/ui.js:1198"
+  ]
+ },
+ {
+  "s": "Sessione scaduta: accedi di nuovo",
+  "at": [
+   "js/ui.js:810"
+  ]
+ },
+ {
+  "s": "(squadra)",
+  "at": [
+   "js/ui.js:829"
+  ]
+ },
+ {
+  "s": "La partita non è più sul server: non puoi continuarla.",
+  "at": [
+   "js/ui.js:833"
+  ]
+ },
+ {
+  "s": "Sei stato tolto dalla stanza",
+  "at": [
+   "js/ui.js:834"
+  ]
+ },
+ {
+  "s": "La stanza non esiste più",
+  "at": [
+   "js/ui.js:834"
+  ]
+ },
+ {
+  "s": "Partita in pausa ({0}). Riprende da sola dopo 60 s.",
+  "at": [
+   "js/ui.js:843"
+  ]
+ },
+ {
+  "s": "La partita riprende.",
+  "at": [
+   "js/ui.js:843"
+  ]
+ },
+ {
+  "s": "Collegamento diretto attivo: i comandi arrivano subito.",
+  "at": [
+   "js/ui.js:846"
+  ]
+ },
+ {
+  "s": "Collegamento diretto sospeso: si passa dal server.",
+  "at": [
+   "js/ui.js:846"
+  ]
+ },
+ {
+  "s": "{0} non è online: gli è arrivato l’invito per email",
+  "at": [
+   "js/ui.js:847"
+  ]
+ },
+ {
+  "s": "Invito mandato a {0}: non è online, vale due minuti",
+  "at": [
+   "js/ui.js:847"
+  ]
+ },
+ {
+  "s": "Invito mandato a",
+  "at": [
+   "js/ui.js:847"
+  ]
+ },
+ {
+  "s": "⚠️ Le partite dei giocatori non coincidono più (turno",
+  "at": [
+   "js/ui.js:848"
+  ]
+ },
+ {
+  "s": "). Controllate di avere la stessa versione.",
+  "at": [
+   "js/ui.js:848"
+  ]
+ },
+ {
+  "s": "Risultato registrato in classifica.",
+  "at": [
+   "js/ui.js:849"
+  ]
+ },
+ {
+  "s": "Spazio pieno: elimina qualche replay",
+  "at": [
+   "js/ui.js:856",
+   "js/ui.js:876"
+  ]
+ },
+ {
+  "s": "data",
+  "at": [
+   "js/ui.js:888",
+   "js/ui.js:896"
+  ]
+ },
+ {
+  "s": "Schermaglia contro",
+  "at": [
+   "js/ui.js:929"
+  ]
+ },
+ {
+  "s": "avversari",
+  "at": [
+   "js/ui.js:929"
+  ]
+ },
+ {
+  "s": "{0} · {1} di gioco",
+  "at": [
+   "js/ui.js:930"
+  ]
+ },
+ {
+  "s": "{0} di gioco",
+  "at": [
+   "js/ui.js:930"
+  ]
+ },
+ {
+  "s": "pagehide",
+  "at": [
+   "js/ui.js:940"
+  ]
+ },
+ {
+  "s": "{0} · {1} · salvata il {2}",
+  "at": [
+   "js/ui.js:941"
+  ]
+ },
+ {
+  "s": "salvata il {0}",
+  "at": [
+   "js/ui.js:941"
+  ]
+ },
+ {
+  "s": "Salvataggio di una versione precedente",
+  "at": [
+   "js/ui.js:945"
+  ]
+ },
+ {
+  "s": "«{0}» è stato fatto con una versione precedente del gioco, che salvava solo le mosse. Le unità ora si muovono in modo diverso, quindi questa partita non si può più ricostruire. I salvataggi fatti da adesso in poi non hanno questo problema.",
+  "at": [
+   "js/ui.js:945"
+  ]
+ },
+ {
+  "s": "Inizia una nuova battaglia",
+  "at": [
+   "js/ui.js:945"
+  ]
+ },
+ {
+  "s": "Elimina questo salvataggio",
+  "at": [
+   "js/ui.js:945"
+  ]
+ },
+ {
+  "s": "Salvataggio eliminato",
+  "at": [
+   "js/ui.js:950"
+  ]
+ },
+ {
+  "s": "Slot danneggiato",
+  "at": [
+   "js/ui.js:953",
+   "js/ui.js:960"
+  ]
+ },
+ {
+  "s": "Questo salvataggio non si può leggere.",
+  "at": [
+   "js/ui.js:953",
+   "js/ui.js:960"
+  ]
+ },
+ {
+  "s": "Caricato lo slot",
+  "at": [
+   "js/ui.js:956",
+   "js/ui.js:964"
+  ]
+ },
+ {
+  "s": "Salvato nello slot {0}",
+  "at": [
+   "js/ui.js:972"
+  ]
+ },
+ {
+  "s": "Slot {0} · {1}",
+  "at": [
+   "js/ui.js:977"
+  ]
+ },
+ {
+  "s": "Slot {0}",
+  "at": [
+   "js/ui.js:977",
+   "js/ui.js:977"
+  ]
+ },
+ {
+  "s": "Slot {0} · vuoto",
+  "at": [
+   "js/ui.js:977"
+  ]
+ },
+ {
+  "s": "vuoto",
+  "at": [
+   "js/ui.js:977"
+  ]
+ },
+ {
+  "s": "{0} · salvato il {1}",
+  "at": [
+   "js/ui.js:978"
+  ]
+ },
+ {
+  "s": "salvato il {0}",
+  "at": [
+   "js/ui.js:978"
+  ]
+ },
+ {
+  "s": "Libero: puoi salvarci la partita in corso",
+  "at": [
+   "js/ui.js:978"
+  ]
+ },
+ {
+  "s": "Libero",
+  "at": [
+   "js/ui.js:978"
+  ]
+ },
+ {
+  "s": "Sovrascrivi",
+  "at": [
+   "js/ui.js:980",
+   "js/ui.js:987"
+  ]
+ },
+ {
+  "s": "Salva qui",
+  "at": [
+   "js/ui.js:980"
+  ]
+ },
+ {
+  "s": "Svuota lo slot",
+  "at": [
+   "js/ui.js:981"
+  ]
+ },
+ {
+  "s": "Sovrascrivere lo slot {0}?",
+  "at": [
+   "js/ui.js:987"
+  ]
+ },
+ {
+  "s": "Il salvataggio «{0}» del {1} verrà sostituito dalla partita in corso.",
+  "at": [
+   "js/ui.js:987"
+  ]
+ },
+ {
+  "s": "Svuotare lo slot {0}?",
+  "at": [
+   "js/ui.js:992"
+  ]
+ },
+ {
+  "s": "Il salvataggio «{0}» verrà eliminato.",
+  "at": [
+   "js/ui.js:992"
+  ]
+ },
+ {
+  "s": "Svuota",
+  "at": [
+   "js/ui.js:992"
+  ]
+ },
+ {
+  "s": "Caricare lo slot {0}?",
+  "at": [
+   "js/ui.js:996"
+  ]
+ },
+ {
+  "s": "La partita in corso verrà sostituita da quella salvata. Se vuoi tenerla, salvala prima in uno slot.",
+  "at": [
+   "js/ui.js:996"
+  ]
+ },
+ {
+  "s": "Partita in corso:",
+  "at": [
+   "js/ui.js:1004"
+  ]
+ },
+ {
+  "s": ". Si salva da sola mentre giochi; qui puoi metterne una copia in uno slot.",
+  "at": [
+   "js/ui.js:1004"
+  ]
+ },
+ {
+  "s": "Nessuna partita in corso. Gli slot si riempiono dal menù ☰ → «Salva la partita» durante una schermaglia.",
+  "at": [
+   "js/ui.js:1004"
+  ]
+ },
+ {
+  "s": "I salvataggi seguono il tuo account su ogni dispositivo.",
+  "at": [
+   "js/ui.js:1005"
+  ]
+ },
+ {
+  "s": "Con un account li ritrovi su ogni dispositivo.",
+  "at": [
+   "js/ui.js:1005"
+  ]
+ },
+ {
+  "s": "Scegli lo slot. La partita in corso si salva comunque da sola: la ritrovi con «Continua» nel menù.",
+  "at": [
+   "js/ui.js:1016"
+  ]
+ },
+ {
+  "s": "Le ultime 10 battaglie si registrano da sole; quelle fissate restano. I replay stanno solo su questo dispositivo.",
+  "at": [
+   "js/ui.js:1027"
+  ]
+ },
+ {
+  "s": "Fissa",
+  "at": [
+   "js/ui.js:1028"
+  ]
+ },
+ {
+  "s": "Guarda",
+  "at": [
+   "js/ui.js:1028"
+  ]
+ },
+ {
+  "s": "Ancora nessun replay.",
+  "at": [
+   "js/ui.js:1029"
+  ]
+ },
+ {
+  "s": "Replay di una versione precedente: la battaglia può andare in modo diverso da com’era",
+  "at": [
+   "js/ui.js:1037"
+  ]
+ },
+ {
+  "s": "Vinte",
+  "at": [
+   "js/ui.js:1046"
+  ]
+ },
+ {
+  "s": "Perse",
+  "at": [
+   "js/ui.js:1046"
+  ]
+ },
+ {
+  "s": "Vittorie",
+  "at": [
+   "js/ui.js:1046"
+  ]
+ },
+ {
+  "s": "entrare in classifica",
+  "at": [
+   "js/ui.js:1050"
+  ]
+ },
+ {
+  "s": "Comandanti di WebFrontline",
+  "at": [
+   "js/ui.js:1053",
+   "js/ui.js:1063"
+  ]
+ },
+ {
+  "s": "ranking?t=",
+  "at": [
+   "js/ui.js:1055"
+  ]
+ },
+ {
+  "s": "{0} vinte · {1} perse · {2} partite",
+  "at": [
+   "js/ui.js:1058"
+  ]
+ },
+ {
+  "s": "{0} vinte",
+  "at": [
+   "js/ui.js:1058"
+  ]
+ },
+ {
+  "s": "{0} perse",
+  "at": [
+   "js/ui.js:1058"
+  ]
+ },
+ {
+  "s": "{0} partite",
+  "at": [
+   "js/ui.js:1058"
+  ]
+ },
+ {
+  "s": "Mostrami in classifica",
+  "at": [
+   "js/ui.js:1064",
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "punti",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Se lo spegni continui a guadagnare punti, ma gli altri non ti vedono",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Classifica · {0} {1}",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Come si guadagnano i punti",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Contro altri giocatori",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Vittoria 20 punti, più 5 per ogni avversario umano oltre il primo",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Contro sole CPU, online o in schermaglia",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Conta il livello più alto fra le CPU avversarie: facile 5, normale 8, difficile 11, brutale 14",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Sconfitte",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Tolgono la metà dei punti che avresti vinto",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Valgono le partite durate almeno due minuti. Le schermaglie contro la CPU danno punti se hai fatto l'accesso: al massimo 10 al giorno. Il tutorial e le partite da ospite non contano.",
+  "at": [
+   "js/ui.js:1064"
+  ]
+ },
+ {
+  "s": "Non compari in classifica",
+  "at": [
+   "js/ui.js:1066"
+  ]
+ },
+ {
+  "s": "{0}º posto",
+  "at": [
+   "js/ui.js:1066"
+  ]
+ },
+ {
+  "s": "Gioca una partita online per entrare in classifica",
+  "at": [
+   "js/ui.js:1066"
+  ]
+ },
+ {
+  "s": "giocatore",
+  "at": [
+   "js/ui.js:1071"
+  ]
+ },
+ {
+  "s": "giocatori",
+  "at": [
+   "js/ui.js:1071"
+  ]
+ },
+ {
+  "s": "Ancora nessuno in classifica: vinci una partita!",
+  "at": [
+   "js/ui.js:1072"
+  ]
+ },
+ {
+  "s": "Audio",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Effetti",
+  "at": [
+   "js/ui.js:1090",
+   "js/ui.js:1305"
+  ]
+ },
+ {
+  "s": "Musica",
+  "at": [
+   "js/ui.js:1090",
+   "js/ui.js:1305"
+  ]
+ },
+ {
+  "s": "Voce degli annunci",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Usa la sintesi vocale del dispositivo",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Lingua",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Lingua del gioco",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Il cambio ricarica la pagina.",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Visuale e comandi",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Grafica",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "La pixel art è più leggera: provala se il gioco va a scatti. Il cambio ricarica la pagina.",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Realistica",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Pixel art",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Ingrandimento",
+  "at": [
+   "js/ui.js:1090",
+   "js/ui.js:1305"
+  ]
+ },
+ {
+  "s": "Velocità di scorrimento",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Scorrimento ai bordi dello schermo",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Barre dell'energia",
+  "at": [
+   "js/ui.js:1090"
+  ]
+ },
+ {
+  "s": "Velocissima",
+  "at": [
+   "js/ui.js:1101"
+  ]
+ },
+ {
+  "s": "Solo selezionati",
+  "at": [
+   "js/ui.js:1103"
+  ]
+ },
+ {
+  "s": "Sempre se danneggiati",
+  "at": [
+   "js/ui.js:1103"
+  ]
+ },
+ {
+  "s": "Nome da ospite",
+  "at": [
+   "js/ui.js:1104"
+  ]
+ },
+ {
+  "s": "Elimina l'account",
+  "at": [
+   "js/ui.js:1106"
+  ]
+ },
+ {
+  "s": "Password",
+  "at": [
+   "js/ui.js:1116"
+  ]
+ },
+ {
+  "s": "Eliminare l'account?",
+  "at": [
+   "js/ui.js:1116"
+  ]
+ },
+ {
+  "s": "Si perdono punti e statistiche. Scrivi la password per confermare.",
+  "at": [
+   "js/ui.js:1116"
+  ]
+ },
+ {
+  "s": "Elimina",
+  "at": [
+   "js/ui.js:1116"
+  ]
+ },
+ {
+  "s": "voice",
+  "at": [
+   "js/ui.js:1122"
+  ]
+ },
+ {
+  "s": "In breve",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Apri il",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "mezzo da cantiere",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "(selezionalo e premi",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "o cliccaci sopra) per avere il cantiere. Costruisci una",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": ": arriva un raccoglitore che porta il minerale (giallo) e i cristalli (azzurri, valgono il doppio). Con",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "crei l'esercito. Tieni d'occhio l'",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "energia",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": ": se ne consumi più di quanta ne produci tutto rallenta, il radar si spegne e alcune difese smettono di sparare.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "I soldi stanno nel deposito",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": ": la barra",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Deposito",
+  "at": [
+   "js/ui.js:1127",
+   "js/ui.js:1959",
+   "index.html"
+  ]
+ },
+ {
+  "s": "sotto i crediti dice quanto puoi tenere. Quando è piena il minerale raccolto va perso: costruisci dei",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Silos",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "(150 $ l'uno) per allargarla.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": ": seleziona le truppe e premi",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": ": girano la mappa da sole e attaccano i nemici che trovano, finché non dai un altro ordine.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Hai sbagliato costruzione?",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": ": riprendi tutti i soldi e puoi costruire altro.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Vince chi distrugge tutte le unità e gli edifici nemici.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Comandi",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Clic sinistro",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "seleziona",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "trascina",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "per un riquadro",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "doppio clic",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "= tutte le unità uguali sullo schermo",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Shift",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "aggiunge",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Clic destro",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "ordina: muovi, attacca, entra, raccogli, cattura (trascinando col destro sposti la visuale)",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "+ clic: avanza attaccando",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Ctrl",
+  "at": [
+   "js/ui.js:1127",
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "+ clic destro: fuoco forzato",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "guardia",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "sparpaglia",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "crea un gruppo",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "lo richiama (due volte: lo inquadra)",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "torna alla base",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Spazio",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "va all'ultimo avviso",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "vendi",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "ripara",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "schede della barra · frecce o bordi dello schermo per scorrere · rotella per lo zoom",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "schede della barra",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "frecce o bordi dello schermo per scorrere",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "rotella per lo zoom",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Invio",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Esc",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "menù",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Sulla barra: clic = costruisci (più clic = coda), clic destro = pausa / annulla; un edificio pronto si posa cliccando sulla mappa. Clic destro con una fabbrica selezionata = punto di raccolta.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Su telefono e tablet: tocca per selezionare e dare ordini, trascina per scorrere, usa i pulsanti in basso.",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Fazioni",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Unità",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "Edifici e difese",
+  "at": [
+   "js/ui.js:1127"
+  ]
+ },
+ {
+  "s": "🔎 Cerca e attacca",
+  "at": [
+   "js/ui.js:1132",
+   "js/ui.js:1734"
+  ]
+ },
+ {
+  "s": "o il pulsante",
+  "at": [
+   "js/ui.js:1132"
+  ]
+ },
+ {
+  "s": "Cerca e attacca",
+  "at": [
+   "js/ui.js:1132",
+   "js/ui.js:1127",
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Tieni premuta la sua icona, oppure toccala quando è pronta e premi",
+  "at": [
+   "js/ui.js:1133"
+  ]
+ },
+ {
+  "s": "↩ Rimborsa",
+  "at": [
+   "js/ui.js:1133",
+   "js/ui.js:1730"
+  ]
+ },
+ {
+  "s": "Clicca la",
+  "at": [
+   "js/ui.js:1133"
+  ]
+ },
+ {
+  "s": "rossa sulla sua icona (o premi",
+  "at": [
+   "js/ui.js:1133"
+  ]
+ },
+ {
+  "s": "Canc",
+  "at": [
+   "js/ui.js:1133"
+  ]
+ },
+ {
+  "s": "mentre la stai posando)",
+  "at": [
+   "js/ui.js:1133"
+  ]
+ },
+ {
+  "s": "carica {0} min",
+  "at": [
+   "js/ui.js:1148"
+  ]
+ },
+ {
+  "s": "Replay:",
+  "at": [
+   "js/ui.js:1180"
+  ]
+ },
+ {
+  "s": ". Scegli il punto di vista dal menù ☰.",
+  "at": [
+   "js/ui.js:1180"
+  ]
+ },
+ {
+  "s": "Partita online: buona fortuna, comandante!",
+  "at": [
+   "js/ui.js:1181"
+  ]
+ },
+ {
+  "s": "Apri il mezzo da cantiere e costruisci la base.",
+  "at": [
+   "js/ui.js:1181"
+  ]
+ },
+ {
+  "s": "Apri il mezzo da cantiere (D) e costruisci la base.",
+  "at": [
+   "js/ui.js:1181"
+  ]
+ },
+ {
+  "s": "Rientro nella partita…",
+  "at": [
+   "js/ui.js:1193",
+   "js/ui.js:1873"
+  ]
+ },
+ {
+  "s": "Infiltrato: rubati",
+  "at": [
+   "js/ui.js:1219"
+  ]
+ },
+ {
+  "s": "crediti!",
+  "at": [
+   "js/ui.js:1219"
+  ]
+ },
+ {
+  "s": "Depositi pieni: il minerale raccolto va perso. Costruisci un",
+  "at": [
+   "js/ui.js:1221"
+  ]
+ },
+ {
+  "s": "(scheda Edifici, costa 150 $).",
+  "at": [
+   "js/ui.js:1221"
+  ]
+ },
+ {
+  "s": "La base è sotto attacco! (Spazio per andarci)",
+  "at": [
+   "js/ui.js:1222"
+  ]
+ },
+ {
+  "s": "Edificio catturato dal nemico",
+  "at": [
+   "js/ui.js:1225"
+  ]
+ },
+ {
+  "s": "Non c'è spazio per aprirsi qui",
+  "at": [
+   "js/ui.js:1227"
+  ]
+ },
+ {
+  "s": "+{0} punti in classifica",
+  "at": [
+   "js/ui.js:1254"
+  ]
+ },
+ {
+  "s": "{0} punti in classifica",
+  "at": [
+   "js/ui.js:1254"
+  ]
+ },
+ {
+  "s": "Partita sotto i due minuti: niente punti",
+  "at": [
+   "js/ui.js:1254"
+  ]
+ },
+ {
+  "s": "Niente punti: hai raggiunto il limite di schermaglie valide per ora",
+  "at": [
+   "js/ui.js:1254"
+  ]
+ },
+ {
+  "s": "Accedi con un account per guadagnare punti in classifica",
+  "at": [
+   "js/ui.js:1257"
+  ]
+ },
+ {
+  "s": "Fine",
+  "at": [
+   "js/ui.js:1262",
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "Vittoria!",
+  "at": [
+   "js/ui.js:1262",
+   "js/ui.js:1273"
+  ]
+ },
+ {
+  "s": "Sconfitta",
+  "at": [
+   "js/ui.js:1262",
+   "js/ui.js:1273"
+  ]
+ },
+ {
+  "s": "vincono",
+  "at": [
+   "js/ui.js:1262"
+  ]
+ },
+ {
+  "s": "vince",
+  "at": [
+   "js/ui.js:1262"
+  ]
+ },
+ {
+  "s": "Unità fatte",
+  "at": [
+   "js/ui.js:1266"
+  ]
+ },
+ {
+  "s": "Uccisioni",
+  "at": [
+   "js/ui.js:1266"
+  ]
+ },
+ {
+  "s": "Perdite",
+  "at": [
+   "js/ui.js:1266"
+  ]
+ },
+ {
+  "s": "Edifici distrutti",
+  "at": [
+   "js/ui.js:1266"
+  ]
+ },
+ {
+  "s": "Raccolto",
+  "at": [
+   "js/ui.js:1266"
+  ]
+ },
+ {
+  "s": "Fine del replay",
+  "at": [
+   "js/ui.js:1273"
+  ]
+ },
+ {
+  "s": "Durata {0}",
+  "at": [
+   "js/ui.js:1273"
+  ]
+ },
+ {
+  "s": "Torna al menù",
+  "at": [
+   "js/ui.js:1273"
+  ]
+ },
+ {
+  "s": "Fissa il replay",
+  "at": [
+   "js/ui.js:1274"
+  ]
+ },
+ {
+  "s": "Continua a guardare",
+  "at": [
+   "js/ui.js:1274"
+  ]
+ },
+ {
+  "s": "Replay fissato",
+  "at": [
+   "js/ui.js:1276"
+  ]
+ },
+ {
+  "s": "Tutta la mappa",
+  "at": [
+   "js/ui.js:1285"
+  ]
+ },
+ {
+  "s": "Punto di vista",
+  "at": [
+   "js/ui.js:1285"
+  ]
+ },
+ {
+  "s": "Replay",
+  "at": [
+   "js/ui.js:1286",
+   "js/ui.js:1909"
+  ]
+ },
+ {
+  "s": "(sconfitto)",
+  "at": [
+   "js/ui.js:1286"
+  ]
+ },
+ {
+  "s": "Statistiche",
+  "at": [
+   "js/ui.js:1286",
+   "js/ui.js:1303"
+  ]
+ },
+ {
+  "s": "Audio e zoom",
+  "at": [
+   "js/ui.js:1286",
+   "js/ui.js:1305"
+  ]
+ },
+ {
+  "s": "Esci dalla partita",
+  "at": [
+   "js/ui.js:1286"
+  ]
+ },
+ {
+  "s": "Riprendi",
+  "at": [
+   "js/ui.js:1288"
+  ]
+ },
+ {
+  "s": "Torna alla partita",
+  "at": [
+   "js/ui.js:1288"
+  ]
+ },
+ {
+  "s": "Salva la partita",
+  "at": [
+   "js/ui.js:1289"
+  ]
+ },
+ {
+  "s": "Metti in pausa per tutti",
+  "at": [
+   "js/ui.js:1290"
+  ]
+ },
+ {
+  "s": "Arrenditi",
+  "at": [
+   "js/ui.js:1293"
+  ]
+ },
+ {
+  "s": "Voce",
+  "at": [
+   "js/ui.js:1305"
+  ]
+ },
+ {
+  "s": "Arrendersi?",
+  "at": [
+   "js/ui.js:1314"
+  ]
+ },
+ {
+  "s": "Le tue forze verranno distrutte.",
+  "at": [
+   "js/ui.js:1314"
+  ]
+ },
+ {
+  "s": "Mi arrendo",
+  "at": [
+   "js/ui.js:1314"
+  ]
+ },
+ {
+  "s": "Uscire dalla partita?",
+  "at": [
+   "js/ui.js:1315"
+  ]
+ },
+ {
+  "s": "La CPU prenderà il comando delle tue forze.",
+  "at": [
+   "js/ui.js:1315"
+  ]
+ },
+ {
+  "s": "La partita resta salvata: la riprendi con «Continua» dal menù principale.",
+  "at": [
+   "js/ui.js:1315"
+  ]
+ },
+ {
+  "s": "Si torna al menù principale.",
+  "at": [
+   "js/ui.js:1315"
+  ]
+ },
+ {
+  "s": "Esci",
+  "at": [
+   "js/ui.js:1315"
+  ]
+ },
+ {
+  "s": "Annulla e recupera i soldi",
+  "at": [
+   "js/ui.js:1350"
+  ]
+ },
+ {
+  "s": "Deposito PIENO: costruisci un silo",
+  "at": [
+   "js/ui.js:1394"
+  ]
+ },
+ {
+  "s": "Deposito pieno",
+  "at": [
+   "js/ui.js:1394"
+  ]
+ },
+ {
+  "s": "Deposito {0} / {1}",
+  "at": [
+   "js/ui.js:1394"
+  ]
+ },
+ {
+  "s": ".bb[data-t=silo]",
+  "at": [
+   "js/ui.js:1396",
+   "js/ui.js:1960"
+  ]
+ },
+ {
+  "s": "Energia {0} / {1}",
+  "at": [
+   "js/ui.js:1400"
+  ]
+ },
+ {
+  "s": "Seleziona prima fino a 5 veicoli da teletrasportare",
+  "at": [
+   "js/ui.js:1415"
+  ]
+ },
+ {
+  "s": "{0} annullato",
+  "at": [
+   "js/ui.js:1431"
+  ]
+ },
+ {
+  "s": ": recuperati {0} $",
+  "at": [
+   "js/ui.js:1431"
+  ]
+ },
+ {
+  "s": "Nessuna selezione",
+  "at": [
+   "js/ui.js:1444"
+  ]
+ },
+ {
+  "s": "Smetti di riparare",
+  "at": [
+   "js/ui.js:1450"
+  ]
+ },
+ {
+  "s": "Primario",
+  "at": [
+   "js/ui.js:1450"
+  ]
+ },
+ {
+  "s": "Vendi",
+  "at": [
+   "js/ui.js:1450",
+   "js/ui.js:1966",
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "a bordo",
+  "at": [
+   "js/ui.js:1453"
+  ]
+ },
+ {
+  "s": "carico",
+  "at": [
+   "js/ui.js:1453"
+  ]
+ },
+ {
+  "s": "munizioni",
+  "at": [
+   "js/ui.js:1453"
+  ]
+ },
+ {
+  "s": "neutrale",
+  "at": [
+   "js/ui.js:1453"
+  ]
+ },
+ {
+  "s": "Posa mina",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Scarica",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Le truppe girano la mappa da sole e attaccano i nemici che trovano (C)",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Stop",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Guardia",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Sparpaglia",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Avanza attaccando",
+  "at": [
+   "js/ui.js:1464"
+  ]
+ },
+ {
+  "s": "Cerca e attacca: le truppe girano la mappa finché non trovano il nemico",
+  "at": [
+   "js/ui.js:1470"
+  ]
+ },
+ {
+  "s": "Tocca dove posare l'edificio",
+  "at": [
+   "js/ui.js:1727"
+  ]
+ },
+ {
+  "s": "Tocca un tuo edificio da vendere",
+  "at": [
+   "js/ui.js:1727"
+  ]
+ },
+ {
+  "s": "Tocca un tuo edificio da riparare",
+  "at": [
+   "js/ui.js:1727"
+  ]
+ },
+ {
+  "s": "Tocca il bersaglio",
+  "at": [
+   "js/ui.js:1727"
+  ]
+ },
+ {
+  "s": "Tocca dove avanzare attaccando",
+  "at": [
+   "js/ui.js:1727"
+  ]
+ },
+ {
+  "s": "✓ Posa",
+  "at": [
+   "js/ui.js:1730",
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": "✕ Chiudi",
+  "at": [
+   "js/ui.js:1730"
+  ]
+ },
+ {
+  "s": "✕ Annulla",
+  "at": [
+   "js/ui.js:1730"
+  ]
+ },
+ {
+  "s": "unità",
+  "at": [
+   "js/ui.js:1733"
+  ]
+ },
+ {
+  "s": "⚔ Attacca",
+  "at": [
+   "js/ui.js:1734",
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "■ Stop",
+  "at": [
+   "js/ui.js:1734"
+  ]
+ },
+ {
+  "s": "⬢ Apri",
+  "at": [
+   "js/ui.js:1735",
+   "js/ui.js:1940"
+  ]
+ },
+ {
+  "s": "⇩ Scarica",
+  "at": [
+   "js/ui.js:1735"
+  ]
+ },
+ {
+  "s": "✱ Mina",
+  "at": [
+   "js/ui.js:1735"
+  ]
+ },
+ {
+  "s": "Tutti",
+  "at": [
+   "js/ui.js:1736"
+  ]
+ },
+ {
+  "s": "🔧 Smetti",
+  "at": [
+   "js/ui.js:1739"
+  ]
+ },
+ {
+  "s": "🔧 Ripara",
+  "at": [
+   "js/ui.js:1739",
+   "index.html"
+  ]
+ },
+ {
+  "s": "$ Vendi",
+  "at": [
+   "js/ui.js:1739",
+   "index.html"
+  ]
+ },
+ {
+  "s": "★ Principale",
+  "at": [
+   "js/ui.js:1740"
+  ]
+ },
+ {
+  "s": "Seleziona tutti",
+  "at": [
+   "js/ui.js:1742",
+   "js/ui.js:1951"
+  ]
+ },
+ {
+  "s": "⌂ Base",
+  "at": [
+   "js/ui.js:1742",
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "Non hai ancora unità da combattimento",
+  "at": [
+   "js/ui.js:1751"
+  ]
+ },
+ {
+  "s": "Lì non si può costruire: tocca un punto vicino alla base",
+  "at": [
+   "js/ui.js:1755"
+  ]
+ },
+ {
+  "s": "Escape",
+  "at": [
+   "js/ui.js:1803",
+   "js/ui.js:1806",
+   "js/ui.js:1811"
+  ]
+ },
+ {
+  "s": "Delete",
+  "at": [
+   "js/ui.js:1810"
+  ]
+ },
+ {
+  "s": "Backspace",
+  "at": [
+   "js/ui.js:1810"
+  ]
+ },
+ {
+  "s": "Gruppo",
+  "at": [
+   "js/ui.js:1815"
+  ]
+ },
+ {
+  "s": "creato",
+  "at": [
+   "js/ui.js:1815"
+  ]
+ },
+ {
+  "s": "Carico la partita…",
+  "at": [
+   "js/ui.js:1873",
+   "index.html"
+  ]
+ },
+ {
+  "s": "battle",
+  "at": [
+   "js/ui.js:1878"
+  ]
+ },
+ {
+  "s": "ArrowLeft",
+  "at": [
+   "js/ui.js:1886"
+  ]
+ },
+ {
+  "s": "ArrowRight",
+  "at": [
+   "js/ui.js:1886"
+  ]
+ },
+ {
+  "s": "ArrowUp",
+  "at": [
+   "js/ui.js:1887"
+  ]
+ },
+ {
+  "s": "ArrowDown",
+  "at": [
+   "js/ui.js:1887"
+  ]
+ },
+ {
+  "s": "In pausa",
+  "at": [
+   "js/ui.js:1908",
+   "js/ui.js:1910"
+  ]
+ },
+ {
+  "s": "Attendo la rete…",
+  "at": [
+   "js/ui.js:1908"
+  ]
+ },
+ {
+  "s": "In attesa degli altri giocatori…",
+  "at": [
+   "js/ui.js:1912"
+  ]
+ },
+ {
+  "s": "Benvenuto, comandante!",
+  "at": [
+   "js/ui.js:1936"
+  ]
+ },
+ {
+  "s": "Lo scopo è distruggere tutti gli edifici e le unità del nemico. Ti guido io nelle prime mosse.",
+  "at": [
+   "js/ui.js:1936"
+  ]
+ },
+ {
+  "s": "Trascina con un dito per spostare la visuale, avvicina o allarga due dita per lo zoom.",
+  "at": [
+   "js/ui.js:1937"
+  ]
+ },
+ {
+  "s": "Sposta la visuale con le frecce, portando il mouse ai bordi o trascinando col tasto destro; la rotella cambia lo zoom.",
+  "at": [
+   "js/ui.js:1937"
+  ]
+ },
+ {
+  "s": "Il mezzo da cantiere",
+  "at": [
+   "js/ui.js:1938"
+  ]
+ },
+ {
+  "s": "Toccalo",
+  "at": [
+   "js/ui.js:1938"
+  ]
+ },
+ {
+  "s": "Cliccalo",
+  "at": [
+   "js/ui.js:1938"
+  ]
+ },
+ {
+  "s": "È il camion grande al centro della tua base: da lì nasce tutto. {0} per selezionarlo.",
+  "at": [
+   "js/ui.js:1938"
+  ]
+ },
+ {
+  "s": "Apri il cantiere",
+  "at": [
+   "js/ui.js:1940"
+  ]
+ },
+ {
+  "s": "Tocca il pulsante",
+  "at": [
+   "js/ui.js:1940"
+  ]
+ },
+ {
+  "s": "Premi",
+  "at": [
+   "js/ui.js:1940"
+  ]
+ },
+ {
+  "s": "(oppure fai doppio clic sul camion): si trasforma nel cantiere.",
+  "at": [
+   "js/ui.js:1940"
+  ]
+ },
+ {
+  "s": "L'energia",
+  "at": [
+   "js/ui.js:1942"
+  ]
+ },
+ {
+  "s": "Ogni edificio consuma energia. Nella barra a destra, scheda",
+  "at": [
+   "js/ui.js:1942"
+  ]
+ },
+ {
+  "s": ": la costruzione parte e scala i crediti.",
+  "at": [
+   "js/ui.js:1942"
+  ]
+ },
+ {
+  "s": ".bb[data-t=centrale]",
+  "at": [
+   "js/ui.js:1943",
+   "js/ui.js:1945",
+   "js/ui.js:1962"
+  ]
+ },
+ {
+  "s": "Posa l'edificio",
+  "at": [
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": "toccalo: compare l'edificio sul terreno. Tocca o trascina per spostarlo, poi premi",
+  "at": [
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": "in basso",
+  "at": [
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": "cliccalo e poi clicca sul terreno vicino al cantiere",
+  "at": [
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": "Quando sul pulsante compare",
+  "at": [
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": ". Il riquadro verde indica che lì si può costruire.",
+  "at": [
+   "js/ui.js:1944"
+  ]
+ },
+ {
+  "s": "I soldi",
+  "at": [
+   "js/ui.js:1946"
+  ]
+ },
+ {
+  "s": "Costruisci una",
+  "at": [
+   "js/ui.js:1946"
+  ]
+ },
+ {
+  "s": "e posala vicino al cantiere. Arriva con un",
+  "at": [
+   "js/ui.js:1946"
+  ]
+ },
+ {
+  "s": "che va da solo a prendere il minerale dorato e lo trasforma in crediti.",
+  "at": [
+   "js/ui.js:1946"
+  ]
+ },
+ {
+  "s": ".bb[data-t=raffineria]",
+  "at": [
+   "js/ui.js:1947"
+  ]
+ },
+ {
+  "s": "La caserma",
+  "at": [
+   "js/ui.js:1948"
+  ]
+ },
+ {
+  "s": "Ora costruisci e posa una",
+  "at": [
+   "js/ui.js:1948"
+  ]
+ },
+ {
+  "s": ": serve per addestrare la fanteria.",
+  "at": [
+   "js/ui.js:1948"
+  ]
+ },
+ {
+  "s": ".bb[data-t=caserma]",
+  "at": [
+   "js/ui.js:1948"
+  ]
+ },
+ {
+  "s": "I primi soldati",
+  "at": [
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": "tocco",
+  "at": [
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": "(Maiusc + clic ne mette 5)",
+  "at": [
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": "Apri la scheda",
+  "at": [
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": "e addestra",
+  "at": [
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": ": ogni {0} ne mette uno in coda{1}. Escono dalla caserma da soli.",
+  "at": [
+   "js/ui.js:1949"
+  ]
+ },
+ {
+  "s": ".bb[data-t=fante]",
+  "at": [
+   "js/ui.js:1950",
+   "js/ui.js:1950"
+  ]
+ },
+ {
+  "s": "Seleziona la squadra",
+  "at": [
+   "js/ui.js:1951"
+  ]
+ },
+ {
+  "s": "Tieni il dito fermo",
+  "at": [
+   "js/ui.js:1951"
+  ]
+ },
+ {
+  "s": "un attimo vicino ai fanti e poi trascinalo: disegni un rettangolo che li seleziona. Oppure tocca",
+  "at": [
+   "js/ui.js:1951"
+  ]
+ },
+ {
+  "s": "in basso per prendere l'intero esercito.",
+  "at": [
+   "js/ui.js:1951"
+  ]
+ },
+ {
+  "s": "Trascina un rettangolo col tasto sinistro intorno ai fanti. Il doppio clic su un soldato seleziona tutti quelli dello stesso tipo sullo schermo.",
+  "at": [
+   "js/ui.js:1952"
+  ]
+ },
+ {
+  "s": "Muoviti",
+  "at": [
+   "js/ui.js:1955"
+  ]
+ },
+ {
+  "s": "Tocca",
+  "at": [
+   "js/ui.js:1955"
+  ]
+ },
+ {
+  "s": "Clicca col tasto destro",
+  "at": [
+   "js/ui.js:1955"
+  ]
+ },
+ {
+  "s": "Toccando",
+  "at": [
+   "js/ui.js:1955"
+  ]
+ },
+ {
+  "s": "Cliccando col destro su",
+  "at": [
+   "js/ui.js:1955"
+  ]
+ },
+ {
+  "s": "{0} un punto del terreno: i soldati ci vanno. {1} un nemico lo attaccano.",
+  "at": [
+   "js/ui.js:1955"
+  ]
+ },
+ {
+  "s": "I carri armati",
+  "at": [
+   "js/ui.js:1956"
+  ]
+ },
+ {
+  "s": "Costruisci un'",
+  "at": [
+   "js/ui.js:1956"
+  ]
+ },
+ {
+  "s": ".bb[data-t=officina]",
+  "at": [
+   "js/ui.js:1956"
+  ]
+ },
+ {
+  "s": "Il primo carro",
+  "at": [
+   "js/ui.js:1957"
+  ]
+ },
+ {
+  "s": "Nella scheda",
+  "at": [
+   "js/ui.js:1957"
+  ]
+ },
+ {
+  "s": "costruisci un",
+  "at": [
+   "js/ui.js:1957"
+  ]
+ },
+ {
+  "s": ".bb[data-t=carroLeggero]",
+  "at": [
+   "js/ui.js:1957",
+   "js/ui.js:1957"
+  ]
+ },
+ {
+  "s": "Il deposito",
+  "at": [
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": "Sotto i crediti c'è la barra",
+  "at": [
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": ": è quanto denaro puoi tenere. Quando è piena il minerale che i raccoglitori portano va",
+  "at": [
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": "perso",
+  "at": [
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": ". Costruisci un",
+  "at": [
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": "(costa poco) per allargarla.",
+  "at": [
+   "js/ui.js:1959"
+  ]
+ },
+ {
+  "s": "Energia scarsa",
+  "at": [
+   "js/ui.js:1961"
+  ]
+ },
+ {
+  "s": "Guarda la barra",
+  "at": [
+   "js/ui.js:1961"
+  ]
+ },
+ {
+  "s": "Energia",
+  "at": [
+   "js/ui.js:1961"
+  ]
+ },
+ {
+  "s": "sotto i crediti: se il consumo supera la produzione tutto va più piano e le difese si spengono. Costruisci un'altra",
+  "at": [
+   "js/ui.js:1961"
+  ]
+ },
+ {
+  "s": "Il radar",
+  "at": [
+   "js/ui.js:1963"
+  ]
+ },
+ {
+  "s": "Toccandola",
+  "at": [
+   "js/ui.js:1963"
+  ]
+ },
+ {
+  "s": "Cliccandola",
+  "at": [
+   "js/ui.js:1963"
+  ]
+ },
+ {
+  "s": "Costruisci un",
+  "at": [
+   "js/ui.js:1963"
+  ]
+ },
+ {
+  "s": ": accende la minimappa in alto a destra. {0} sposti subito la visuale in quel punto.",
+  "at": [
+   "js/ui.js:1963"
+  ]
+ },
+ {
+  "s": ".bb[data-t=radar]",
+  "at": [
+   "js/ui.js:1964"
+  ]
+ },
+ {
+  "s": "All'attacco!",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "e poi tocca il punto da raggiungere",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "e poi clic",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "La base nemica è lontana, nel buio: mandaci un esploratore o un soldato per scoprirla. Quando l'esercito è pronto, selezionalo e usa",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": ": i soldati avanzano combattendo contro tutto ciò che incontrano.",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "Altri consigli:",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "le casse sparse contengono sorprese. Buona fortuna!",
+  "at": [
+   "js/ui.js:1965"
+  ]
+ },
+ {
+  "s": "riporta la visuale alla base; toccando un tuo edificio compaiono",
+  "at": [
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "Ctrl + 1…9",
+  "at": [
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "crea un gruppo e",
+  "at": [
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "lo richiama",
+  "at": [
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "sono nella barra",
+  "at": [
+   "js/ui.js:1966"
+  ]
+ },
+ {
+  "s": "È la tua prima partita",
+  "at": [
+   "js/ui.js:1971"
+  ]
+ },
+ {
+  "s": "Vuoi fare il tutorial? È una partita guidata contro una CPU facile che spiega le prime mosse: aprire il cantiere, costruire, fare soldi, addestrare l'esercito e attaccare.",
+  "at": [
+   "js/ui.js:1971"
+  ]
+ },
+ {
+  "s": "Sì, fammi vedere",
+  "at": [
+   "js/ui.js:1971"
+  ]
+ },
+ {
+  "s": "No, gioco subito",
+  "at": [
+   "js/ui.js:1971"
+  ]
+ },
+ {
+  "s": "piccola",
+  "at": [
+   "js/ui.js:1977",
+   "js/ui.js:2011"
+  ]
+ },
+ {
+  "s": "CPU facile",
+  "at": [
+   "js/ui.js:1978"
+  ]
+ },
+ {
+  "s": "facile",
+  "at": [
+   "js/ui.js:1978"
+  ]
+ },
+ {
+  "s": "Salta",
+  "at": [
+   "js/ui.js:1989",
+   "js/ui.js:1992"
+  ]
+ },
+ {
+  "s": "Tutorial · {0} di {1}",
+  "at": [
+   "js/ui.js:1989"
+  ]
+ },
+ {
+  "s": "Avanti",
+  "at": [
+   "js/ui.js:1990"
+  ]
+ },
+ {
+  "s": "Saltare il tutorial?",
+  "at": [
+   "js/ui.js:1992"
+  ]
+ },
+ {
+  "s": "La partita continua normalmente. Potrai rifarlo dal menù principale.",
+  "at": [
+   "js/ui.js:1992"
+  ]
+ },
+ {
+  "s": "lago",
+  "at": [
+   "js/ui.js:2011"
+  ]
+ },
+ {
+  "s": "fiume",
+  "at": [
+   "js/ui.js:2011"
+  ]
+ },
+ {
+  "s": "Accedi per entrare nella partita a cui sei stato invitato",
+  "at": [
+   "js/ui.js:2062"
+  ]
+ },
+ {
+  "s": "Origine non valida",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Registrazioni chiuse",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Troppi tentativi, riprova tra qualche minuto",
+  "at": [
+   "server.js",
+   "server.js",
+   "server.js"
+  ]
+ },
+ {
+  "s": "Nome: 3–20 caratteri tra lettere, numeri, _ .",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Codice di invito non valido, scaduto o già usato.",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Questo nome utente è già in uso.",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Nome o password sbagliati",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Il recupero della password non è disponibile su questo sito.",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Il link non è valido o è scaduto: chiedine uno nuovo.",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Non hai fatto l\\",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Password sbagliata",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Serve un account: accedi o registrati.",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Salvataggio troppo grande",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Richiesta non valida",
+  "at": [
+   "server.js",
+   "server.js",
+   "server.js"
+  ]
+ },
+ {
+  "s": "Richiesta sconosciuta",
+  "at": [
+   "server.js",
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Password sbagliata.",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Giocatore non trovato",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Hai raggiunto il numero massimo di amici.",
+  "at": [
+   "server.js",
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Password attuale sbagliata.",
+  "at": [
+   "server.js"
+  ]
+ },
+ {
+  "s": "Origine non consentita",
+  "at": [
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Troppi tentativi: riprova tra qualche minuto.",
+  "at": [
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Non autenticato",
+  "at": [
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Le registrazioni sono chiuse.",
+  "at": [
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Impossibile creare l’account.",
+  "at": [
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Nome utente o password errati.",
+  "at": [
+   "webfrontline.php"
+  ]
+ },
+ {
+  "s": "Questo è un account dello staff del sito: si gestisce dal pannello di WordPress.",
+  "at": [
+   "webfrontline.php"
+  ]
+ }
+]
